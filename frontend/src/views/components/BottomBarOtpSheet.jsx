@@ -122,6 +122,11 @@ export default function BottomBarOtpSheet({
         }
       }
 
+      // Meta Pixel Lead Event
+      if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+        window.fbq('track', 'Lead');
+      }
+
       setStep('details');
       setErrorMsg('');
       setTimeout(() => {

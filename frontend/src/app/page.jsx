@@ -23,7 +23,7 @@ export const metadata = {
     'Code Gurru',
     'CodeGuru',
     'CodeGuru Web',
-    'UK VK Pvt. Ltd.',
+    'UKVK Services Technologies Private Limited',
     'Kishan Pandey CodeGurru',
     'IT Training Institute Lucknow',
     'Best IT Training Institute Ayodhya',
@@ -41,9 +41,9 @@ export const metadata = {
   openGraph: {
     title: 'CodeGurru | Best IT Training, Software Development & Laptop Repair',
     description:
-      'Explore 100% placement IT bootcamps, enterprise software engineering and same-day laptop repair at CodeGurru (UK VK Pvt. Ltd.) founded by Kishan Pandey.',
+      'Explore 100% placement IT bootcamps, enterprise software engineering and same-day laptop repair at Code Gurru (UKVK Services Technologies Private Limited) founded by Kishan Pandey.',
     url: 'https://codegurru.in',
-    siteName: 'CodeGurru (UK VK Pvt. Ltd.)',
+    siteName: 'Code Gurru (UKVK Services Technologies Private Limited)',
     images: [
       {
         url: '/logo.png',
@@ -71,7 +71,7 @@ export default function HomePage({ onOpenContactModal, onOpenEnrollModal }) {
     url: 'https://codegurru.in',
     name: 'CodeGurru - Premier IT Training, Software Development & Laptop Repair',
     description:
-      'CodeGurru (UK VK Pvt. Ltd.) provides practical IT training with 100% placement assistance, bespoke software engineering, and fast computer repair in Uttar Pradesh.',
+      'CodeGurru (UKVK Services Technologies Private Limited) provides practical IT training with 100% placement assistance, bespoke software engineering, and fast computer repair in Uttar Pradesh.',
     isPartOf: {
       '@type': 'WebSite',
       '@id': 'https://codegurru.in/#website',

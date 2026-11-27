@@ -7,14 +7,14 @@ import { Award, Sparkles, TrendingUp, Users } from 'lucide-react';
 export const metadata = {
   title: 'Student Placements & Hiring Partners',
   description:
-    'Explore verified student placements at MNCs & startups from CodeGurru (UK VK Pvt. Ltd.) in Lucknow & Ayodhya with high salary packages up to 18.5 LPA.',
+    'Explore verified student placements at MNCs & startups from CodeGurru (UKVK Services Technologies Private Limited) in Lucknow & Ayodhya with high salary packages up to 18.5 LPA.',
   keywords: [
     'CodeGurru Placements',
     'CodeGurru Student Salary',
     'IT Job Placement Guarantee Lucknow',
     'CodeGurru Hiring Partners',
     'Top Placed Students IT Ayodhya',
-    'UK VK Pvt. Ltd. Placement Drives',
+    'UKVK Services Technologies Private Limited Placement Drives',
     'Highest Package CodeGurru',
   ],
   alternates: {
@@ -22,9 +22,9 @@ export const metadata = {
   },
   openGraph: {
     title: 'CodeGurru Placements | 100% IT Job Placement Success Stories',
-    description: 'Explore verified student placement stories and corporate hiring networks at CodeGurru (UK VK Pvt. Ltd.).',
+    description: 'Explore verified student placement stories and corporate hiring networks at CodeGurru (UKVK Services Technologies Private Limited).',
     url: 'https://codegurru.in/placements',
-    siteName: 'CodeGurru (UK VK Pvt. Ltd.)',
+    siteName: 'Code Gurru (UKVK Services Technologies Private Limited)',
     images: [
       {
         url: '/logo.png',
@@ -69,10 +69,10 @@ export default function PlacementsPage({ onOpenContactModal }) {
     '@type': 'WebPage',
     name: 'CodeGurru Student Placements and Corporate Drives',
     description:
-      'Verified corporate placements and hiring partners of CodeGurru (UK VK Pvt. Ltd.) across top product and service MNCs.',
+      'Verified corporate placements and hiring partners of CodeGurru (UKVK Services Technologies Private Limited) across top product and service MNCs.',
     publisher: {
       '@type': 'EducationalOrganization',
-      name: 'CodeGurru (UK VK Pvt. Ltd.)',
+      name: 'CodeGurru (UKVK Services Technologies Private Limited)',
       sameAs: 'https://codegurru.in',
     },
   };

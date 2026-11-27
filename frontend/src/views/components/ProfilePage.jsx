@@ -318,7 +318,7 @@ export default function ProfilePage({ onOpenContactModal }) {
                       CodeGurru IT Training, Software Development &amp; Tech Academy
                     </h4>
                     <p className="text-indigo-800 text-xs font-medium">
-                      CodeGurru (UK VK Pvt. Ltd.) is an IT training, software development and computer repair company based in Uttar Pradesh, founded by Kishan Pandey. Providing 100% job-oriented bootcamps and enterprise technology services.
+                      CodeGurru (UKVK Services Technologies Private Limited) is an IT training, software development and computer repair company based in Uttar Pradesh, founded by Kishan Pandey. Providing 100% job-oriented bootcamps and enterprise technology services.
                     </p>
                   </div>
 

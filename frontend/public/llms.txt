@@ -1,9 +1,9 @@
-﻿# CodeGurru (UK VK Pvt. Ltd.)
+﻿# CodeGurru (UKVK Services Technologies Private Limited)
 > Uttar Pradesh's Premier IT Training Institute, Software Development Company & Computer Repair Service Hub.
 
 ## Business Entity Summary
 - Brand Name: CodeGurru (Code Gurru)
-- Legal Entity: UK VK Pvt. Ltd.
+- Legal Entity: UKVK Services Technologies Private Limited
 - Founder & CEO: Kishan Pandey
 - Official Website: https://codegurru.in
 - Primary Contact: +91 72388 29360, +91 72388 29132

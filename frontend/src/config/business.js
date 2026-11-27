@@ -2,13 +2,15 @@
  * ============================================================================
  * SINGLE SOURCE OF TRUTH: BUSINESS CONFIGURATION (business.js)
  * ============================================================================
- * CodeGurru (legal entity: UK VK Pvt. Ltd.)
+ * CodeGurru (legal entity: UKVK Services Technologies Private Limited)
  * All pages, schemas, meta tags, headers, and footers must read from this config.
  */
 
 export const BUSINESS_CONFIG = {
   brandName: 'CodeGurru',
-  legalName: 'UK VK Pvt. Ltd.',
+  legalName: 'UKVK Services Technologies Private Limited',
+  cin: 'U82990UP2024PTC210641',
+  gstin: '09AADCU6772D1Z4',
   alternateNames: ['Code Gurru', 'CodeGurru Academy', 'CodeGurru IT Company', 'CodeGurru Technologies'],
   tagline: 'Best IT Training, Software Development & Computer Repair in Uttar Pradesh',
   
@@ -36,17 +38,27 @@ export const BUSINESS_CONFIG = {
   },
   upiId: 'codegurru@upi',
 
+  registeredOffice: {
+    address: '2/4/119, Murai Tola, Faizabad, Uttar Pradesh – 224001, India',
+    streetAddress: '2/4/119, Murai Tola',
+    city: 'Faizabad',
+    state: 'Uttar Pradesh',
+    postalCode: '224001',
+    country: 'IN',
+    fullAddress: '2/4/119, Murai Tola, Faizabad, Uttar Pradesh – 224001, India',
+  },
+
   headOffice: {
     id: 'ayodhya-hq',
     title: 'CodeGurru Head Office & Campus',
     category: 'HEAD OFFICE & IT TRAINING CAMPUS',
-    address: 'Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh',
+    address: 'Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh – 224123, India',
     streetAddress: 'Near Saket College Petrol Pump',
     city: 'Ayodhya',
     state: 'Uttar Pradesh',
     postalCode: '224123',
     country: 'IN',
-    fullAddress: 'Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh',
+    fullAddress: 'Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh – 224123, India',
     phone: '+91 72388 29360, +91 72388 29132',
     phones: ['+91 72388 29360', '+91 72388 29132'],
     timings: 'Mon - Sat | 10:00 AM - 07:00 PM',
@@ -61,13 +73,13 @@ export const BUSINESS_CONFIG = {
       id: 'branch-1',
       title: 'Ayodhya Branch & Campus',
       category: 'REGIONAL TECH HUB & CAMPUS',
-      address: 'Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh',
+      address: 'Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh – 224123, India',
       streetAddress: 'Near Saket College Petrol Pump',
       city: 'Ayodhya',
       state: 'Uttar Pradesh',
       postalCode: '224123',
       country: 'IN',
-      fullAddress: 'Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh',
+      fullAddress: 'Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh – 224123, India',
       phone: '+91 72388 29360, +91 72388 29132',
       phones: ['+91 72388 29360', '+91 72388 29132'],
       timings: 'Mon - Sat | 10:00 AM - 07:00 PM',
@@ -93,7 +105,7 @@ export const BUSINESS_CONFIG = {
     {
       id: 'development',
       title: 'Custom IT & Software Development',
-      description: 'End-to-end web applications, custom enterprise billing ERPs, and native Android/iOS mobile solutions engineered by UK VK Pvt. Ltd.'
+      description: 'End-to-end web applications, custom enterprise billing ERPs, and native Android/iOS mobile solutions engineered by UKVK Services Technologies Private Limited.'
     },
     {
       id: 'repair',
@@ -121,7 +133,7 @@ export const BUSINESS_CONFIG = {
       role: 'Founder & CEO',
       tag: '#FOUNDER',
       photo: 'https://images.unsplash.com/photo-1556157382-97eda2d62296?w=400&h=500&fit=crop&crop=faces',
-      bio: 'Founder & CEO at CodeGurru (UK VK Pvt. Ltd.), driving technical excellence and high-yield student placement initiatives in Uttar Pradesh.'
+      bio: 'Founder & CEO at CodeGurru (UKVK Services Technologies Private Limited), driving technical excellence and high-yield student placement initiatives in Uttar Pradesh.'
     },
     {
       id: 'aman-verma',
@@ -159,6 +171,6 @@ export const BUSINESS_CONFIG = {
 
   grandOpening: {
     badge: 'GRAND OPENING 2026',
-    announcement: 'UK VK Pvt. Ltd. proudly announces the Grand Opening of CodeGurru — offering 100% placement IT bootcamps, custom software development, and rapid laptop repair across Uttar Pradesh!'
+    announcement: 'UKVK Services Technologies Private Limited proudly announces the Grand Opening of CodeGurru — offering 100% placement IT bootcamps, custom software development, and rapid laptop repair across Uttar Pradesh!'
   }
 };

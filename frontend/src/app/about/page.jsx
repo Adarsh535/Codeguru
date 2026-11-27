@@ -6,14 +6,15 @@ import { BUSINESS_CONFIG } from '../../config/business';
 export const metadata = {
   title: 'About Us | Premier IT Academy in UP',
   description:
-    'CodeGurru (UK VK Pvt. Ltd.) is an IT training, software development and computer repair company based in Ayodhya, Uttar Pradesh, founded by Kishan Pandey.',
+    'Code Gurru is a brand of UKVK Services Technologies Private Limited (CIN: U82990UP2024PTC210641), founded by Kishan Pandey. IT training, software development and computer repair company based in Uttar Pradesh.',
   keywords: [
     'About CodeGurru',
-    'CodeGurru UK VK Pvt. Ltd.',
+    'CodeGurru UKVK Services Technologies Private Limited',
     'Kishan Pandey Founder CodeGurru',
     'IT Training Institute Uttar Pradesh',
     'Best Computer Academy Lucknow',
     'Software Company Ayodhya',
+    'UKVK Services Technologies Private Limited',
   ],
   alternates: {
     canonical: 'https://codegurru.in/about',
@@ -21,8 +22,8 @@ export const metadata = {
   openGraph: {
     title: 'About CodeGurru | Premier IT Academy & Tech Hub in Uttar Pradesh',
     description:
-      'CodeGurru (UK VK Pvt. Ltd.) is an IT training, software development and computer repair company based in Uttar Pradesh, founded by Kishan Pandey.',
-    siteName: 'CodeGurru (UK VK Pvt. Ltd.)',
+      'Code Gurru is a brand of UKVK Services Technologies Private Limited (CIN: U82990UP2024PTC210641), founded by Kishan Pandey.',
+    siteName: 'Code Gurru (UKVK Services Technologies Private Limited)',
     images: [{ url: '/logo.png', width: 800, height: 600, alt: 'About CodeGurru' }],
     locale: 'en_IN',
     type: 'website',
@@ -30,7 +31,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'About CodeGurru | Premier IT Academy in Uttar Pradesh',
-    description: 'Founded by Kishan Pandey under UK VK Pvt. Ltd., empowering youth with practical IT training.',
+    description: 'Code Gurru is a brand of UKVK Services Technologies Private Limited (CIN: U82990UP2024PTC210641), founded by Kishan Pandey.',
     images: ['/logo.png'],
   },
 };
@@ -58,19 +59,20 @@ export default function AboutPage() {
   const aboutJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'AboutPage',
-    name: 'About CodeGurru (UK VK Pvt. Ltd.)',
+    name: 'About CodeGurru (UKVK Services Technologies Private Limited)',
     description:
-      'CodeGurru is an IT training, software development and computer repair company based in Ayodhya, Uttar Pradesh, founded by Kishan Pandey.',
+      'Code Gurru is a brand of UKVK Services Technologies Private Limited (CIN: U82990UP2024PTC210641), founded by Kishan Pandey.',
     mainEntity: {
       '@type': 'Person',
       name: 'Kishan Pandey',
       jobTitle: 'Founder & CEO',
       worksFor: {
         '@type': 'Organization',
-        name: 'CodeGurru (UK VK Pvt. Ltd.)',
+        name: 'CodeGurru',
+        legalName: 'UKVK Services Technologies Private Limited',
         url: 'https://codegurru.in',
       },
-      description: 'Founder & CEO of CodeGurru (UK VK Pvt. Ltd.), driving technology education and software development across Uttar Pradesh.',
+      description: 'Founder & CEO of CodeGurru (UKVK Services Technologies Private Limited), driving technology education and software development across Uttar Pradesh.',
     },
   };
 
@@ -91,7 +93,7 @@ export default function AboutPage() {
           <div className="max-w-4xl mx-auto text-center relative z-10">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs sm:text-xs font-bold mb-4">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>UK VK PVT. LTD. ENTERPRISE</span>
+              <span>UKVK SERVICES TECHNOLOGIES PRIVATE LIMITED ENTERPRISE</span>
             </div>
             
             <h1 className="text-3xl sm:text-5xl font-bold font-heading tracking-tight mb-4">
@@ -111,10 +113,10 @@ export default function AboutPage() {
               Official Corporate Identity
             </h2>
             <p className="text-base sm:text-xl font-bold text-slate-900 leading-relaxed mb-4">
-              CodeGurru (UK VK Pvt. Ltd.) is an IT training, software development and computer repair company based in Ayodhya, Uttar Pradesh, founded by Kishan Pandey.
+              Code Gurru is a brand of UKVK Services Technologies Private Limited (CIN: U82990UP2024PTC210641), founded by Kishan Pandey.
             </p>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Established with a clear mission to bridge the gap between traditional university syllabus and high-demand corporate engineering requirements, CodeGurru provides hands-on coding bootcamps (MERN Stack, Python AI, Java, C++ &amp; DSA), bespoke enterprise web/mobile software engineering, and fast doorstep computer and laptop diagnostics.
+              Established with a clear mission to bridge the gap between traditional university syllabus and high-demand corporate engineering requirements, CodeGurru provides hands-on coding bootcamps (MERN Stack, Python AI, Java, C++ &amp; DSA), bespoke enterprise web/mobile software engineering, and fast doorstep computer and laptop diagnostics across Uttar Pradesh.
             </p>
           </div>
         </div>
@@ -137,7 +139,7 @@ export default function AboutPage() {
             </div>
             <h3 className="text-base font-bold text-slate-900 mb-1">Software Development</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Custom business portals, billing ERPs, and mobile applications developed for regional businesses by UK VK Pvt. Ltd.
+              Custom business portals, billing ERPs, and mobile applications developed for regional businesses by UKVK Services Technologies Private Limited.
             </p>
           </div>
 
@@ -157,7 +159,7 @@ export default function AboutPage() {
           <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
             <img
               src="https://images.unsplash.com/photo-1556157382-97eda2d62296?w=400&h=500&fit=crop&crop=faces"
-              alt="Kishan Pandey - Founder & CEO CodeGurru (UK VK Pvt. Ltd.)"
+              alt="Kishan Pandey - Founder & CEO CodeGurru (UKVK Services Technologies Private Limited)"
               className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-cover border-2 border-amber-400 shrink-0 shadow-lg"
             />
             <div>
@@ -168,7 +170,7 @@ export default function AboutPage() {
                 Kishan Pandey
               </h3>
               <p className="text-xs text-slate-400 font-bold mb-3">
-                Founder &amp; CEO, CodeGurru (UK VK Pvt. Ltd.)
+                Founder &amp; CEO, CodeGurru (UKVK Services Technologies Private Limited)
               </p>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
                 "Our vision at CodeGurru is to democratize high-end software engineering and IT careers for every student in Uttar Pradesh. Students no longer need to migrate to distant metros when world-class mentors, modern infrastructure, and top-tier MNC placements are right here."

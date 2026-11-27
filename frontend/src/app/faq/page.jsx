@@ -6,7 +6,7 @@ import { BUSINESS_CONFIG } from '../../config/business';
 export const metadata = {
   title: 'Frequently Asked Questions (FAQs)',
   description:
-    'Find answers to key questions about CodeGurru (UK VK Pvt. Ltd.): courses, admissions, campus location in Ayodhya, placement guarantee, laptop repair service, and batch timings.',
+    'Find answers to key questions about CodeGurru (UKVK Services Technologies Private Limited): courses, admissions, campus location in Ayodhya, placement guarantee, laptop repair service, and batch timings.',
   keywords: [
     'CodeGurru FAQ',
     'What is CodeGurru',
@@ -23,7 +23,7 @@ export const metadata = {
     title: 'CodeGurru FAQs | Everything You Need to Know',
     description: 'All answers about CodeGurru IT Training, Software Development, and Computer Repair.',
     url: 'https://codegurru.in/faq',
-    siteName: 'CodeGurru (UK VK Pvt. Ltd.)',
+    siteName: 'Code Gurru (UKVK Services Technologies Private Limited)',
     images: [{ url: '/logo.png', width: 800, height: 600, alt: 'CodeGurru FAQs' }],
     locale: 'en_IN',
     type: 'website',
@@ -41,7 +41,7 @@ export default function FAQPage() {
     {
       question: 'What is CodeGurru?',
       answer:
-        'CodeGurru (legal entity: UK VK Pvt. Ltd.) is an integrated technology ecosystem based in Uttar Pradesh, founded by Kishan Pandey. It operates three primary divisions: (1) 100% job-oriented practical IT training bootcamps for engineering students and freshers, (2) custom enterprise software and mobile app development for businesses, and (3) rapid same-day computer and laptop hardware repair services.'
+        'CodeGurru (legal entity: UKVK Services Technologies Private Limited) is an integrated technology ecosystem based in Uttar Pradesh, founded by Kishan Pandey. It operates three primary divisions: (1) 100% job-oriented practical IT training bootcamps for engineering students and freshers, (2) custom enterprise software and mobile app development for businesses, and (3) rapid same-day computer and laptop hardware repair services.'
     },
     {
       question: 'Where is CodeGurru located?',
@@ -51,7 +51,7 @@ export default function FAQPage() {
     {
       question: 'Who is the founder of CodeGurru?',
       answer:
-        'CodeGurru was founded by Kishan Pandey, who serves as Founder & CEO under UK VK Pvt. Ltd. The institute was established to empower youth, college graduates, and engineering students across Uttar Pradesh with industry-grade software engineering skills and high-paying careers.'
+        'CodeGurru was founded by Kishan Pandey, who serves as Founder & CEO under UKVK Services Technologies Private Limited The institute was established to empower youth, college graduates, and engineering students across Uttar Pradesh with industry-grade software engineering skills and high-paying careers.'
     },
     {
       question: 'Which courses does CodeGurru offer?',
@@ -134,7 +134,7 @@ export default function FAQPage() {
             Frequently Asked Questions
           </h1>
           <p className="text-xs sm:text-base text-slate-300 max-w-xl mx-auto font-normal">
-            Everything you need to know about CodeGurru (UK VK Pvt. Ltd.), our programs, campus centers, and services.
+            Everything you need to know about CodeGurru (UKVK Services Technologies Private Limited), our programs, campus centers, and services.
           </p>
         </div>
 

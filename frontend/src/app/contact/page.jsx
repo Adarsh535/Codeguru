@@ -1,11 +1,11 @@
 import React from 'react';
-import { MapPin, Phone, Mail, Clock, MessageSquare, Send } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, Building2, FileText, Globe } from 'lucide-react';
 import { BUSINESS_CONFIG } from '../../config/business';
 
 export const metadata = {
   title: 'Contact Us | Lucknow & Ayodhya Helplines',
   description:
-    'Contact CodeGurru (UK VK Pvt. Ltd.) at Lucknow Head Office or Ayodhya Campus. Call +91 72388 29360 for course admissions, software quotes, or laptop repair pickup.',
+    'Contact Code Gurru (UKVK Services Technologies Private Limited) at Lucknow Head Office or Ayodhya Campus. Call +91 72388 29360 for course admissions, software quotes, or laptop repair pickup.',
   keywords: [
     'Contact CodeGurru',
     'CodeGurru Phone Number',
@@ -13,6 +13,7 @@ export const metadata = {
     'CodeGurru Lucknow Head Office',
     'Laptop Repair Contact Lucknow',
     'IT Training Admission Ayodhya',
+    'UKVK Services Technologies Private Limited',
   ],
   alternates: {
     canonical: 'https://codegurru.in/contact',
@@ -21,7 +22,7 @@ export const metadata = {
     title: 'Contact CodeGurru | Campus Coordinates & Support Desks',
     description: 'Reach our admissions, IT software consulting, and laptop repair desks in Lucknow and Ayodhya.',
     url: 'https://codegurru.in/contact',
-    siteName: 'CodeGurru (UK VK Pvt. Ltd.)',
+    siteName: 'Code Gurru (UKVK Services Technologies Private Limited)',
     images: [{ url: '/logo.png', width: 800, height: 600, alt: 'Contact CodeGurru' }],
     locale: 'en_IN',
     type: 'website',
@@ -57,17 +58,18 @@ export default function ContactPage() {
   const contactJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
-    name: 'CodeGurru (UK VK Pvt. Ltd.)',
+    name: 'CodeGurru',
+    legalName: 'UKVK Services Technologies Private Limited',
     image: 'https://codegurru.in/logo.png',
-    telephone: BUSINESS_CONFIG.contact.primaryPhone,
-    email: BUSINESS_CONFIG.contact.email,
+    telephone: '+91-7238829360',
+    email: 'info@codegurru.in',
     url: 'https://codegurru.in/contact',
     address: {
       '@type': 'PostalAddress',
-      streetAddress: BUSINESS_CONFIG.branches[0].streetAddress,
-      addressLocality: 'Ayodhya',
+      streetAddress: '2/4/119, Murai Tola',
+      addressLocality: 'Faizabad',
       addressRegion: 'Uttar Pradesh',
-      postalCode: '224123',
+      postalCode: '224001',
       addressCountry: 'IN',
     },
     geo: {
@@ -106,87 +108,136 @@ export default function ContactPage() {
             Contact CodeGurru
           </h1>
           <p className="text-xs sm:text-base text-slate-300 max-w-xl mx-auto font-normal">
-            UK VK Pvt. Ltd. | Reach our admissions counsellors, enterprise software leads, or hardware repair specialists.
+            Code Gurru – a unit of UKVK Services Technologies Private Limited | Reach our admissions counsellors, enterprise software leads, or hardware repair specialists.
           </p>
         </div>
 
-        {/* CAMPUS NAP DISPLAY */}
-        <div className="max-w-3xl mx-auto px-4 -mt-8 relative z-20">
-          <div className="w-full">
+        {/* DETAILS CONTAINER */}
+        <div className="max-w-3xl mx-auto px-4 -mt-8 relative z-20 space-y-6">
 
-            {/* AYODHYA BRANCH */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm hover:border-cyan-400 transition-all flex flex-col justify-between">
+          {/* OFFICIAL COMPANY DETAILS SECTION */}
+          <div className="bg-white rounded-2xl border-2 border-amber-400/80 p-6 shadow-sm">
+            <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+              <Building2 className="w-5 h-5 text-amber-500" />
+              <h2 className="text-lg font-bold text-slate-900 font-heading">
+                Company Details
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-700">
               <div>
-                <span className="text-xs font-bold text-cyan-600 block mb-1">
-                  REGIONAL BRANCH &amp; TRAINING CAMPUS
-                </span>
-                <h2 className="text-lg font-bold text-slate-900 font-heading mb-3">
-                  {BUSINESS_CONFIG.branches[0].title}
-                </h2>
-                
-                <div className="space-y-2.5 text-xs text-slate-700 mb-4">
-                  <div className="flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
-                    <div>
-                      <strong>Address:</strong> {BUSINESS_CONFIG.branches[0].fullAddress}
-                    </div>
-                  </div>
+                <span className="text-slate-400 font-medium block">Legal Entity Name</span>
+                <strong className="text-sm text-slate-900 font-semibold">UKVK Services Technologies Private Limited</strong>
+              </div>
 
-                  <div className="flex items-center gap-2.5">
-                    <Phone className="w-4 h-4 text-emerald-500 shrink-0" />
-                    <div>
-                      <strong>Phone:</strong>{' '}
-                      <a href={`tel:${BUSINESS_CONFIG.contact.primaryPhone.replace(/\s+/g, '')}`} className="font-bold hover:text-cyan-600">
-                        {BUSINESS_CONFIG.contact.primaryPhone}
-                      </a>{' '}
-                      /{' '}
-                      <a href={`tel:${BUSINESS_CONFIG.contact.secondaryPhone.replace(/\s+/g, '')}`} className="font-bold hover:text-cyan-600">
-                        {BUSINESS_CONFIG.contact.secondaryPhone}
-                      </a>
-                    </div>
-                  </div>
+              <div>
+                <span className="text-slate-400 font-medium block">Brand Name</span>
+                <strong className="text-sm text-slate-900 font-semibold">Code Gurru (CodeGurru)</strong>
+              </div>
 
-                  <div className="flex items-center gap-2.5">
-                    <Mail className="w-4 h-4 text-rose-500 shrink-0" />
-                    <div>
-                      <strong>Email:</strong>{' '}
-                      <a href={`mailto:${BUSINESS_CONFIG.contact.email}`} className="font-bold hover:text-cyan-600">
-                        {BUSINESS_CONFIG.contact.email}
-                      </a>
-                    </div>
-                  </div>
+              <div>
+                <span className="text-slate-400 font-medium block">Corporate Identification Number (CIN)</span>
+                <strong className="font-mono text-slate-900 font-semibold text-xs">U82990UP2024PTC210641</strong>
+              </div>
 
-                  <div className="flex items-center gap-2.5">
-                    <Clock className="w-4 h-4 text-purple-500 shrink-0" />
-                    <div>
-                      <strong>Working Hours:</strong> {BUSINESS_CONFIG.contact.workingHours}
-                    </div>
+              <div>
+                <span className="text-slate-400 font-medium block">GSTIN</span>
+                <strong className="font-mono text-slate-900 font-semibold text-xs">09AADCU6772D1Z4</strong>
+              </div>
+
+              <div className="md:col-span-2">
+                <span className="text-slate-400 font-medium block">Registered Office</span>
+                <p className="text-slate-900 font-medium">2/4/119, Murai Tola, Faizabad, Uttar Pradesh – 224001, India</p>
+              </div>
+
+              <div className="md:col-span-2">
+                <span className="text-slate-400 font-medium block">Campus / Branch Address</span>
+                <p className="text-slate-900 font-medium">Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh – 224123, India</p>
+              </div>
+
+              <div>
+                <span className="text-slate-400 font-medium block">Official Helplines</span>
+                <p className="text-slate-900 font-medium">+91 72388 29360 (primary), +91 72388 29132</p>
+              </div>
+
+              <div>
+                <span className="text-slate-400 font-medium block">Official Email &amp; Website</span>
+                <p className="text-slate-900 font-medium">info@codegurru.in | https://codegurru.in</p>
+              </div>
+            </div>
+          </div>
+
+          {/* AYODHYA BRANCH */}
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm hover:border-cyan-400 transition-all flex flex-col justify-between">
+            <div>
+              <span className="text-xs font-bold text-cyan-600 block mb-1">
+                REGIONAL BRANCH &amp; TRAINING CAMPUS
+              </span>
+              <h2 className="text-lg font-bold text-slate-900 font-heading mb-3">
+                {BUSINESS_CONFIG.branches[0].title}
+              </h2>
+              
+              <div className="space-y-2.5 text-xs text-slate-700 mb-4">
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
+                  <div>
+                    <strong>Campus Address:</strong> Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh – 224123, India
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <Phone className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <div>
+                    <strong>Phone:</strong>{' '}
+                    <a href={`tel:${BUSINESS_CONFIG.contact.primaryPhone.replace(/\s+/g, '')}`} className="font-bold hover:text-cyan-600">
+                      {BUSINESS_CONFIG.contact.primaryPhone}
+                    </a>{' '}
+                    /{' '}
+                    <a href={`tel:${BUSINESS_CONFIG.contact.secondaryPhone.replace(/\s+/g, '')}`} className="font-bold hover:text-cyan-600">
+                      {BUSINESS_CONFIG.contact.secondaryPhone}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <Mail className="w-4 h-4 text-rose-500 shrink-0" />
+                  <div>
+                    <strong>Email:</strong>{' '}
+                    <a href={`mailto:${BUSINESS_CONFIG.contact.email}`} className="font-bold hover:text-cyan-600">
+                      {BUSINESS_CONFIG.contact.email}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <Clock className="w-4 h-4 text-purple-500 shrink-0" />
+                  <div>
+                    <strong>Working Hours:</strong> {BUSINESS_CONFIG.contact.workingHours}
                   </div>
                 </div>
               </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <a
-                  href={`tel:${BUSINESS_CONFIG.contact.primaryPhone.replace(/\s+/g, '')}`}
-                  className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-all"
-                >
-                  Call Ayodhya Campus
-                </a>
-                <span className="text-xs text-slate-400 font-bold">Ayodhya, Uttar Pradesh</span>
-              </div>
             </div>
 
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <a
+                href={`tel:${BUSINESS_CONFIG.contact.primaryPhone.replace(/\s+/g, '')}`}
+                className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-all"
+              >
+                Call Ayodhya Campus
+              </a>
+              <span className="text-xs text-slate-400 font-bold">Ayodhya, Uttar Pradesh</span>
+            </div>
           </div>
 
           {/* EMBEDDED GOOGLE MAP & INSTANT WHATSAPP CTA */}
-          <div className="mt-8 bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm">
             <div className="p-4 bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold text-sm font-heading">
                   Interactive Campus Navigation &amp; Location
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Located near Saket College Petrol Pump, Ayodhya, Uttar Pradesh.
+                  Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh – 224123, India
                 </p>
               </div>
               <a

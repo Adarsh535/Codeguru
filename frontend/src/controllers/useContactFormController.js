@@ -269,6 +269,11 @@ export function useContactFormController() {
       if (result && (result.success || result.data)) {
         setIsSubmitted(true);
 
+        // Meta Pixel Lead Event
+        if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+          window.fbq('track', 'Lead');
+        }
+
         // 2. Save submitted lead to shared localStorage for Admin Dashboard
         try {
           const createdLead = result.data || newLead;

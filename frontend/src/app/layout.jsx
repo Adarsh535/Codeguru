@@ -1,11 +1,13 @@
 import '../index.css';
 import { Inter, Plus_Jakarta_Sans, Mukta, Bricolage_Grotesque, Tiro_Devanagari_Hindi } from 'next/font/google';
+import Script from 'next/script';
 import '../models/apiClient';
 import ClientShell from './ClientShell';
 import ClickSound from '../views/components/ClickSound';
 import ScrollReveal from '../views/components/ScrollReveal';
 import CustomCursor from '../views/components/CustomCursor';
 import ListenButton from '../views/components/ListenButton';
+import MetaPixelTracker from '../views/components/MetaPixelTracker';
 import { BUSINESS_CONFIG } from '../config/business';
 
 // Self-hosted by next/font: no request to Google at runtime and no layout shift on load
@@ -29,7 +31,7 @@ export const metadata = {
     template: '%s | CodeGurru',
   },
   description:
-    'CodeGurru (UK VK Pvt. Ltd.) is Uttar Pradesh’s premier IT ecosystem founded by Kishan Pandey. Offering 100% placement IT bootcamps (MERN, Python AI, Java, C++ DSA), custom software engineering & same-day laptop repair in Ayodhya & Lucknow.',
+    'Code Gurru (UKVK Services Technologies Private Limited) is Uttar Pradesh’s premier IT ecosystem founded by Kishan Pandey. Offering 100% placement IT bootcamps (MERN, Python AI, Java, C++ DSA), custom software engineering & same-day laptop repair in Ayodhya & Lucknow.',
   applicationName: 'CodeGurru',
   category: 'Education & Technology',
   classification: 'IT Training Institute, Software Development, Laptop Repair',
@@ -42,7 +44,7 @@ export const metadata = {
     'CodeGurru Lucknow',
     'CodeGuru Ayodhya',
     'CodeGuru Lucknow',
-    'UK VK Pvt. Ltd.',
+    'UKVK Services Technologies Private Limited',
     'Kishan Pandey CodeGurru',
     'Kishan Pandey',
     'Best IT Training Institute Lucknow',
@@ -63,9 +65,9 @@ export const metadata = {
     'IT Job Placement Guarantee UP',
     'CodeGurru Placement Academy',
   ],
-  authors: [{ name: 'CodeGurru (UK VK Pvt. Ltd.)', url: 'https://codegurru.in' }],
+  authors: [{ name: 'Code Gurru (UKVK Services Technologies Private Limited)', url: 'https://codegurru.in' }],
   creator: 'Kishan Pandey, Founder & CEO CodeGurru',
-  publisher: 'UK VK Pvt. Ltd.',
+  publisher: 'UKVK Services Technologies Private Limited',
   formatDetection: {
     email: true,
     address: true,
@@ -97,9 +99,9 @@ export const metadata = {
   openGraph: {
     title: 'CodeGurru | Best IT Training, Software Development & Laptop Repair',
     description:
-      'CodeGurru (UK VK Pvt. Ltd.) delivers job-oriented IT bootcamps (MERN, Python AI, Java), bespoke software development, and rapid computer/laptop repair across Uttar Pradesh.',
+      'Code Gurru (UKVK Services Technologies Private Limited) delivers job-oriented IT bootcamps (MERN, Python AI, Java), bespoke software development, and rapid computer/laptop repair across Uttar Pradesh.',
     url: 'https://codegurru.in',
-    siteName: 'CodeGurru (UK VK Pvt. Ltd.)',
+    siteName: 'Code Gurru (UKVK Services Technologies Private Limited)',
     images: [
       {
         url: '/logo.png',
@@ -115,7 +117,7 @@ export const metadata = {
     card: 'summary_large_image',
     title: 'CodeGurru | IT Training, Software Development & Laptop Repair',
     description:
-      'Learn Coding, Full Stack MERN, Java, and Python with Guaranteed Placement Support at CodeGurru (UK VK Pvt. Ltd.).',
+      'Learn Coding, Full Stack MERN, Java, and Python with Guaranteed Placement Support at Code Gurru (UKVK Services Technologies Private Limited).',
     images: ['/logo.png'],
     creator: '@CodeGurru',
   },
@@ -136,20 +138,34 @@ export default function RootLayout({ children }) {
       {
         '@type': 'Organization',
         '@id': 'https://codegurru.in/#organization',
-        name: BUSINESS_CONFIG.brandName,
-        legalName: BUSINESS_CONFIG.legalName,
+        name: 'CodeGurru',
+        legalName: 'UKVK Services Technologies Private Limited',
         alternateName: [...BUSINESS_CONFIG.alternateNames, 'कोड गुरु', 'कोडगुरु'],
-        url: BUSINESS_CONFIG.urls.siteUrl,
+        url: 'https://codegurru.in',
+        email: 'info@codegurru.in',
+        telephone: '+91-7238829360',
+        vatID: '09AADCU6772D1Z4',
+        identifier: [
+          { '@type': 'PropertyValue', propertyID: 'CIN', value: 'U82990UP2024PTC210641' },
+          { '@type': 'PropertyValue', propertyID: 'GSTIN', value: '09AADCU6772D1Z4' },
+        ],
         logo: BUSINESS_CONFIG.urls.logo,
         founder: {
           '@type': 'Person',
-          name: BUSINESS_CONFIG.founder.name,
-          jobTitle: BUSINESS_CONFIG.founder.role,
+          name: 'Kishan Pandey',
+        },
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: '2/4/119, Murai Tola',
+          addressLocality: 'Faizabad',
+          addressRegion: 'Uttar Pradesh',
+          postalCode: '224001',
+          addressCountry: 'IN',
         },
         contactPoint: [
           {
             '@type': 'ContactPoint',
-            telephone: BUSINESS_CONFIG.contact.primaryPhone,
+            telephone: '+91-7238829360',
             contactType: 'customer support',
             areaServed: 'IN',
             availableLanguage: ['en', 'hi'],
@@ -271,7 +287,7 @@ export default function RootLayout({ children }) {
             '@type': 'SiteNavigationElement',
             position: 5,
             name: 'About CodeGurru',
-            description: 'Founded by Kishan Pandey under UK VK Pvt. Ltd. in Uttar Pradesh',
+            description: 'Founded by Kishan Pandey under UKVK Services Technologies Private Limited in Uttar Pradesh',
             url: 'https://codegurru.in/about',
           },
           {
@@ -298,8 +314,11 @@ export default function RootLayout({ children }) {
       <head>
         <meta
           httpEquiv="Content-Security-Policy"
-          content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; script-src * 'unsafe-inline' 'unsafe-eval' data: blob:; style-src * 'unsafe-inline';"
+          content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; script-src * 'unsafe-inline' 'unsafe-eval' data: blob: https://connect.facebook.net; connect-src * data: blob: https://www.facebook.com https://connect.facebook.net; img-src * data: blob: https://www.facebook.com; style-src * 'unsafe-inline';"
         />
+        {/* Meta Facebook Domain Verification */}
+        <meta name="facebook-domain-verification" content="ekufclhd2i3xq8nkmtv9cmv6ves06v" />
+
         {/* Geo Meta Tags for Google Local Search & Maps */}
         <meta name="geo.region" content="IN-UP" />
         <meta name="geo.placename" content="Ayodhya, Uttar Pradesh" />
@@ -311,6 +330,24 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="font-sans bg-slate-50 text-slate-900 antialiased selection:bg-orange-200 selection:text-slate-900" suppressHydrationWarning>
+        <Script id="meta-pixel" strategy="afterInteractive">
+          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','1714785126644838');fbq('track','PageView');`}
+        </Script>
+        <noscript>
+          <img
+            height="1"
+            width="1"
+            style={{ display: 'none' }}
+            alt=""
+            src="https://www.facebook.com/tr?id=1714785126644838&ev=PageView&noscript=1"
+          />
+        </noscript>
+        <MetaPixelTracker />
         <ClientShell>{children}</ClientShell>
         <ClickSound />
         <ScrollReveal />

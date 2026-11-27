@@ -246,13 +246,11 @@ export default function ClientShell({ children }) {
           </main>
 
           {/* INTERACTIVE FOOTER WITH LIVE LOCATION MAP */}
-          {pathname !== '/courses' && (
-            <Footer
-              selectedLocation={selectedLocation}
-              onOpenLocationModal={() => setIsLocationModalOpen(true)}
-              onOpenContactModal={() => setIsContactModalOpen(true)}
-            />
-          )}
+          <Footer
+            selectedLocation={selectedLocation}
+            onOpenLocationModal={() => setIsLocationModalOpen(true)}
+            onOpenContactModal={() => setIsContactModalOpen(true)}
+          />
 
           {/* RESPONSIVE BOTTOM FOOTER NAVBAR */}
           <BottomNav

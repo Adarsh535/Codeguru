@@ -4,7 +4,7 @@ import { BUSINESS_CONFIG } from '../../config/business';
 export const metadata = {
   title: 'Job-Oriented IT Courses in Lucknow & Ayodhya',
   description:
-    'Explore CodeGurru’s (UK VK Pvt. Ltd.) job-ready IT courses: MERN Stack, Python AI/ML, Java, C++ & DSA, React.js, and Robotics with 100% placement support in Ayodhya & Lucknow.',
+    'Explore CodeGurru’s (UKVK Services Technologies Private Limited) job-ready IT courses: MERN Stack, Python AI/ML, Java, C++ & DSA, React.js, and Robotics with 100% placement support in Ayodhya & Lucknow.',
   keywords: [
     'CodeGurru Courses',
     'CodeGuru Courses Ayodhya',
@@ -21,9 +21,9 @@ export const metadata = {
   },
   openGraph: {
     title: 'CodeGurru Courses | Master Software Engineering & Full Stack Web Dev',
-    description: 'Explore live hands-on IT courses designed by industry experts with guaranteed placement drives by UK VK Pvt. Ltd.',
+    description: 'Explore live hands-on IT courses designed by industry experts with guaranteed placement drives by UKVK Services Technologies Private Limited.',
     url: 'https://codegurru.in/courses',
-    siteName: 'CodeGurru (UK VK Pvt. Ltd.)',
+    siteName: 'Code Gurru (UKVK Services Technologies Private Limited)',
     images: [
       {
         url: '/logo.png',
@@ -72,10 +72,10 @@ export default function CoursesPage({ onOpenContactModal, onOpenEnrollModal }) {
       '@type': 'Course',
       position: idx + 1,
       name: courseName,
-      description: `Job-oriented practical certification in ${courseName} offered by CodeGurru (UK VK Pvt. Ltd.) with live capstone projects and 100% placement support.`,
+      description: `Job-oriented practical certification in ${courseName} offered by CodeGurru (UKVK Services Technologies Private Limited) with live capstone projects and 100% placement support.`,
       provider: {
         '@type': 'EducationalOrganization',
-        name: 'CodeGurru (UK VK Pvt. Ltd.)',
+        name: 'CodeGurru (UKVK Services Technologies Private Limited)',
         sameAs: 'https://codegurru.in',
       },
       hasCourseInstance: {

@@ -4,7 +4,7 @@ import { BUSINESS_CONFIG } from '../../config/business';
 export const metadata = {
   title: 'IT Services, Software Development & Laptop Repair',
   description:
-    'CodeGurru (UK VK Pvt. Ltd.) provides custom website development, mobile apps, billing software ERP, and same-day doorstep computer/laptop repair across Uttar Pradesh.',
+    'CodeGurru (UKVK Services Technologies Private Limited) provides custom website development, mobile apps, billing software ERP, and same-day doorstep computer/laptop repair across Uttar Pradesh.',
   keywords: [
     'CodeGurru Services',
     'Software Development Company Lucknow',
@@ -13,16 +13,16 @@ export const metadata = {
     'Laptop Repair in Lucknow',
     'Computer Repair Ayodhya',
     'Custom ERP Billing Software',
-    'UK VK Pvt. Ltd. Services',
+    'UKVK Services Technologies Private Limited Services',
   ],
   alternates: {
     canonical: 'https://codegurru.in/services',
   },
   openGraph: {
     title: 'CodeGurru IT Services | Custom Software, Web Dev & Laptop Repair',
-    description: 'Empowering businesses & individuals with enterprise software solutions and hardware maintenance by UK VK Pvt. Ltd.',
+    description: 'Empowering businesses & individuals with enterprise software solutions and hardware maintenance by UKVK Services Technologies Private Limited',
     url: 'https://codegurru.in/services',
-    siteName: 'CodeGurru (UK VK Pvt. Ltd.)',
+    siteName: 'Code Gurru (UKVK Services Technologies Private Limited)',
     images: [
       {
         url: '/logo.png',
@@ -37,7 +37,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'CodeGurru IT Services | Custom Software & Laptop Repair',
-    description: 'Enterprise web, mobile, and rapid doorstep computer repair by UK VK Pvt. Ltd.',
+    description: 'Enterprise web, mobile, and rapid doorstep computer repair by UKVK Services Technologies Private Limited',
     images: ['/logo.png'],
   },
 };
@@ -68,7 +68,7 @@ export default function ServicesRoute(props) {
     serviceType: 'IT Services, Custom Software Development & Laptop Repair',
     provider: {
       '@type': 'LocalBusiness',
-      name: 'CodeGurru (UK VK Pvt. Ltd.)',
+      name: 'CodeGurru (UKVK Services Technologies Private Limited)',
       url: 'https://codegurru.in',
       telephone: BUSINESS_CONFIG.contact.primaryPhone,
       address: {
@@ -93,7 +93,7 @@ export default function ServicesRoute(props) {
           itemOffered: {
             '@type': 'Service',
             name: 'Custom Web & Software Development',
-            description: 'Full-stack bespoke web and enterprise cloud applications engineered by UK VK Pvt. Ltd.',
+            description: 'Full-stack bespoke web and enterprise cloud applications engineered by UKVK Services Technologies Private Limited',
           },
         },
         {

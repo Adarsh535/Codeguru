@@ -219,7 +219,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
         },
         {
           label: 'ISO-Certified Industry Credential',
-          desc: 'Official certificate of completion from UK VK Pvt. Ltd. with online QR verification for employer validation.'
+          desc: 'Official certificate of completion from UKVK Services Technologies Private Limited with online QR verification for employer validation.'
         }
       ],
       turnaround: '3 – 6 Months Programs',
@@ -619,7 +619,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                 Visit Our Engineers in Person. No Remote Faceless Outsourcing.
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl font-normal">
-                CodeGurru is operated with pride by <strong>UK VK Pvt. Ltd.</strong>, founded by Kishan Pandey. Drop by our Ayodhya Tech Campus or connect with our Lucknow team for architecture reviews, hardware drop-offs, and live software demos.
+                CodeGurru is operated with pride by <strong>UKVK Services Technologies Private Limited</strong>, founded by Kishan Pandey. Drop by our Ayodhya Tech Campus or connect with our Lucknow team for architecture reviews, hardware drop-offs, and live software demos.
               </p>
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 pt-2 sm:pt-3 text-xs text-slate-300">

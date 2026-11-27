@@ -116,6 +116,11 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
       setTimeout(() => {
         setIsSubmitting(false);
         setStep(3);
+
+        // Meta Pixel Lead Event
+        if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+          window.fbq('track', 'Lead');
+        }
         setTimeout(() => {
           if (onEnrollSuccess) onEnrollSuccess(enrollmentRecord);
           onClose();

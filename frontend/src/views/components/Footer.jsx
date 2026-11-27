@@ -126,14 +126,33 @@ export default function Footer({ selectedLocation, onOpenLocationModal, onOpenCo
                 <span className="text-2xl font-bold tracking-wide font-heading text-white flex items-center gap-1 select-none">
                   CODE<span className="bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 bg-clip-text text-transparent">GURRU</span>
                 </span>
-                <span className="text-xs text-amber-400 font-semibold mt-0.5">
-                  CODEGURRU ACADEMY • UK VK PVT. LTD.
-                </span>
               </div>
             </button>
 
+            {/* MANDATORY LEGAL ENTITY BLOCK */}
+            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-1.5 text-slate-300 text-xs leading-relaxed my-2">
+              <p className="font-semibold text-slate-100 text-sm">
+                Code Gurru – a unit of UKVK Services Technologies Private Limited
+              </p>
+              <p className="text-amber-400 font-mono text-xs tracking-wide">
+                CIN: U82990UP2024PTC210641 | GSTIN: 09AADCU6772D1Z4
+              </p>
+              <p className="text-slate-300">
+                Registered Office: 2/4/119, Murai Tola, Faizabad, Uttar Pradesh – 224001
+              </p>
+              <p className="text-slate-300">
+                Campus: Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh – 224123
+              </p>
+              <p className="text-slate-300">
+                Phone: +91 72388 29360 | Email: info@codegurru.in
+              </p>
+              <p className="text-slate-400 text-[11px] pt-1 border-t border-slate-800/80" suppressHydrationWarning>
+                © {new Date().getFullYear()} UKVK Services Technologies Private Limited. All rights reserved.
+              </p>
+            </div>
+
             <p className="text-slate-300 text-xs leading-relaxed font-normal">
-              CodeGurru (UK VK Pvt. Ltd.) is Uttar Pradesh's premier IT academy &amp; tech center, founded by Kishan Pandey. Providing 100% placement IT bootcamps, custom software development, and rapid computer &amp; laptop repair.
+              CodeGurru is Uttar Pradesh's premier IT academy &amp; tech center, founded by Kishan Pandey. Providing 100% placement IT bootcamps, custom software development, and rapid computer &amp; laptop repair.
             </p>
 
             {/* Direct Contact & Branch Badges */}
@@ -295,7 +314,7 @@ export default function Footer({ selectedLocation, onOpenLocationModal, onOpenCo
         {/* BOTTOM COPYRIGHT & LEGAL BAR */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 text-xs text-slate-400 font-medium">
           <div className="flex items-center gap-1.5 text-center sm:text-left">
-            <span suppressHydrationWarning>© {new Date().getFullYear()} CodeGurru (UK VK Pvt. Ltd.). All Rights Reserved. Founded by Kishan Pandey.</span>
+            <span suppressHydrationWarning>© {new Date().getFullYear()} UKVK Services Technologies Private Limited. All rights reserved. Founded by Kishan Pandey.</span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-slate-300 font-medium text-xs">
