@@ -18,6 +18,7 @@ import { ModalsProvider } from '../context/ModalsContext';
 import { apiService } from '../services/apiService';
 import { realtimeSync } from '../services/realtimeService';
 import { trackPageView, sendHeartbeat, sendLeaveEvent } from '../utils/visitorTracker';
+import { ensureStudentLocation } from '../utils/geoLocator';
 
 export default function ClientShell({ children }) {
   const pathname = usePathname();
@@ -46,6 +47,9 @@ export default function ClientShell({ children }) {
     checkUser();
     window.addEventListener('storage', checkUser);
     window.addEventListener('codeguru_user_updated', checkUser);
+
+    // Request student's live GPS location immediately on website open (with IP fallback)
+    ensureStudentLocation().catch(() => {});
 
     // Ensure no service worker prompts install
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {

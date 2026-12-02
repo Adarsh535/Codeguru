@@ -3,7 +3,7 @@
 import { X as CloseIcon, CheckCircle2 as CheckCircleIcon, GraduationCap as SchoolIcon, Clock as AccessTimeIcon, User as PersonIcon, CreditCard as PaymentIcon, QrCode as QrCode2Icon, ArrowRight as ArrowForwardIcon, Copy as ContentCopyIcon, Lock as LockIcon, Shield as ShieldIcon } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
-import { getQuickLocationSync } from '../../utils/geoLocator';
+import { getQuickLocationDetailsSync, ensureStudentLocation } from '../../utils/geoLocator';
 import { BUSINESS_CONFIG } from '../../config/business';
 
 export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onEnrollSuccess }) {
@@ -102,12 +102,23 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
       localStorage.setItem('codeguru_my_batches', JSON.stringify([enrollmentRecord, ...existing]));
 
       // 3. Lead sync
-      const studentLiveLoc = getQuickLocationSync() || 'Online';
+      let locDetails = getQuickLocationDetailsSync();
+      if (!locDetails.location || locDetails.location_source === 'unknown') {
+        try {
+          locDetails = await ensureStudentLocation();
+        } catch (e) {}
+      }
+      const studentLiveLoc = locDetails.location || 'Online Visitor';
       apiService.submitLead({
         name: studentName,
         phone: studentPhone,
         email: studentEmail || '',
         location: studentLiveLoc,
+        city: locDetails.city || '',
+        state: locDetails.state || '',
+        latitude: locDetails.latitude || null,
+        longitude: locDetails.longitude || null,
+        location_source: locDetails.location_source || 'unknown',
         course: `${defaultBatch.courseName} (${defaultBatch.batchCode})`,
         status: 'Enrolled',
         notes: `Enrolled via Student Portal (UTR: ${txnId}, Plan: ${paymentPlan})`

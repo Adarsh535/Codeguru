@@ -4,7 +4,7 @@ import { X as CloseIcon, CheckCircle2 as CheckCircleIcon, ArrowRight as ArrowFor
 import React, { useState, useEffect, useRef } from 'react';
 import { apiService } from '../../services/apiService';
 import { getApiBase } from '../../models/apiClient';
-import { getQuickLocationSync } from '../../utils/geoLocator';
+import { getQuickLocationDetailsSync, ensureStudentLocation } from '../../utils/geoLocator';
 
 export default function BottomBarOtpSheet({
   isOpen,
@@ -101,7 +101,13 @@ export default function BottomBarOtpSheet({
     }
 
     setPhoneLoading(true);
-    const userLoc = getQuickLocationSync() || 'Online Visitor';
+    let locDetails = getQuickLocationDetailsSync();
+    if (!locDetails.location || locDetails.location_source === 'unknown') {
+      try {
+        locDetails = await ensureStudentLocation();
+      } catch (e) {}
+    }
+    const userLoc = locDetails.location || 'Online Visitor';
 
     try {
       // 1. Immediately send Step 1 Lead to Admin so phone number is saved even if user drops off
@@ -109,6 +115,11 @@ export default function BottomBarOtpSheet({
         phone: cleanPhone,
         name: 'Student Applicant',
         location: userLoc,
+        city: locDetails.city || '',
+        state: locDetails.state || '',
+        latitude: locDetails.latitude || null,
+        longitude: locDetails.longitude || null,
+        location_source: locDetails.location_source || 'unknown',
         course: 'Admission & Training Inquiry',
         notes: `Step 1: Mobile entered (${cleanPhone}), profile pending`,
         status: 'New'
@@ -157,7 +168,7 @@ export default function BottomBarOtpSheet({
 
     const cleanEmail = email.trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!cleanEmail || !emailRegex.test(cleanEmail)) {
+    if (cleanEmail && !emailRegex.test(cleanEmail)) {
       setErrorMsg('Please enter a valid email address');
       if (emailInputRef.current) emailInputRef.current.focus();
       return;
@@ -165,7 +176,13 @@ export default function BottomBarOtpSheet({
 
     const cleanPhone = phone.replace(/[^0-9]/g, '').slice(-10);
     setLoading(true);
-    const userLoc = getQuickLocationSync() || 'Online Visitor';
+    let locDetails = getQuickLocationDetailsSync();
+    if (!locDetails.location || locDetails.location_source === 'unknown') {
+      try {
+        locDetails = await ensureStudentLocation();
+      } catch (e) {}
+    }
+    const userLoc = locDetails.location || 'Online Visitor';
 
     try {
       // 1. Single reliable update: update the Step 1 lead in Admin database with student Name & Email
@@ -175,7 +192,12 @@ export default function BottomBarOtpSheet({
         email: cleanEmail,
         phone: cleanPhone,
         location: userLoc,
-        notes: `Inquiry completed by student\nName: ${cleanName}\nEmail: ${cleanEmail}\nPhone: ${cleanPhone}`
+        city: locDetails.city || '',
+        state: locDetails.state || '',
+        latitude: locDetails.latitude || null,
+        longitude: locDetails.longitude || null,
+        location_source: locDetails.location_source || 'unknown',
+        notes: `Inquiry completed by student\nName: ${cleanName}${cleanEmail ? `\nEmail: ${cleanEmail}` : ''}\nPhone: ${cleanPhone}`
       }).catch(err => console.warn('updateLead non-fatal:', err));
 
       // 2. Establish active student session
@@ -424,7 +446,7 @@ export default function BottomBarOtpSheet({
                   Complete Your Profile
                 </h2>
                 <p className="text-xs sm:text-[13px] font-medium text-slate-500 mt-0.5">
-                  Enter your name &amp; email to proceed
+                  Enter your name to proceed (email is optional)
                 </p>
               </div>
 
@@ -460,20 +482,19 @@ export default function BottomBarOtpSheet({
               {/* EMAIL ADDRESS INPUT */}
               <div className="flex flex-col gap-1 mb-4">
                 <label className="text-[10.5px] font-bold text-slate-500 pl-1">
-                  Email Address
+                  Email Address <span className="text-slate-400 font-medium">(Optional)</span>
                 </label>
                 <div className="bg-white border border-slate-200/90 hover:border-slate-300 focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-500/10 rounded-2xl px-3.5 py-3 flex items-center gap-2.5 transition-all shadow-xs">
                   <EmailIcon className="!w-4 !h-4 text-slate-400 shrink-0" />
                   <input
                     ref={emailInputRef}
                     type="email"
-                    required
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       if (errorMsg) setErrorMsg('');
                     }}
-                    placeholder="e.g. rahul@gmail.com"
+                    placeholder="e.g. rahul@gmail.com (Optional)"
                     className="w-full bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none"
                   />
                 </div>
@@ -482,7 +503,7 @@ export default function BottomBarOtpSheet({
               {/* SUBMIT BUTTON */}
               <button
                 type="submit"
-                disabled={loading || !name.trim() || !email.trim()}
+                disabled={loading || !name.trim()}
                 className="w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-bold text-base sm:text-[17px] tracking-wide shadow-lg hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (

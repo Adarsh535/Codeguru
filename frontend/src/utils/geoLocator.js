@@ -333,20 +333,161 @@ export async function getApproximateIpLocation() {
 }
 
 /**
- * Backward compatibility helper for placement filter / visitor display
+ * Save detected location to localStorage and notify listeners.
  */
-export function getQuickLocationSync() {
+function saveDetectedLocation(locObj) {
+  if (typeof window === 'undefined' || !locObj) return;
+  try {
+    const payload = { ...locObj, detectedAt: Date.now() };
+    localStorage.setItem('codeguru_detected_location', JSON.stringify(payload));
+    // Also update selected_location if user hasn't manually picked one
+    const existingSelected = localStorage.getItem('codeguru_selected_location');
+    if (!existingSelected) {
+      localStorage.setItem('codeguru_selected_location', JSON.stringify(payload));
+    } else {
+      try {
+        const parsed = JSON.parse(existingSelected);
+        if (parsed?.autoDetected) {
+          localStorage.setItem('codeguru_selected_location', JSON.stringify(payload));
+        }
+      } catch (e) {}
+    }
+    window.dispatchEvent(new Event('codeguru_location_updated'));
+  } catch (e) {}
+}
+
+/**
+ * Returns full location details synchronously from localStorage if available.
+ */
+export function getQuickLocationDetailsSync() {
   if (typeof window !== 'undefined') {
     try {
-      const saved = localStorage.getItem('codeguru_selected_location') || localStorage.getItem('codeguru_detected_location');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.name) return parsed.name;
-        if (parsed?.city) return parsed.city;
+      const detectedRaw = localStorage.getItem('codeguru_detected_location');
+      if (detectedRaw) {
+        const d = JSON.parse(detectedRaw);
+        const locName = d?.location || d?.name || (d?.city ? `${d.city}${d.stateCode ? `, ${d.stateCode}` : ''}` : '');
+        if (locName) {
+          return {
+            location: locName,
+            city: d.city || '',
+            state: d.state || '',
+            latitude: d.latitude || null,
+            longitude: d.longitude || null,
+            location_source: d.source || d.location_source || 'unknown',
+            detectedAt: d.detectedAt || 0
+          };
+        }
+      }
+
+      const selectedRaw = localStorage.getItem('codeguru_selected_location');
+      if (selectedRaw) {
+        const s = JSON.parse(selectedRaw);
+        const locName = s?.name || s?.location || s?.city || '';
+        if (locName) {
+          return {
+            location: locName,
+            city: s.city || '',
+            state: s.state || '',
+            latitude: s.latitude || null,
+            longitude: s.longitude || null,
+            location_source: s.source || (s.autoDetected ? 'ip' : 'manual'),
+            detectedAt: s.detectedAt || 0
+          };
+        }
       }
     } catch (e) {}
   }
-  return '';
+  return {
+    location: '',
+    city: '',
+    state: '',
+    latitude: null,
+    longitude: null,
+    location_source: 'unknown',
+    detectedAt: 0
+  };
+}
+
+/**
+ * Backward compatibility helper for placement filter / visitor display
+ */
+export function getQuickLocationSync() {
+  return getQuickLocationDetailsSync().location || '';
+}
+
+let inFlightLocationPromise = null;
+
+/**
+ * Requests student's current GPS location immediately (with IP fallback)
+ * and caches it in localStorage so leads always carry real location.
+ */
+export async function ensureStudentLocation(forceRefresh = false) {
+  if (typeof window === 'undefined') {
+    return getQuickLocationDetailsSync();
+  }
+
+  if (!forceRefresh) {
+    const cached = getQuickLocationDetailsSync();
+    const isFresh = cached.detectedAt && (Date.now() - cached.detectedAt < 30 * 60 * 1000);
+    if (cached.location && cached.location_source === 'gps' && isFresh) {
+      return cached;
+    }
+  }
+
+  if (inFlightLocationPromise) {
+    return inFlightLocationPromise;
+  }
+
+  inFlightLocationPromise = (async () => {
+    try {
+      const gpsRes = await getFreshStudentLocation();
+      if (gpsRes.success) {
+        const locObj = {
+          id: `gps-${Date.now()}`,
+          name: gpsRes.location,
+          location: gpsRes.location,
+          city: gpsRes.city,
+          state: gpsRes.state,
+          stateCode: gpsRes.stateCode,
+          latitude: gpsRes.latitude,
+          longitude: gpsRes.longitude,
+          source: 'gps',
+          location_source: 'gps',
+          autoDetected: true
+        };
+        saveDetectedLocation(locObj);
+        return locObj;
+      }
+
+      const ipRes = await getApproximateIpLocation();
+      if (ipRes.success) {
+        const locObj = {
+          id: `ip-${Date.now()}`,
+          name: ipRes.location,
+          location: ipRes.location,
+          city: ipRes.city,
+          state: ipRes.state,
+          stateCode: ipRes.stateCode,
+          latitude: ipRes.latitude,
+          longitude: ipRes.longitude,
+          source: 'ip',
+          location_source: 'ip',
+          autoDetected: true,
+          isApproximate: true
+        };
+        saveDetectedLocation(locObj);
+        return locObj;
+      }
+    } catch (e) {
+      console.warn('[CodeGurru Geo] ensureStudentLocation error:', e?.message);
+    } finally {
+      inFlightLocationPromise = null;
+    }
+
+    return getQuickLocationDetailsSync();
+  })();
+
+  return inFlightLocationPromise;
 }
 
 /**
@@ -359,6 +500,7 @@ export async function detectStudentRealLocation(forceRefresh = false) {
     const locObj = {
       id: `gps-${Date.now()}`,
       name: gpsRes.location,
+      location: gpsRes.location,
       city: gpsRes.city,
       state: gpsRes.state,
       stateCode: gpsRes.stateCode,
@@ -367,9 +509,7 @@ export async function detectStudentRealLocation(forceRefresh = false) {
       source: 'gps',
       autoDetected: true
     };
-    try {
-      localStorage.setItem('codeguru_selected_location', JSON.stringify(locObj));
-    } catch (e) {}
+    saveDetectedLocation(locObj);
     return locObj;
   }
 
@@ -379,6 +519,7 @@ export async function detectStudentRealLocation(forceRefresh = false) {
     const locObj = {
       id: `ip-${Date.now()}`,
       name: ipRes.location,
+      location: ipRes.location,
       city: ipRes.city,
       state: ipRes.state,
       stateCode: ipRes.stateCode,
@@ -388,6 +529,7 @@ export async function detectStudentRealLocation(forceRefresh = false) {
       autoDetected: true,
       isApproximate: true
     };
+    saveDetectedLocation(locObj);
     return locObj;
   }
 

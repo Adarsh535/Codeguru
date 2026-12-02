@@ -403,10 +403,10 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
                 <th className="py-3.5 px-4 whitespace-nowrap">Phone Number</th>
                 <th className="py-3.5 px-4 whitespace-nowrap">Email Address</th>
                 <th className="py-3.5 px-4 whitespace-nowrap">Location</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Date</th>
                 <th className="py-3.5 px-4 whitespace-nowrap">Course Inquiry</th>
                 <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
                 <th className="py-3.5 px-4 whitespace-nowrap">Notes / Remarks</th>
-                <th className="py-3.5 px-4 whitespace-nowrap">Date</th>
                 <th className="py-3.5 px-4 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
@@ -503,6 +503,29 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
                   </td>
 
                   <td className="py-3.5 px-4 whitespace-nowrap">
+                    {(() => {
+                      const rawDate = lead.createdAt || lead.date || lead.updatedAt;
+                      const d = rawDate ? new Date(rawDate) : null;
+                      if (!d || isNaN(d.getTime())) {
+                        return <span className="text-slate-400 italic text-[11px] font-normal">—</span>;
+                      }
+                      const dateStr = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                      const timeStr = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+                      return (
+                        <div
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50/80 border border-indigo-200/80 shadow-2xs"
+                          title={d.toLocaleString('en-IN')}
+                        >
+                          <CalendarTodayIcon className="!w-3.5 !h-3.5 text-indigo-600 shrink-0" />
+                          <span className="text-xs font-bold text-slate-800 whitespace-nowrap">{dateStr}</span>
+                          <span className="text-indigo-300 text-[10px] font-bold">•</span>
+                          <span className="text-[11px] font-semibold text-indigo-700/85 whitespace-nowrap">{timeStr}</span>
+                        </div>
+                      );
+                    })()}
+                  </td>
+
+                  <td className="py-3.5 px-4 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1 text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md font-semibold whitespace-nowrap">
                       <SchoolIcon className="!w-3.5 !h-3.5 text-slate-500 shrink-0" />
                       <span className="whitespace-nowrap">{lead.course}</span>
@@ -524,10 +547,6 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
 
                   <td className="py-3.5 px-4 min-w-[260px] max-w-md text-slate-600 font-medium select-text" title={lead.notes}>
                     {renderLeadNotes(lead)}
-                  </td>
-
-                  <td className="py-3.5 px-4 text-slate-500 font-medium whitespace-nowrap">
-                    {new Date(lead.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                   </td>
 
                   <td className="py-3.5 px-4 text-right whitespace-nowrap">

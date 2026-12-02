@@ -319,7 +319,7 @@ export const deleteLead = async (req, res) => {
  */
 export const updateLeadDetails = async (req, res) => {
   try {
-    const { leadId, phone, name, email, location } = req.body || {};
+    const { leadId, phone, name, email, location, city, state, latitude, longitude, location_source } = req.body || {};
     const cleanPhone = (phone || '').toString().replace(/[^0-9]/g, '').slice(-10);
 
     // SECURITY: only allow updating a lead the caller actually owns via its leadId.
@@ -352,6 +352,11 @@ export const updateLeadDetails = async (req, res) => {
       if (safeName) lead.name = safeName;
       if (safeEmail) lead.email = safeEmail;
       if (safeLocation && safeLocation !== 'Online Visitor') lead.location = safeLocation;
+      if (typeof city === 'string' && cleanText(city)) lead.city = cleanText(city);
+      if (typeof state === 'string' && cleanText(state)) lead.state = cleanText(state);
+      if (typeof latitude === 'number' && !isNaN(latitude)) lead.latitude = latitude;
+      if (typeof longitude === 'number' && !isNaN(longitude)) lead.longitude = longitude;
+      if (['gps', 'manual', 'ip'].includes(location_source)) lead.location_source = location_source;
       await lead.save();
 
       broadcastRealtimeEvent('leads_updated', { type: 'leads_updated' });

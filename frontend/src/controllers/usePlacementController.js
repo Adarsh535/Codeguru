@@ -18,24 +18,32 @@ export function usePlacementController() {
   const [isPlacementModalOpen, setIsPlacementModalOpen] = useState(false);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
 
-  // Load saved location on load without auto-requesting intrusive GPS permissions (F9)
+  // Load saved/detected location on load and sync whenever auto-detection finishes
   useEffect(() => {
     let isMounted = true;
-    try {
-      const saved = localStorage.getItem('codeguru_selected_location');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && parsed.name && isMounted) {
-          setSelectedLocation(sanitizeLocation(parsed));
-          return;
+    const syncLocation = () => {
+      try {
+        const saved = localStorage.getItem('codeguru_selected_location') || localStorage.getItem('codeguru_detected_location');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && (parsed.name || parsed.location) && isMounted) {
+            setSelectedLocation(sanitizeLocation({ ...parsed, name: parsed.name || parsed.location }));
+            return;
+          }
         }
-      }
-    } catch (e) {}
+      } catch (e) {}
 
-    if (isMounted) {
-      setSelectedLocation(DEFAULT_AYODHYA_LOCATION);
-    }
-    return () => { isMounted = false; };
+      if (isMounted) {
+        setSelectedLocation(DEFAULT_AYODHYA_LOCATION);
+      }
+    };
+
+    syncLocation();
+    window.addEventListener('codeguru_location_updated', syncLocation);
+    return () => {
+      isMounted = false;
+      window.removeEventListener('codeguru_location_updated', syncLocation);
+    };
   }, []);
 
   const requestLocation = async () => {
