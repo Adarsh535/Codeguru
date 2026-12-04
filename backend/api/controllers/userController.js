@@ -10,11 +10,6 @@ import mongoose from 'mongoose';
 import { Student } from '../../models/Student.js';
 
 /**
- * In-memory fallback users for offline / disconnected test environments
- */
-export const inMemoryUsers = new Map();
-
-/**
  * @route   GET /api/users/:id
  * @desc    Retrieves user profile by ID with strict IDOR ownership checks
  * @access  Authenticated User (Own Profile or Master Admin only)
@@ -50,24 +45,9 @@ export const getUserById = async (req, res) => {
       });
     }
 
-    // Try in-memory store first (for test mocks)
-    if (inMemoryUsers.has(targetUserId)) {
-      const user = inMemoryUsers.get(targetUserId);
-      return res.status(200).json({
-        success: true,
-        data: {
-          id: user._id || targetUserId,
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          role: user.role
-        }
-      });
-    }
-
     // Query MongoDB Atlas
     if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(targetUserId)) {
-      const student = await Student.findById(targetUserId).select('-password');
+      const student = await Student.findById(targetUserId);
       if (!student) {
         return res.status(404).json({
           success: false,
@@ -76,13 +56,7 @@ export const getUserById = async (req, res) => {
       }
       return res.status(200).json({
         success: true,
-        data: {
-          id: student._id.toString(),
-          name: student.name,
-          email: student.email,
-          phone: student.phone,
-          role: student.role
-        }
+        data: student.toPublicJSON()
       });
     }
 

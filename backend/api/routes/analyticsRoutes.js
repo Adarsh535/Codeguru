@@ -18,7 +18,7 @@ import {
   getRealtimeAnalytics,
   getVisitorInsights
 } from '../controllers/analyticsController.js';
-import { requireAdmin, requireAdminOrTicket } from '../../middleware/authMiddleware.js';
+import { adminCan, requireAdminOrTicket } from '../../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -55,34 +55,34 @@ router.get('/stream', requireAdminOrTicket, streamAnalytics);
  * @desc    Returns today, yesterday, monthly, total and live metrics for dashboard cards
  * @access  Admin Private
  */
-router.get('/summary', requireAdmin, getAnalyticsSummary);
+router.get('/summary', ...adminCan('analytics', 'view'), getAnalyticsSummary);
 
 /**
  * @api    GET /api/analytics/daily
  * @desc    Returns daily trend datapoints for line and bar chart visualizations
  * @access  Admin Private
  */
-router.get('/daily', requireAdmin, getDailyAnalytics);
+router.get('/daily', ...adminCan('analytics', 'view'), getDailyAnalytics);
 
 /**
  * @api    GET /api/analytics/top-pages
  * @desc    Returns most visited pages report with view percentages and filters
  * @access  Admin Private
  */
-router.get('/top-pages', requireAdmin, getTopPages);
+router.get('/top-pages', ...adminCan('analytics', 'view'), getTopPages);
 
 /**
  * @api    GET /api/analytics/realtime
  * @desc    Returns active concurrent live visitor sessions and active routes
  * @access  Admin Private
  */
-router.get('/realtime', requireAdmin, getRealtimeAnalytics);
+router.get('/realtime', ...adminCan('analytics', 'view'), getRealtimeAnalytics);
 
 /**
  * @api    GET /api/analytics/insights
  * @desc    Returns device, new vs returning, day-of-week, and referral channel breakdown
  * @access  Admin Private
  */
-router.get('/insights', requireAdmin, getVisitorInsights);
+router.get('/insights', ...adminCan('analytics', 'view'), getVisitorInsights);
 
 export default router;

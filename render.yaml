@@ -29,5 +29,15 @@ services:
         sync: false
       - key: TWILIO_PHONE_NUMBER
         sync: false
-      - key: TWILIO_VERIFY_SERVICE_SID
+      - key: WA_TOKEN
         sync: false
+      - key: WA_PHONE_NUMBER_ID
+        sync: false
+      - key: WA_API_VERSION
+        value: v25.0
+      - key: WA_OTP_TEMPLATE
+        sync: false
+      - key: WA_OTP_TEMPLATE_LANG
+        value: en
+      - key: DEFAULT_BRANCH_CODE
+        value: AYD

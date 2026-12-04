@@ -177,14 +177,14 @@ async function runBackendSecuritySuite() {
     assert(false, `SQL Login Test error: ${err.message}`);
   }
 
-  // Test 1.3: NoSQL Injection via Object Payload in Student Login
+  // Test 1.3: NoSQL Injection via Object Payload in Student OTP verification
   try {
-    const resStudentNoSql = await safeFetch(`${BASE_URL}/api/auth/student/login`, {
+    const resStudentNoSql = await safeFetch(`${BASE_URL}/api/auth/student/verify-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: { $gt: "" },
-        password: { $ne: null }
+        phone: { $gt: "" },
+        code: { $ne: null }
       })
     });
     const dataStudentNoSql = await resStudentNoSql.json();
@@ -236,34 +236,26 @@ async function runBackendSecuritySuite() {
   // ===========================================================================
   console.log('\n📋 [PILLAR 2] Insecure Direct Object Reference (IDOR) Protection:');
 
-  // Helper to register or login a real student
-  async function getOrCreateStudent(name, email, password) {
-    const uniquePhone = '9' + Math.floor(100000000 + Math.random() * 900000000);
-    const regRes = await safeFetch(`${BASE_URL}/api/auth/student/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password, phone: uniquePhone })
-    });
-    if (regRes.status === 201) {
-      const data = await regRes.json();
-      return { token: data.token, id: (data.student.id || data.student._id).toString() };
-    }
-
-    const loginRes = await safeFetch(`${BASE_URL}/api/auth/student/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-    if (loginRes.status === 200) {
-      const data = await loginRes.json();
-      return { token: data.token, id: (data.student.id || data.student._id).toString() };
-    }
-    return null;
+  // Students log in only via WhatsApp OTP, so the IDOR test creates two
+  // throwaway students directly in the database. This WRITES to the database
+  // in MONGODB_URI, so it only runs when SECURITY_TEST_ALLOW_DB_WRITE=1
+  // (point MONGODB_URI at a test database, never production).
+  const createdStudentIds = [];
+  async function getOrCreateStudent(name) {
+    if (process.env.SECURITY_TEST_ALLOW_DB_WRITE !== '1' || !process.env.MONGODB_URI) return null;
+    const { default: mongoose } = await import('mongoose');
+    const { Student } = await import('../models/Student.js');
+    if (mongoose.connection.readyState !== 1) await mongoose.connect(process.env.MONGODB_URI);
+    const phone = '9' + Math.floor(100000000 + Math.random() * 900000000);
+    const student = await Student.create({ name, phone, studentId: `CG-TST-${phone.slice(-6)}` });
+    createdStudentIds.push(student._id);
+    return { token: generateStudentToken({ sub: student._id, phone }), id: student._id.toString() };
   }
 
   const timestamp = Date.now();
-  const alice = await getOrCreateStudent('Alice IDOR', `alice_${timestamp}@sec.codeguru.test`, 'Password123!');
-  const bob = await getOrCreateStudent('Bob IDOR', `bob_${timestamp}@sec.codeguru.test`, 'Password123!');
+  void timestamp;
+  const alice = await getOrCreateStudent('Alice IDOR');
+  const bob = await getOrCreateStudent('Bob IDOR');
 
   if (alice && bob) {
     const tokenUserA = alice.token;
@@ -380,7 +372,14 @@ async function runBackendSecuritySuite() {
       assert(false, `Admin Submission Access Test error: ${err.message}`);
     }
   } else {
-    assert(false, 'Unable to register test student accounts for IDOR tests');
+    console.log('  ⏭️  IDOR tests skipped (set SECURITY_TEST_ALLOW_DB_WRITE=1 with a TEST database to run them)');
+  }
+
+  if (createdStudentIds.length) {
+    const { default: mongoose } = await import('mongoose');
+    const { Student } = await import('../models/Student.js');
+    await Student.deleteMany({ _id: { $in: createdStudentIds } });
+    await mongoose.disconnect();
   }
 
   // ===========================================================================

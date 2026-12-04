@@ -7,7 +7,7 @@
 
 import express from 'express';
 import { getLeads, addLead, updateLeadStatus, deleteLead, updateLeadDetails } from '../controllers/leadController.js';
-import { requireAdmin } from '../../middleware/authMiddleware.js';
+import { adminCan } from '../../middleware/authMiddleware.js';
 import { leadLimiter } from '../../middleware/rateLimiter.js';
 
 const router = express.Router();
@@ -17,7 +17,7 @@ const router = express.Router();
  * @desc   Retrieves student inquiry lead records
  * @access Admin Private (Requires Admin / Counselor JWT)
  */
-router.get('/', requireAdmin, getLeads);
+router.get('/', ...adminCan('leads', 'view'), getLeads);
 
 /**
  * @api    POST /api/leads
@@ -38,13 +38,13 @@ router.post('/update-details', leadLimiter, updateLeadDetails);
  * @desc   Updates lead status ('New' | 'Contacted' | 'In Progress' | 'Enrolled')
  * @access Admin Private (Requires Admin / Counselor JWT)
  */
-router.put('/:id', requireAdmin, updateLeadStatus);
+router.put('/:id', ...adminCan('leads', 'edit'), updateLeadStatus);
 
 /**
  * @api    DELETE /api/leads/:id
  * @desc   Deletes a lead record by ID
  * @access Admin Private (Requires Admin / Counselor JWT)
  */
-router.delete('/:id', requireAdmin, deleteLead);
+router.delete('/:id', ...adminCan('leads', 'delete'), deleteLead);
 
 export default router;

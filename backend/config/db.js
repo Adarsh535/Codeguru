@@ -6,6 +6,11 @@ import { Placement } from '../models/Placement.js';
 import { Team } from '../models/Team.js';
 import { Branch } from '../models/Branch.js';
 import { NavMenu } from '../models/NavMenu.js';
+import { Student } from '../models/Student.js';
+import { OtpCode } from '../models/OtpCode.js';
+import { Role } from '../models/Role.js';
+import { Admin } from '../models/Admin.js';
+import { ensureSystemRoles } from '../services/accessService.js';
 
 // Windows DNS fix ONLY for local development
 if (process.platform === 'win32' && process.env.NODE_ENV !== 'production') {
@@ -44,6 +49,23 @@ export const connectDB = async () => {
     console.log(`================================================`);
     console.log(`🍃 MongoDB Connected: ${conn.connection.host}/${conn.connection.name}`);
     console.log(`================================================`);
+
+    // Keep student/OTP indexes in line with the schemas (drops the old unique
+    // email index from the email+password era so students without email work)
+    try {
+      await Student.syncIndexes();
+      await OtpCode.syncIndexes();
+    } catch (idxErr) {
+      console.warn('Student index sync warning (non-fatal):', idxErr.message);
+    }
+
+    // Staff roles & branch codes (Phase 2): built-in roles are created once, never overwritten
+    try {
+      await Promise.all([Role.syncIndexes(), Branch.syncIndexes(), Admin.syncIndexes()]);
+      await ensureSystemRoles();
+    } catch (roleErr) {
+      console.warn('Role setup warning (non-fatal):', roleErr.message);
+    }
 
     // Initialize initial static catalogs ONLY if entirely empty (Never overwrite existing data)
     try {

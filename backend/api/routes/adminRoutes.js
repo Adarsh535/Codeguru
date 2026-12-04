@@ -2,68 +2,70 @@
  * ============================================================================
  * API ROUTER: ADMIN ROUTES (adminRoutes.js)
  * ============================================================================
- * Defines REST API endpoints for administrative management under `/admin/*` and `/api/admin/*`.
- * Every route is protected by `requireAdmin` (or requires Master Admin / Admin credentials).
+ * Mounted behind `requireAdmin` (see api/index.js and server.js). Each route
+ * also checks the caller's module permission (requirePermission).
  */
 
 import express from 'express';
-import {
-  getAdminDashboardStats,
-  getAdminUsers,
-  deleteUser,
-  updateUserRole,
-  getAuditLogs
-} from '../controllers/adminController.js';
+import { getAdminDashboardStats } from '../controllers/adminController.js';
 import { getSettings, updateSettings } from '../controllers/settingsController.js';
 import { getCourses, addCourse, updateCourse, deleteCourse } from '../controllers/courseController.js';
-import { requireRole } from '../../middleware/authMiddleware.js';
+import { listStudents, getStudent, updateStudent } from '../controllers/adminStudentController.js';
+import {
+  getMyAccess,
+  listBranchesAdmin,
+  createBranch,
+  updateBranch,
+  listRoles,
+  createRole,
+  updateRole,
+  deleteRole,
+  listStaff,
+  createStaff,
+  updateStaff,
+  listAuditLogs
+} from '../controllers/accessController.js';
+import { requirePermission as allow } from '../../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-/**
- * @api    GET /admin/dashboard
- * @desc    Metrics and statistics
- */
+// Who am I + what may I do (sidebar, buttons)
+router.get('/me', getMyAccess);
+
+// Dashboard summary counts (every staff member)
 router.get('/dashboard', getAdminDashboardStats);
 
-/**
- * @api    GET /admin/users
- * @desc    List all system users
- */
-router.get('/users', getAdminUsers);
+// Students (registered with WhatsApp OTP)
+router.get('/students', allow('students', 'view'), listStudents);
+router.get('/students/:id', allow('students', 'view'), getStudent);
+router.put('/students/:id', allow('students', 'edit'), updateStudent);
 
-/**
- * @api    DELETE /admin/users/:id
- * @desc    Delete user account with audit trail (Master Admin only)
- */
-router.delete('/users/:id', requireRole('Master Admin'), deleteUser);
+// Branches
+router.get('/branches', allow('branches', 'view'), listBranchesAdmin);
+router.post('/branches', allow('branches', 'add'), createBranch);
+router.put('/branches/:id', allow('branches', 'edit'), updateBranch);
 
-/**
- * @api    PUT /admin/users/:id/role
- * @desc    Change user role with audit trail (Master Admin only — prevents privilege escalation)
- */
-router.put('/users/:id/role', requireRole('Master Admin'), updateUserRole);
+// Roles & staff
+router.get('/roles', allow('staff', 'view'), listRoles);
+router.post('/roles', allow('staff', 'add'), createRole);
+router.put('/roles/:id', allow('staff', 'edit'), updateRole);
+router.delete('/roles/:id', allow('staff', 'delete'), deleteRole);
+router.get('/staff', allow('staff', 'view'), listStaff);
+router.post('/staff', allow('staff', 'add'), createStaff);
+router.put('/staff/:id', allow('staff', 'edit'), updateStaff);
 
-/**
- * @api    GET /admin/audit-logs
- * @desc    Retrieve immutable audit logs stream
- */
-router.get('/audit-logs', getAuditLogs);
+// Audit trail (kisne, kya, kab)
+router.get('/audit-logs', allow('audit', 'view'), listAuditLogs);
 
-/**
- * @api    GET /admin/settings
- * @api    PUT /admin/settings
- */
+// Website settings
 router.get('/settings', getSettings);
-router.put('/settings', updateSettings);
+router.put('/settings', allow('website', 'edit'), updateSettings);
 
-/**
- * @api    GET/POST/PUT/DELETE /admin/courses
- */
+// Course catalog
 router.get('/courses', getCourses);
-router.post('/courses', addCourse);
-router.put('/courses/:id', updateCourse);
-router.delete('/courses/:id', deleteCourse);
+router.post('/courses', allow('courses', 'add'), addCourse);
+router.put('/courses/:id', allow('courses', 'edit'), updateCourse);
+router.delete('/courses/:id', allow('courses', 'delete'), deleteCourse);
 
 /**
  * Catch-all: unknown /admin/* subroutes must 404 (never fake a 200 success).

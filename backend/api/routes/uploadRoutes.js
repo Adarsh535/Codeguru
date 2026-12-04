@@ -8,7 +8,7 @@
 import express from 'express';
 import { upload } from '../../middleware/upload.js';
 import { handleFileUpload, getUploadStatus, deleteFile } from '../controllers/uploadController.js';
-import { requireAdmin } from '../../middleware/authMiddleware.js';
+import { adminCan } from '../../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -24,7 +24,7 @@ router.get('/status', getUploadStatus);
  * @desc   Uploads a single media file (Image/Video) to Cloudinary or Local Storage
  * @access Admin Private
  */
-router.post('/', requireAdmin, (req, res, next) => {
+router.post('/', ...adminCan('website', 'add'), (req, res, next) => {
   upload.single('file')(req, res, (err) => {
     if (err) {
       console.error('[Multer Upload Error]:', err.message);
@@ -42,6 +42,6 @@ router.post('/', requireAdmin, (req, res, next) => {
  * @desc   Deletes file from Cloudinary by public_id
  * @access Admin Private
  */
-router.delete('/', requireAdmin, deleteFile);
+router.delete('/', ...adminCan('website', 'delete'), deleteFile);
 
 export default router;

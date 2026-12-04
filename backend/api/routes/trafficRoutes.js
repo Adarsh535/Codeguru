@@ -8,7 +8,7 @@
 
 import express from 'express';
 import { getTrafficStats, recordVisit, trackCourseSearch } from '../controllers/trafficController.js';
-import { requireAdmin } from '../../middleware/authMiddleware.js';
+import { adminCan } from '../../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -17,7 +17,7 @@ const router = express.Router();
  * @desc   Retrieves realtime traffic, live active users, top searched courses
  * @access Admin Private
  */
-router.get('/stats', requireAdmin, getTrafficStats);
+router.get('/stats', ...adminCan('analytics', 'view'), getTrafficStats);
 
 /**
  * @api    POST /api/traffic/visit

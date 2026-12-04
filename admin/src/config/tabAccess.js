@@ -1,0 +1,45 @@
+/**
+ * Which permission module each admin tab needs (view).
+ * Tabs not listed (dashboard, system settings) are open to every staff member.
+ * 'owner' is a module only the owner has.
+ */
+export const TAB_MODULES = {
+  'visitors': 'analytics',
+  'notifications': 'leads',
+  'leads': 'leads',
+  'crm-followups': 'leads',
+  'crm-admissions': 'admissions',
+  'crm-students': 'students',
+  'crm-communication': 'leads',
+  'academic-my-batch': 'batches',
+  'academic-courses': 'courses',
+  'academic-modules': 'courses',
+  'academic-batches': 'batches',
+  'academic-trainers': 'website',
+  'academic-attendance': 'attendance',
+  'academic-assessments': 'batches',
+  'academic-progress': 'students',
+  'academic-certificates': 'certificates',
+  'finance-payments': 'finance',
+  'finance-invoices': 'finance',
+  'finance-receipts': 'finance',
+  'finance-refunds': 'finance',
+  'cms-banners': 'website',
+  'cms-ads': 'website',
+  'cms-placements': 'website',
+  'cms-team': 'website',
+  'cms-courses': 'courses',
+  'cms-settings': 'website',
+  'cms-seo': 'website',
+  'analytics-reports': 'analytics',
+  'analytics-revenue': 'analytics',
+  'analytics-admissions': 'analytics',
+  'analytics-students': 'analytics',
+  'analytics-counselor': 'analytics',
+  'system-users': 'staff',
+  'system-roles': 'staff',
+  'system-branches': 'branches',
+  'system-audit': 'audit',
+  'system-security': 'owner',
+  'system-backup': 'owner'
+};

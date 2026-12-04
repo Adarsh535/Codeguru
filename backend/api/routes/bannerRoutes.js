@@ -7,7 +7,7 @@
 
 import express from 'express';
 import { getBanners, addBanner, updateBanner, deleteBanner } from '../controllers/bannerController.js';
-import { requireAdmin } from '../../middleware/authMiddleware.js';
+import { adminCan } from '../../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -23,20 +23,20 @@ router.get('/', getBanners);
  * @desc   Creates a new image or video banner slide
  * @access Admin Private
  */
-router.post('/', requireAdmin, addBanner);
+router.post('/', ...adminCan('website', 'add'), addBanner);
 
 /**
  * @api    PUT /api/banners/:id
  * @desc   Updates existing banner details
  * @access Admin Private
  */
-router.put('/:id', requireAdmin, updateBanner);
+router.put('/:id', ...adminCan('website', 'edit'), updateBanner);
 
 /**
  * @api    DELETE /api/banners/:id
  * @desc   Deletes a banner slide by ID
  * @access Admin Private
  */
-router.delete('/:id', requireAdmin, deleteBanner);
+router.delete('/:id', ...adminCan('website', 'delete'), deleteBanner);
 
 export default router;

@@ -1,139 +1,40 @@
-import { API_BASE, getAuthToken, setAuthToken } from './apiClient';
-
 /**
  * ============================================================================
- * MODEL LAYER: USER & AUTHENTICATION MODEL (userModel.js)
+ * MODEL LAYER: STUDENT AUTH (userModel.js)
  * ============================================================================
- * Handles student registration and authentication requests against Express backend API.
- * Automatically saves JWT tokens and attaches Authorization Bearer headers.
+ * Mobile number + WhatsApp OTP login. The session lives in an httpOnly cookie
+ * set by the backend; nothing secret is kept in the browser.
  */
 
-export const userModel = {
-  /**
-   * API: Register Student Account
-   * @route   POST https://369.codegurru.in/api/auth/student/register
-   * @param   {Object} studentData - { name, email, password, phone }
-   * @returns {Promise<Object>} API JSON response
-   */
-  registerStudent: async (studentData) => {
-    try {
-      const res = await fetch(`${API_BASE}/auth/student/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(studentData)
-      });
-      const data = await res.json();
-      if (data && data.success && data.token) {
-        setAuthToken(data.token);
-      }
-      return data;
-    } catch (err) {
-      console.warn('[userModel API Warning] Registration network error:', err);
-      return { success: false, message: 'Unable to connect to server. Please check connection.' };
-    }
-  },
+import { apiFetch } from './apiClient';
 
-  /**
-   * API: Student Login Authentication
-   * @route   POST https://369.codegurru.in/api/auth/student/login
-   * @param   {Object} credentials - { email, password }
-   * @returns {Promise<Object>} API JSON response
-   */
-  loginStudent: async (credentials) => {
-    try {
-      const res = await fetch(`${API_BASE}/auth/student/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credentials)
-      });
-      const data = await res.json();
-      if (data && data.success && data.token) {
-        setAuthToken(data.token);
-      }
-      return data;
-    } catch (err) {
-      console.warn('[userModel API Warning] Login network error:', err);
-      return { success: false, message: 'Unable to connect to server. Please check connection.' };
-    }
-  },
-
-  /**
-   * API: Direct Mobile Login without OTP (Sends lead to Admin immediately)
-   * @route   POST /api/auth/student/phone-login
-   */
-  phoneLogin: async ({ phone, name, email, location, course, notes, leadId } = {}) => {
-    try {
-      const res = await fetch(`${API_BASE}/auth/student/phone-login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, name, email, location, course, notes, leadId })
-      });
-      const data = await res.json();
-      if (data && data.success && data.token) {
-        setAuthToken(data.token);
-      }
-      return data;
-    } catch (err) {
-      console.warn('[userModel API Warning] phoneLogin network error:', err);
-      return { success: false, message: 'Unable to reach server. Please try again.' };
-    }
-  },
-
-  /**
-   * API: Send Mobile OTP for Fast Student Login
-   * @route   POST https://369.codegurru.in/api/auth/student/send-otp
-   * @param   {string} phone - 10-digit mobile number
-   * @returns {Promise<Object>} API JSON response
-   */
-  sendOtp: async (phone) => {
-    return userModel.phoneLogin({ phone });
-  },
-
-  /**
-   * API: Verify Mobile OTP & Auto Login
-   * @route   POST https://369.codegurru.in/api/auth/student/verify-otp
-   * @param   {Object} params - { phone, otp, name, location }
-   * @returns {Promise<Object>} API JSON response
-   */
-  verifyOtp: async ({ phone, otp, name, location }) => {
-    try {
-      const res = await fetch(`${API_BASE}/auth/student/verify-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, otp, name, location })
-      });
-      const data = await res.json();
-      if (data && data.success && data.token) {
-        setAuthToken(data.token);
-      }
-      return data;
-    } catch (err) {
-      console.warn('[userModel API Warning] verifyOtp network error:', err);
-      return { success: false, message: 'Unable to reach server. Please try again.' };
-    }
-  },
-
-  /**
-   * API: Update Student Profile (Name & Email after OTP Verification)
-   * @route   POST https://369.codegurru.in/api/auth/student/update-profile
-   * @param   {Object} params - { phone, name, email, location }
-   * @returns {Promise<Object>} API JSON response
-   */
-  updateProfile: async ({ phone, name, email, location }) => {
-    try {
-      const token = getAuthToken();
-      const res = await fetch(`${API_BASE}/auth/student/update-profile`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ phone, name, email, location })
-      });
-      return await res.json();
-    } catch (err) {
-      console.warn('[userModel API Warning] updateProfile network error:', err);
-      return { success: false, message: 'Unable to reach server. Please try again.' };
-    }
+const send = async (method, path, body) => {
+  try {
+    const res = await apiFetch(path, {
+      method,
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    const data = await res.json().catch(() => ({}));
+    return { status: res.status, ...data };
+  } catch (err) {
+    return { status: 0, success: false, message: 'Unable to connect. Please check your internet and try again.' };
   }
+};
+
+export const userModel = {
+  /** POST /auth/student/send-otp → { success, isRegistered, expiresInSec, resendAfterSec } */
+  sendOtp: (phone) => send('POST', '/auth/student/send-otp', { phone }),
+
+  /** POST /auth/student/verify-otp → { success, isNew, student } | { needsName } */
+  verifyOtp: ({ phone, code, name, email }) =>
+    send('POST', '/auth/student/verify-otp', { phone, code, name, email }),
+
+  /** GET /auth/student/me → { success, student } (401 when not logged in) */
+  me: () => send('GET', '/auth/student/me'),
+
+  /** PUT /auth/student/profile */
+  updateProfile: (payload) => send('PUT', '/auth/student/profile', payload),
+
+  /** POST /auth/student/logout (clears only the student session cookie) */
+  logout: () => send('POST', '/auth/student/logout')
 };

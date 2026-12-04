@@ -23,7 +23,18 @@ const auditLogSchema = new mongoose.Schema({
       'CREDENTIAL_UPDATE',
       'SECURITY_LOCKOUT',
       'ENROLLMENT_DELETE',
-      'LEAD_DELETE'
+      'LEAD_DELETE',
+      'STUDENT_UPDATE',
+      'LEAD_UPDATE',
+      'STAFF_CREATE',
+      'STAFF_UPDATE',
+      'STAFF_DEACTIVATE',
+      'ROLE_CREATE',
+      'ROLE_UPDATE',
+      'ROLE_DELETE',
+      'BRANCH_CREATE',
+      'BRANCH_UPDATE',
+      'BRANCH_DELETE'
     ]
   },
   adminId: {

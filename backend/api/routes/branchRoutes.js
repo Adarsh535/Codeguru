@@ -8,7 +8,7 @@
 
 import express from 'express';
 import { getBranches, addBranch, deleteBranch } from '../controllers/branchController.js';
-import { requireAdmin } from '../../middleware/authMiddleware.js';
+import { adminCan } from '../../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -24,13 +24,13 @@ router.get('/', getBranches);
  * @desc   Creates a new regional campus branch entry
  * @access Admin Private
  */
-router.post('/', requireAdmin, addBranch);
+router.post('/', ...adminCan('branches', 'add'), addBranch);
 
 /**
  * @api    DELETE /api/branches/:id
  * @desc   Deletes a branch location by ID
  * @access Admin Private
  */
-router.delete('/:id', requireAdmin, deleteBranch);
+router.delete('/:id', ...adminCan('branches', 'delete'), deleteBranch);
 
 export default router;

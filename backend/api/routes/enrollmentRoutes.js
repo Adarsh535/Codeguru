@@ -13,7 +13,7 @@ import {
   updateEnrollmentStatus,
   deleteEnrollment
 } from '../controllers/enrollmentController.js';
-import { requireAuth, requireAdmin } from '../../middleware/authMiddleware.js';
+import { adminCan, requireAuth } from '../../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -33,12 +33,12 @@ router.post('/', requireAuth, createEnrollment);
  * PUT /api/enrollments/:id
  * Update enrollment / fee status (Admin only)
  */
-router.put('/:id', requireAdmin, updateEnrollmentStatus);
+router.put('/:id', ...adminCan('admissions', 'edit'), updateEnrollmentStatus);
 
 /**
  * DELETE /api/enrollments/:id
  * Delete enrollment record (Admin only)
  */
-router.delete('/:id', requireAdmin, deleteEnrollment);
+router.delete('/:id', ...adminCan('admissions', 'delete'), deleteEnrollment);
 
 export default router;

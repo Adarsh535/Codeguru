@@ -7,7 +7,7 @@
 
 import express from 'express';
 import { getCourses, addCourse, updateCourse, deleteCourse } from '../controllers/courseController.js';
-import { requireAdmin } from '../../middleware/authMiddleware.js';
+import { adminCan } from '../../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -23,20 +23,20 @@ router.get('/', getCourses);
  * @desc   Creates a new training course entry
  * @access Admin Private
  */
-router.post('/', requireAdmin, addCourse);
+router.post('/', ...adminCan('courses', 'add'), addCourse);
 
 /**
  * @api    PUT /api/courses/:id
  * @desc   Updates course details by ID
  * @access Admin Private
  */
-router.put('/:id', requireAdmin, updateCourse);
+router.put('/:id', ...adminCan('courses', 'edit'), updateCourse);
 
 /**
  * @api    DELETE /api/courses/:id
  * @desc   Deletes a course entry by ID
  * @access Admin Private
  */
-router.delete('/:id', requireAdmin, deleteCourse);
+router.delete('/:id', ...adminCan('courses', 'delete'), deleteCourse);
 
 export default router;

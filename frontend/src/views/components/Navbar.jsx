@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
 import { getApiBase } from '../../models/apiClient';
+import { getCachedStudent, logoutStudent } from '../../utils/studentSession';
 
 export default function Navbar({
   selectedLocation,
@@ -22,16 +23,7 @@ export default function Navbar({
   const pathname = usePathname();
 
   const checkUser = () => {
-    try {
-      const userRaw = localStorage.getItem('codeguru_user');
-      if (userRaw) {
-        setUser(JSON.parse(userRaw));
-      } else {
-        setUser(null);
-      }
-    } catch (err) {
-      setUser(null);
-    }
+    setUser(getCachedStudent());
   };
 
   const fetchSettings = () => {
@@ -64,13 +56,9 @@ export default function Navbar({
     };
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem('codeguru_user');
-    localStorage.removeItem('codeguru_token');
-    localStorage.removeItem('token');
+  const handleLogout = async () => {
+    await logoutStudent();
     setUser(null);
-    window.dispatchEvent(new Event('storage'));
-    window.dispatchEvent(new Event('codeguru_user_updated'));
     if (setActiveTab) setActiveTab('home');
     if (router) router.push('/');
   };

@@ -3,43 +3,34 @@
 import { User as PersonIcon, Info as InfoIcon, RefreshCw as RefreshIcon, Settings as SettingsIcon, Shield as ShieldIcon, ShieldAlert as GppMaybeIcon, File as DescriptionIcon, HelpCircle as HelpIcon, ChevronRight as ChevronRightIcon, X as CloseIcon, CheckCircle2 as CheckCircleIcon, Phone as CallIcon } from 'lucide-react';
 import { WhatsAppIcon as WhatsAppIcon } from './BrandIcons';
 import React, { useState, useEffect } from 'react';
+import { useModals } from '../../context/ModalsContext';
+import { getCachedStudent, logoutStudent } from '../../utils/studentSession';
 
 export default function ProfilePage({ onOpenContactModal }) {
   const [user, setUser] = useState(null);
 
-  const [activeModal, setActiveModal] = useState(null); // 'login', 'signup', 'about', 'refund', 'settings', 'privacy', 'cancellation', 'terms', 'help'
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
-  const [formData, setFormData] = useState({ email: '', password: '', name: '' });
-  const [isSuccess, setIsSuccess] = useState(false);
+  const { openOtpSheet } = useModals();
+  const [activeModal, setActiveModal] = useState(null); // 'about', 'refund', 'settings', 'privacy', 'cancellation', 'terms', 'help'
   const [isDarkMode, setIsDarkMode] = useState(false);
 
   useEffect(() => {
     try {
       if (typeof window !== 'undefined') {
-        const u = localStorage.getItem('codeguru_user');
-        if (u) setUser(JSON.parse(u));
+        setUser(getCachedStudent());
         const isDark = localStorage.getItem('codeguru_theme') === 'dark' || (typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
         setIsDarkMode(isDark);
       }
     } catch (e) {}
+    const sync = () => setUser(getCachedStudent());
+    window.addEventListener('codeguru_user_updated', sync);
+    return () => window.removeEventListener('codeguru_user_updated', sync);
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem('codeguru_user');
-    localStorage.removeItem('codeguru_token');
-    localStorage.removeItem('token');
+  const handleLogout = async () => {
+    await logoutStudent();
     setUser(null);
-    window.dispatchEvent(new Event('storage'));
-    window.dispatchEvent(new Event('codeguru_user_updated'));
   };
 
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
-  const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [callNotice, setCallNotice] = useState(null);
 
   const handleCallSupport = (e, phone = '+917238829360') => {
@@ -78,20 +69,6 @@ export default function ProfilePage({ onOpenContactModal }) {
       }
       return nextMode;
     });
-  };
-
-  const handlePasswordUpdate = (e) => {
-    e.preventDefault();
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      alert("New passwords do not match!");
-      return;
-    }
-    setPasswordSuccess(true);
-    setTimeout(() => {
-      setPasswordSuccess(false);
-      setShowPasswordForm(false);
-      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-    }, 1500);
   };
 
   const menuItems = [
@@ -139,15 +116,6 @@ export default function ProfilePage({ onOpenContactModal }) {
     },
   ];
 
-  const handleAuthSubmit = (e) => {
-    e.preventDefault();
-    setIsSuccess(true);
-    setTimeout(() => {
-      setIsSuccess(false);
-      setActiveModal(null);
-    }, 1500);
-  };
-
   return (
     <div className="w-full max-w-md mx-auto px-3 xxs:px-4 py-4 sm:py-6 flex flex-col gap-5 select-none animate-fadeIn">
       
@@ -161,7 +129,7 @@ export default function ProfilePage({ onOpenContactModal }) {
           {user ? user.name : 'Guest User'}
         </h2>
         <span className="text-xs xxs:text-xs font-bold text-slate-400 mt-0.5">
-          {user ? user.email : 'LIMITED ACCESS'}
+          {user ? `${user.studentId} · +91 ${user.phone}` : 'LIMITED ACCESS'}
         </span>
       </div>
 
@@ -175,26 +143,12 @@ export default function ProfilePage({ onOpenContactModal }) {
             <span>LOGOUT FROM ACCOUNT</span>
           </button>
         ) : (
-          <>
-            <button
-              onClick={() => {
-                setAuthMode('login');
-                setActiveModal('auth');
-              }}
-              className="flex-1 bg-amber-400 hover:bg-amber-500 active:scale-95 text-slate-950 font-bold text-xs xxs:text-sm py-3 rounded-2xl shadow-md hover:shadow-lg transition-all text-center cursor-pointer"
-            >
-              LOGIN
-            </button>
-            <button
-              onClick={() => {
-                setAuthMode('signup');
-                setActiveModal('auth');
-              }}
-              className="flex-1 bg-white hover:bg-amber-50/50 border-2 border-amber-400 text-amber-500 hover:text-amber-600 active:scale-95 font-bold text-xs xxs:text-sm py-2.5 rounded-2xl shadow-xs transition-all text-center cursor-pointer"
-            >
-              SIGN UP
-            </button>
-          </>
+          <button
+            onClick={() => openOtpSheet()}
+            className="w-full bg-amber-400 hover:bg-amber-500 active:scale-95 text-slate-950 font-bold text-xs xxs:text-sm py-3 rounded-2xl shadow-md hover:shadow-lg transition-all text-center cursor-pointer"
+          >
+            LOGIN / SIGN UP WITH MOBILE
+          </button>
         )}
       </div>
 
@@ -236,11 +190,7 @@ export default function ProfilePage({ onOpenContactModal }) {
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-2.5 sm:pb-3 sm:mb-3 shrink-0">
               <h3 className="text-sm xxs:text-base sm:text-lg font-bold text-slate-900 font-heading">
-                {activeModal === 'auth'
-                  ? authMode === 'login'
-                    ? 'Login to CodeGurru'
-                    : 'Create New Account'
-                  : menuItems.find((i) => i.id === activeModal)?.title || 'Settings'}
+                {menuItems.find((i) => i.id === activeModal)?.title || 'Settings'}
               </h3>
               <button
                 onClick={() => setActiveModal(null)}
@@ -253,63 +203,6 @@ export default function ProfilePage({ onOpenContactModal }) {
 
             {/* Modal Body */}
             <div className="overflow-y-auto flex-1 pr-1.5 sm:pr-2 text-slate-700 text-xs xxs:text-sm space-y-3 sm:space-y-4 overscroll-contain">
-              {activeModal === 'auth' && (
-                <div>
-                  {isSuccess ? (
-                    <div className="flex flex-col items-center justify-center py-6 text-center text-emerald-600 gap-2">
-                      <CheckCircleIcon className="!w-12 !h-12 text-emerald-500 animate-bounce" />
-                      <p className="font-bold text-base">
-                        {authMode === 'login' ? 'Successfully Logged In!' : 'Account Created Successfully!'}
-                      </p>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleAuthSubmit} className="flex flex-col gap-3.5 py-1">
-                      {authMode === 'signup' && (
-                        <div>
-                          <label className="text-xs font-bold text-slate-700 block mb-1">Full Name</label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="Enter your name"
-                            value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-amber-400 focus:outline-none text-xs font-semibold"
-                          />
-                        </div>
-                      )}
-                      <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1">Email Address</label>
-                        <input
-                          type="email"
-                          required
-                          placeholder="student@codeguru.com"
-                          value={formData.email}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-amber-400 focus:outline-none text-xs font-semibold"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1">Password</label>
-                        <input
-                          type="password"
-                          required
-                          placeholder="••••••••"
-                          value={formData.password}
-                          onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-amber-400 focus:outline-none text-xs font-semibold"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        className="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold py-3 rounded-xl shadow-md text-xs mt-2 transition-all cursor-pointer"
-                      >
-                        {authMode === 'login' ? 'Login Now' : 'Create Account'}
-                      </button>
-                    </form>
-                  )}
-                </div>
-              )}
-
               {/* 1. ABOUT US (PAGE-LENGTH DETAILED CONTENT) */}
               {activeModal === 'about' && (
                 <div className="space-y-4 text-xs xxs:text-[13px] text-slate-700 leading-relaxed pr-1">
@@ -541,78 +434,6 @@ export default function ProfilePage({ onOpenContactModal }) {
                         <input type="checkbox" defaultChecked className="toggle-checkbox accent-emerald-600 w-4 h-4" />
                       </div>
                     </div>
-                  </div>
-
-                  {/* Change Password Form */}
-                  <div className="py-2 border-t border-slate-100 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex flex-col">
-                        <span className="font-bold text-xs text-slate-900">Account Security</span>
-                        <span className="text-xs font-semibold text-slate-500">Change or Create New Password</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowPasswordForm(!showPasswordForm)}
-                        className="text-xs font-bold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer border border-amber-200"
-                      >
-                        {showPasswordForm ? 'Hide' : 'Change Password'}
-                      </button>
-                    </div>
-
-                    {showPasswordForm && (
-                      <form onSubmit={handlePasswordUpdate} className="space-y-2.5 pt-1 animate-fadeIn">
-                        {passwordSuccess && (
-                          <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 p-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 animate-card-pop">
-                            <CheckCircleIcon className="!w-4 !h-4 text-emerald-600" />
-                            <span>Password updated successfully!</span>
-                          </div>
-                        )}
-                        <div>
-                          <label className="text-xs font-semibold text-slate-700 block mb-1">
-                            Current Password (Optional)
-                          </label>
-                          <input
-                            type="password"
-                            placeholder="Enter current password"
-                            value={passwordData.currentPassword}
-                            onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-amber-400 text-xs font-semibold outline-none transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-semibold text-slate-700 block mb-1">
-                            Create New Password *
-                          </label>
-                          <input
-                            type="password"
-                            required
-                            placeholder="Enter new password"
-                            value={passwordData.newPassword}
-                            onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-amber-400 text-xs font-semibold outline-none transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-semibold text-slate-700 block mb-1">
-                            Confirm New Password *
-                          </label>
-                          <input
-                            type="password"
-                            required
-                            placeholder="Confirm new password"
-                            value={passwordData.confirmPassword}
-                            onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-amber-400 text-xs font-semibold outline-none transition-all"
-                          />
-                        </div>
-                        <button
-                          type="submit"
-                          className="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition-all cursor-pointer shadow-xs active:scale-95 mt-1"
-                        >
-                          Update / Create Password
-                        </button>
-                      </form>
-                    )}
                   </div>
 
                   {/* App Version Info */}

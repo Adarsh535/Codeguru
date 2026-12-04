@@ -40,10 +40,9 @@ export function useLeadsController(isAuthenticated = true) {
         loadData();
       };
 
-      const interval = setInterval(() => {
-        loadData();
-      }, 1500);
-
+      // Live updates come over SSE ('leads_updated'); realtimeAdminService also
+      // fires 'all' every 60s and on window focus as a fallback. (The old
+      // 1.5-second polling flooded the API when several staff were logged in.)
       const unsubscribeRealtime = realtimeAdminService.subscribe('leads_updated', handleSync);
       const unsubscribeRealtimeAll = realtimeAdminService.subscribe('all', handleSync);
 
@@ -52,10 +51,8 @@ export function useLeadsController(isAuthenticated = true) {
       window.addEventListener('codeguru_refresh_leads', handleSync);
       window.addEventListener('codeguru_refresh_enrollments', handleSync);
       window.addEventListener('codeguru_refresh_all', handleSync);
-      window.addEventListener('focus', handleSync);
 
       return () => {
-        clearInterval(interval);
         unsubscribeRealtime();
         unsubscribeRealtimeAll();
         window.removeEventListener('storage', handleSync);
@@ -63,7 +60,6 @@ export function useLeadsController(isAuthenticated = true) {
         window.removeEventListener('codeguru_refresh_leads', handleSync);
         window.removeEventListener('codeguru_refresh_enrollments', handleSync);
         window.removeEventListener('codeguru_refresh_all', handleSync);
-        window.removeEventListener('focus', handleSync);
       };
     }
   }, [isAuthenticated, loadData]);

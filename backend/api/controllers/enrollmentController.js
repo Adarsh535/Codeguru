@@ -10,6 +10,7 @@ import mongoose from 'mongoose';
 import { Enrollment } from '../../models/Enrollment.js';
 import { Course } from '../../models/Course.js';
 import { Lead } from '../../models/Lead.js';
+import { can } from '../../services/accessService.js';
 import { broadcastRealtimeEvent } from '../../services/realtimeService.js';
 
 /**
@@ -29,6 +30,7 @@ export const getEnrollments = async (req, res) => {
       const phone = req.user.phone || '';
       query = {
         $or: [
+          { studentId: String(req.user.sub || '') },
           ...(email ? [{ studentEmail: email }] : []),
           ...(phone ? [{ studentPhone: phone }] : [])
         ]
@@ -36,8 +38,10 @@ export const getEnrollments = async (req, res) => {
       if (!query.$or.length) {
         return res.status(200).json({ success: true, count: 0, data: [] });
       }
-    } else if (!req.admin && (!req.user || req.user.role !== 'Master Admin')) {
+    } else if (!req.admin) {
       return res.status(401).json({ success: false, message: 'Authentication required to view enrollments' });
+    } else if (!can(req.access, 'admissions', 'view') && !can(req.access, 'students', 'view')) {
+      return res.status(403).json({ success: false, message: 'You do not have permission to view admissions.' });
     }
 
     const enrollments = await Enrollment.find(query).sort({ createdAt: -1 });

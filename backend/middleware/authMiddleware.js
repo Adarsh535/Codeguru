@@ -12,8 +12,10 @@ import mongoose from 'mongoose';
 import { verifyToken } from '../utils/jwtHelper.js';
 import { Admin } from '../models/Admin.js';
 import { Student } from '../models/Student.js';
-import { inMemoryUsers } from '../api/controllers/userController.js';
 import { consumeRealtimeTicket } from '../services/ticketService.js';
+import { resolveAccess, can } from '../services/accessService.js';
+
+const ADMIN_TOKEN_ROLES = ['Master Admin', 'Admin', 'Counselor', 'Staff'];
 
 /**
  * Legacy stub: No-op to preserve interface without fake API key bypass
@@ -89,8 +91,7 @@ export const requireAdmin = async (req, res, next) => {
     }
 
     // Must be admin type or possess recognized admin role
-    const adminRoles = ['Master Admin', 'Admin', 'Counselor'];
-    if (decoded.type !== 'admin' && !adminRoles.includes(decoded.role)) {
+    if (decoded.type !== 'admin' && !ADMIN_TOKEN_ROLES.includes(decoded.role)) {
       return res.status(403).json({
         success: false,
         message: 'Forbidden: Admin privileges required.'
@@ -131,7 +132,17 @@ export const requireAdmin = async (req, res, next) => {
       });
     }
 
+    // Effective module/branch access (role ∩ everyone above them)
+    const access = await resolveAccess(admin);
+    if (access.blocked) {
+      return res.status(401).json({
+        success: false,
+        message: `${access.blockedReason}. Please contact your manager.`
+      });
+    }
+
     req.admin = admin;
+    req.access = access;
     req.user = {
       sub: admin._id.toString(),
       id: admin._id.toString(),
@@ -196,48 +207,91 @@ export const requireRole = (...allowedRoles) => {
 };
 
 /**
+ * Module permission check (run after requireAdmin).
+ * Usage: requirePermission('leads', 'edit')
+ */
+export const requirePermission = (module, action = 'view') => async (req, res, next) => {
+  try {
+    if (!req.admin) {
+      return res.status(401).json({ success: false, message: 'Authentication required.' });
+    }
+    if (!req.access) req.access = await resolveAccess(req.admin);
+    if (!can(req.access, module, action)) {
+      return res.status(403).json({
+        success: false,
+        message: `You do not have permission to ${action} ${module}.`,
+        permission: { module, action }
+      });
+    }
+    next();
+  } catch (error) {
+    console.error('[requirePermission Error]:', error.message);
+    return res.status(403).json({ success: false, message: 'Permission check failed.' });
+  }
+};
+
+/** Shorthand: requireAdmin then requirePermission */
+export const adminCan = (module, action = 'view') => [requireAdmin, requirePermission(module, action)];
+
+/**
+ * Student token: prefer the student cookie so an admin cookie on the same
+ * API domain never shadows a student session.
+ */
+export const extractStudentToken = (req) => {
+  if (req.cookies?.cg_token) return req.cookies.cg_token;
+  return extractToken(req);
+};
+
+/**
+ * Load the student a decoded JWT points to. Returns null when the account is
+ * missing, deactivated, or the token was revoked (tokenVersion changed).
+ */
+const loadStudentFromToken = async (decoded) => {
+  const studentId = (decoded?.sub || decoded?.id || '').toString();
+  if (mongoose.connection.readyState !== 1 || !mongoose.Types.ObjectId.isValid(studentId)) return null;
+  const student = await Student.findById(studentId);
+  if (!student || student.isActive === false) return null;
+  if ((decoded.tv ?? 0) !== (student.tokenVersion ?? 0)) return null;
+  return student;
+};
+
+const attachStudent = (req, student) => {
+  req.student = student;
+  req.user = {
+    sub: student._id.toString(),
+    id: student._id.toString(),
+    studentId: student.studentId || '',
+    name: student.name,
+    email: student.email || '',
+    phone: student.phone || '',
+    role: 'Student',
+    type: 'student'
+  };
+};
+
+/**
  * Student Authentication Middleware
  */
 export const requireStudent = async (req, res, next) => {
   try {
-    const token = extractToken(req);
-    if (!token) {
+    const token = extractStudentToken(req);
+    const decoded = token ? verifyToken(token) : null;
+    if (!decoded || decoded.type !== 'student') {
       return res.status(401).json({
         success: false,
-        message: 'Authentication required. Please log in as a student.'
+        message: 'Please log in with your mobile number.'
       });
     }
 
-    const decoded = verifyToken(token);
-    if (!decoded) {
-      return res.status(401).json({
-        success: false,
-        message: 'Session has expired or is invalid. Please log in again.'
-      });
-    }
-
-    const studentId = (decoded.sub || decoded.id || '').toString();
-    let student = inMemoryUsers.get(studentId);
-    if (!student && mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(studentId)) {
-      student = await Student.findById(studentId);
-    }
+    const student = await loadStudentFromToken(decoded);
     if (!student) {
       return res.status(401).json({
         success: false,
-        message: 'Student account not found.'
+        message: 'Session has expired. Please log in again.'
       });
     }
 
-    req.student = student;
-    req.user = {
-      sub: (student._id || studentId).toString(),
-      id: (student._id || studentId).toString(),
-      email: student.email,
-      phone: student.phone || '',
-      role: 'Student',
-      type: 'student'
-    };
-
+    attachStudent(req, student);
     next();
   } catch (error) {
     console.error('[requireStudent Error]:', error.message);
@@ -269,7 +323,7 @@ export const requireAuth = async (req, res, next) => {
       });
     }
 
-    if (decoded.type === 'admin' || ['Master Admin', 'Admin', 'Counselor'].includes(decoded.role)) {
+    if (decoded.type === 'admin' || ADMIN_TOKEN_ROLES.includes(decoded.role)) {
       const adminId = (decoded.sub || decoded.id || '').toString();
       let admin = null;
       if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(adminId)) {
@@ -284,7 +338,12 @@ export const requireAuth = async (req, res, next) => {
       if ((decoded.tv ?? 0) !== (admin.tokenVersion ?? 0)) {
         return res.status(401).json({ success: false, message: 'Session invalidated.' });
       }
+      const access = await resolveAccess(admin);
+      if (access.blocked) {
+        return res.status(401).json({ success: false, message: 'Invalid admin session.' });
+      }
       req.admin = admin;
+      req.access = access;
       req.user = {
         sub: admin._id.toString(),
         id: admin._id.toString(),
@@ -296,25 +355,12 @@ export const requireAuth = async (req, res, next) => {
     }
 
     // Otherwise student
-    const studentId = (decoded.sub || decoded.id || '').toString();
-    let student = inMemoryUsers.get(studentId);
-    if (!student && mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(studentId)) {
-      student = await Student.findById(studentId);
-    }
+    const student = await loadStudentFromToken(decoded);
     if (!student) {
-      return res.status(401).json({ success: false, message: 'Student account not found.' });
+      return res.status(401).json({ success: false, message: 'Session has expired. Please log in again.' });
     }
 
-    req.student = student;
-    req.user = {
-      sub: (student._id || studentId).toString(),
-      id: (student._id || studentId).toString(),
-      email: student.email,
-      phone: student.phone || '',
-      role: 'Student',
-      type: 'student'
-    };
-
+    attachStudent(req, student);
     next();
   } catch (error) {
     console.error('[requireAuth Error]:', error.message);

@@ -11,7 +11,7 @@ const enrollmentSchema = new mongoose.Schema({
   enrollmentId: { type: String, required: true, unique: true },
   studentId: { type: String, default: '' },
   studentName: { type: String, required: true },
-  studentEmail: { type: String, required: true },
+  studentEmail: { type: String, default: '' },
   studentPhone: { type: String, required: true },
   courseName: { type: String, required: true },
   batchCode: { type: String, default: 'FS-2026-42' },

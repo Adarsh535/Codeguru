@@ -12,6 +12,8 @@ import { Settings } from '../../models/Settings.js';
 import { sendRealSMS } from '../../services/smsService.js';
 import { broadcastRealtimeEvent } from '../../services/realtimeService.js';
 import { cleanText } from '../../utils/sanitizeInput.js';
+import { branchFilter } from '../../services/accessService.js';
+import { recordAuditLog } from '../../services/auditService.js';
 
 /**
  * @route   GET /api/leads
@@ -24,8 +26,8 @@ export const getLeads = async (req, res) => {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
     const skip = (page - 1) * limit;
 
-    // Filter by status if provided
-    const filter = {};
+    // Filter by status if provided; staff only see their own branch
+    const filter = { ...branchFilter(req.access) };
     if (req.query.status && typeof req.query.status === 'string') {
       filter.status = req.query.status.trim();
     }
@@ -273,13 +275,14 @@ export const updateLeadStatus = async (req, res) => {
       allowedUpdates.notes = req.body.notes.trim();
     }
 
-    const query = isObjectId ? { _id: id } : { leadId: id };
+    const query = { ...(isObjectId ? { _id: id } : { leadId: id }), ...branchFilter(req.access) };
     const lead = await Lead.findOneAndUpdate(query, { $set: allowedUpdates }, { new: true, runValidators: true });
 
     if (!lead) {
       return res.status(404).json({ success: false, message: 'Lead not found' });
     }
 
+    await recordAuditLog({ action: 'LEAD_UPDATE', admin: req.admin, targetType: 'Lead', targetId: lead.leadId || lead._id, details: allowedUpdates, req });
     broadcastRealtimeEvent('leads_updated', { type: 'leads_updated' });
     return res.json({ success: true, message: 'Lead updated successfully', data: lead });
   } catch (err) {
@@ -297,12 +300,14 @@ export const deleteLead = async (req, res) => {
   try {
     const { id } = req.params;
     const isObjectId = mongoose.isValidObjectId(id);
-    const query = isObjectId ? { _id: id } : { leadId: id };
+    const query = { ...(isObjectId ? { _id: id } : { leadId: id }), ...branchFilter(req.access) };
 
-    const result = await Lead.deleteOne(query);
+    const existing = await Lead.findOne(query).select('leadId name phone').lean();
+    const result = existing ? await Lead.deleteOne({ _id: existing._id }) : { deletedCount: 0 };
     if (result.deletedCount === 0) {
       return res.status(404).json({ success: false, message: 'Lead not found' });
     }
+    await recordAuditLog({ action: 'LEAD_DELETE', admin: req.admin, targetType: 'Lead', targetId: existing.leadId || existing._id, details: { name: existing.name, phone: existing.phone }, req });
 
     broadcastRealtimeEvent('leads_updated', { type: 'leads_updated' });
     return res.json({ success: true, message: 'Lead record deleted successfully' });

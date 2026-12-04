@@ -25,7 +25,11 @@ const leadSchema = new mongoose.Schema({
   location: { type: String, default: '' },
   course: { type: String, default: 'Full Stack Web Development' },
   status: { type: String, enum: ['New', 'Contacted', 'In Progress', 'Enrolled'], default: 'New' },
-  notes: { type: String, default: '' }
+  notes: { type: String, default: '' },
+  // Code Guru student ID once this number has verified OTP (e.g. CG-AYD-0001)
+  studentId: { type: String, default: '' },
+  // Branch handling this enquiry (AYD, LKO). Empty = default branch.
+  branchCode: { type: String, default: '', uppercase: true, trim: true }
 }, {
   timestamps: true
 });
@@ -46,5 +50,6 @@ leadSchema.pre('validate', function(next) {
 leadSchema.index({ createdAt: -1 });
 leadSchema.index({ status: 1 });
 leadSchema.index({ phone: 1 });
+leadSchema.index({ studentId: 1 });
 
 export const Lead = mongoose.models.Lead || mongoose.model('Lead', leadSchema);

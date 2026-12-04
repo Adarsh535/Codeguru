@@ -2,35 +2,63 @@
 
 import { GraduationCap as SchoolIcon, Clock as AccessTimeIcon, User as PersonIcon, CheckCircle2 as CheckCircleIcon, Download as DownloadIcon, PlayCircle as PlayCircleOutlineOutlinedIcon, FileText as PictureAsPdfIcon, Video as VideoLibraryIcon, CalendarCheck as EventAvailableIcon, BadgeCheck as VerifiedIcon, LifeBuoy as ContactSupportIcon } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
+import { useModals } from '../../context/ModalsContext';
+import { apiFetch } from '../../models/apiClient';
+import { getCachedStudent, refreshStudent } from '../../utils/studentSession';
 
-export default function MyBatchPage({ onOpenContactModal, onOpenEnrollModal }) {
+export default function MyBatchPage({ onOpenContactModal: onOpenContactModalProp }) {
+  const modals = useModals();
+  const onOpenContactModal = onOpenContactModalProp || modals.openContactModal;
   const [user, setUser] = useState(null);
   const [enrolledBatches, setEnrolledBatches] = useState([]);
+  const [loadingBatches, setLoadingBatches] = useState(true);
   const [activeTab, setActiveTab] = useState('curriculum'); // curriculum, attendance, fees, resources
 
+  // Logged-in student (verified by WhatsApp OTP) and their enrollments from the backend
   useEffect(() => {
-    // Load logged-in user
-    try {
-      const userRaw = localStorage.getItem('codeguru_user');
-      if (userRaw) {
-        setUser(JSON.parse(userRaw));
-      }
-    } catch (err) {
-      console.error('Error parsing codeguru_user:', err);
-    }
+    let alive = true;
+    let loadedFor = null;
 
-    // Load enrolled batches
-    try {
-      const batchesRaw = localStorage.getItem('codeguru_my_batches');
-      if (batchesRaw) {
-        setEnrolledBatches(JSON.parse(batchesRaw));
-      } else {
+    const loadEnrollments = async (student) => {
+      setUser(student);
+      if (!student) {
+        loadedFor = null;
         setEnrolledBatches([]);
+        setLoadingBatches(false);
+        return;
       }
-    } catch (err) {
-      console.error('Error loading my batches:', err);
-      setEnrolledBatches([]);
-    }
+      if (loadedFor === student.studentId) return;
+      loadedFor = student.studentId;
+      try {
+        const res = await apiFetch('/enrollments');
+        const data = await res.json().catch(() => ({}));
+        if (!alive) return;
+        const list = Array.isArray(data.data) ? data.data : [];
+        setEnrolledBatches(list.map((e) => ({
+          ...e,
+          studentId: student.studentId,
+          attendance: '—',
+          overallProgress: '0%',
+          paidAmount: e.paidAmount || '₹0'
+        })));
+      } catch (err) {
+        if (alive) setEnrolledBatches([]);
+      } finally {
+        if (alive) setLoadingBatches(false);
+      }
+    };
+
+    // Login/logout elsewhere on the page: re-read the cache only (no API loop)
+    const onUserChange = () => { if (alive) loadEnrollments(getCachedStudent()); };
+
+    refreshStudent()
+      .catch(() => getCachedStudent())
+      .then((student) => { if (alive) loadEnrollments(student); });
+    window.addEventListener('codeguru_user_updated', onUserChange);
+    return () => {
+      alive = false;
+      window.removeEventListener('codeguru_user_updated', onUserChange);
+    };
   }, []);
 
   const currentBatch = enrolledBatches[0];
@@ -172,14 +200,14 @@ export default function MyBatchPage({ onOpenContactModal, onOpenEnrollModal }) {
                   <VerifiedIcon className="!w-3 !h-3" /> Enrolled Student Portal
                 </span>
                 <span className="font-mono text-xs text-slate-300 bg-white/10 px-2 py-0.5 rounded">
-                  {currentBatch?.studentId || 'CG-STU-8821'}
+                  {user?.studentId || ''}
                 </span>
               </div>
               <h1 className="text-xl sm:text-2xl font-bold font-heading text-white tracking-tight">
                 {user?.name || 'CodeGurru Student'}
               </h1>
               <p className="text-xs text-slate-300 font-medium">
-                {user?.email || 'student@codeguru.com'} • Active Student Account
+                {user ? `+91 ${user.phone}` : 'Not logged in'}{user?.email ? ` • ${user.email}` : ''}
               </p>
             </div>
           </div>
@@ -197,19 +225,37 @@ export default function MyBatchPage({ onOpenContactModal, onOpenEnrollModal }) {
       </div>
 
       {/* ENROLLED BATCHES GRID */}
-      {enrolledBatches.length === 0 ? (
+      {loadingBatches ? (
+        <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center text-xs font-semibold text-slate-400">
+          Loading your batches...
+        </div>
+      ) : !user ? (
         <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center flex flex-col items-center gap-3">
           <SchoolIcon className="!w-12 !h-12 text-slate-300" />
-          <h3 className="text-lg font-bold text-slate-800 font-heading">No Active Batch Enrollments</h3>
+          <h3 className="text-lg font-bold text-slate-800 font-heading">Login to see your batch</h3>
           <p className="text-xs text-slate-500 max-w-sm">
-            You haven't enrolled in any batch yet. Explore available course batches and enroll to start learning!
+            Login with your mobile number (WhatsApp OTP) to see your batch, fees and certificate.
           </p>
           <button
-            onClick={onOpenEnrollModal}
+            onClick={() => modals.openOtpSheet()}
             className="mt-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-xs shadow-md cursor-pointer"
           >
-            Browse & Enroll in Batch →
+            Login / Sign up →
           </button>
+        </div>
+      ) : enrolledBatches.length === 0 ? (
+        <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center flex flex-col items-center gap-3">
+          <SchoolIcon className="!w-12 !h-12 text-slate-300" />
+          <h3 className="text-lg font-bold text-slate-800 font-heading">No Active Batch Yet</h3>
+          <p className="text-xs text-slate-500 max-w-sm">
+            Your Student ID is <strong className="text-slate-800">{user.studentId}</strong>. Once our counsellor confirms your admission, your batch will show here.
+          </p>
+          <a
+            href="/courses"
+            className="mt-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-xs shadow-md cursor-pointer"
+          >
+            Browse Courses →
+          </a>
         </div>
       ) : (
         <div className="space-y-6">
@@ -224,7 +270,7 @@ export default function MyBatchPage({ onOpenContactModal, onOpenEnrollModal }) {
                     Batch #{currentBatch.batchCode}
                   </span>
                   <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                    Active Batch
+                    {currentBatch.status || 'Active Batch'}
                   </span>
                 </div>
                 <h2 className="text-xl font-bold text-slate-900 mt-2 font-heading">

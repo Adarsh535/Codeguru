@@ -1,20 +1,29 @@
 /**
  * ============================================================================
- * MONGOOSE MODEL: REGIONAL BRANCH (Branch.js)
+ * MONGOOSE MODEL: BRANCH (Branch.js)
  * ============================================================================
- * Mongoose Schema defining CodeGuru training campus & branch locations in MongoDB.
+ * Code Guru branches. `code` (AYD, LKO) goes into student IDs and decides
+ * which branch's data a staff member can see. The public site lists them too.
  */
 
 import mongoose from 'mongoose';
 
 const branchSchema = new mongoose.Schema({
   title: { type: String, required: true },
-  address: { type: String, required: true },
+  code: { type: String, uppercase: true, trim: true },
+  address: { type: String, default: '' },
+  city: { type: String, default: '' },
   category: { type: String, default: 'REGIONAL BRANCH & CAMPUS' },
   phone: { type: String, default: '+91 72388 29360' },
-  email: { type: String, default: 'info@codegurru.in' }
+  email: { type: String, default: 'info@codegurru.in' },
+  gstNo: { type: String, default: '' },
+  billSeries: { type: String, default: '' },
+  managerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', default: null },
+  isActive: { type: Boolean, default: true }
 }, {
   timestamps: true
 });
+
+branchSchema.index({ code: 1 }, { unique: true, partialFilterExpression: { code: { $type: 'string' } } });
 
 export const Branch = mongoose.models.Branch || mongoose.model('Branch', branchSchema);

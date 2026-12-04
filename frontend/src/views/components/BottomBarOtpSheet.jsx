@@ -1,11 +1,19 @@
 'use client';
 
-import { X as CloseIcon, CheckCircle2 as CheckCircleIcon, ArrowRight as ArrowForwardIcon, Phone as CallIcon, GraduationCap as SchoolIcon, LogOut as LogoutIcon, User as PersonIcon, Mail as EmailIcon, Pencil as EditIcon } from 'lucide-react';
+import { X as CloseIcon, CheckCircle2 as CheckCircleIcon, ArrowRight as ArrowForwardIcon, Phone as CallIcon, GraduationCap as SchoolIcon, LogOut as LogoutIcon, User as PersonIcon, Mail as EmailIcon, Pencil as EditIcon, KeyRound as OtpIcon, BadgeCheck as IdIcon } from 'lucide-react';
 import React, { useState, useEffect, useRef } from 'react';
 import { apiService } from '../../services/apiService';
+import { userModel } from '../../models/userModel';
 import { getApiBase } from '../../models/apiClient';
+import { saveStudent, logoutStudent } from '../../utils/studentSession';
 import { getQuickLocationDetailsSync, ensureStudentLocation } from '../../utils/geoLocator';
 
+/**
+ * Student Login / Sign up sheet
+ *   1. phone   → lead saved for the counsellor + OTP sent on WhatsApp
+ *   2. otp     → 6-digit code (+ name/email for new students)
+ *   3. success → Code Guru Student ID shown
+ */
 export default function BottomBarOtpSheet({
   isOpen,
   onClose,
@@ -16,20 +24,24 @@ export default function BottomBarOtpSheet({
   const [renderSheet, setRenderSheet] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
 
-  // Flow steps: 'phone' -> 'details' -> 'success' (Zero OTP)
   const [step, setStep] = useState('phone');
   const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [createdLeadId, setCreatedLeadId] = useState(null);
-  const createdLeadIdRef = useRef(null);
+  const [isRegistered, setIsRegistered] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+  const [devOtp, setDevOtp] = useState(''); // local testing only (backend OTP_DEV_ECHO)
+  const [student, setStudent] = useState(null);
+  const [isNewStudent, setIsNewStudent] = useState(false);
+  const leadIdRef = useRef(null);
   const [phoneLoading, setPhoneLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const phoneInputRef = useRef(null);
+  const otpInputRef = useRef(null);
   const nameInputRef = useRef(null);
-  const emailInputRef = useRef(null);
 
   const [showMyBatch, setShowMyBatch] = useState(true);
 
@@ -53,22 +65,29 @@ export default function BottomBarOtpSheet({
       setRenderSheet(true);
       setIsClosing(false);
       setStep('phone');
+      setOtp('');
       setErrorMsg('');
       setLoading(false);
       setPhoneLoading(false);
-      setCreatedLeadId(null);
-      createdLeadIdRef.current = null;
+      leadIdRef.current = null;
     } else if (renderSheet) {
       setIsClosing(true);
       const timer = setTimeout(() => {
         setRenderSheet(false);
         setIsClosing(false);
-        setCreatedLeadId(null);
-        createdLeadIdRef.current = null;
       }, 300);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, user]);
+    // Only on open/close: logging in mid-flow must not reset the success step
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  // Resend countdown
+  useEffect(() => {
+    if (resendIn <= 0) return undefined;
+    const t = setTimeout(() => setResendIn(v => v - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
 
   // Escape closes the modal (closing animation runs from the isOpen effect)
   useEffect(() => {
@@ -89,201 +108,194 @@ export default function BottomBarOtpSheet({
     }, 280);
   };
 
-  // STEP 1: Phone submission -> Immediately creates Lead in Admin, then moves to Name & Email step
+  const cleanPhone = () => phone.replace(/[^0-9]/g, '').slice(-10);
+
+  const getLocation = async () => {
+    let locDetails = getQuickLocationDetailsSync();
+    if (!locDetails.location || locDetails.location_source === 'unknown') {
+      try {
+        locDetails = await ensureStudentLocation();
+      } catch (e) {}
+    }
+    return locDetails;
+  };
+
+  const requestOtp = async () => {
+    const res = await userModel.sendOtp(cleanPhone());
+    if (!res.success) {
+      if (res.retryAfterSec) setResendIn(res.retryAfterSec);
+      setErrorMsg(res.message || 'Could not send OTP. Please try again.');
+      return false;
+    }
+    setIsRegistered(Boolean(res.isRegistered));
+    setResendIn(res.resendAfterSec || 60);
+    setDevOtp(res.devOtp || '');
+    return true;
+  };
+
+  // STEP 1: Mobile number → save lead for counsellor (even if they drop off) → send WhatsApp OTP
   const handlePhoneNext = async (e) => {
     if (e) e.preventDefault();
     setErrorMsg('');
 
-    const cleanPhone = phone.replace(/[^0-9]/g, '').slice(-10);
-    if (!cleanPhone || cleanPhone.length !== 10) {
+    const mobile = cleanPhone();
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
       setErrorMsg('Please enter a valid 10-digit mobile number');
       return;
     }
 
     setPhoneLoading(true);
-    let locDetails = getQuickLocationDetailsSync();
-    if (!locDetails.location || locDetails.location_source === 'unknown') {
-      try {
-        locDetails = await ensureStudentLocation();
-      } catch (e) {}
-    }
-    const userLoc = locDetails.location || 'Online Visitor';
-
     try {
-      // 1. Immediately send Step 1 Lead to Admin so phone number is saved even if user drops off
-      const leadRes = await apiService.submitLead({
-        phone: cleanPhone,
-        name: 'Student Applicant',
-        location: userLoc,
-        city: locDetails.city || '',
-        state: locDetails.state || '',
-        latitude: locDetails.latitude || null,
-        longitude: locDetails.longitude || null,
-        location_source: locDetails.location_source || 'unknown',
-        course: 'Admission & Training Inquiry',
-        notes: `Step 1: Mobile entered (${cleanPhone}), profile pending`,
-        status: 'New'
-      });
-
-      if (leadRes && leadRes.data) {
-        const savedId = leadRes.data.id || leadRes.data._id || leadRes.data.leadId;
-        if (savedId) {
-          createdLeadIdRef.current = savedId;
-          setCreatedLeadId(savedId);
+      const locDetails = await getLocation();
+      try {
+        const leadRes = await apiService.submitLead({
+          phone: mobile,
+          name: 'Student Applicant',
+          location: locDetails.location || 'Online Visitor',
+          city: locDetails.city || '',
+          state: locDetails.state || '',
+          latitude: locDetails.latitude || null,
+          longitude: locDetails.longitude || null,
+          location_source: locDetails.location_source || 'unknown',
+          course: 'Admission & Training Inquiry',
+          notes: `Step 1: Mobile entered (${mobile}), OTP sent`,
+          status: 'New'
+        });
+        const savedId = leadRes?.data?.id || leadRes?.data?._id || leadRes?.data?.leadId;
+        if (savedId) leadIdRef.current = savedId;
+        try { localStorage.setItem('codeguru_lead_submitted', mobile); } catch (err) {}
+        if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+          window.fbq('track', 'Lead');
         }
+      } catch (leadErr) {
+        console.warn('Lead submit (non-fatal):', leadErr);
       }
 
-      // Meta Pixel Lead Event
-      if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
-        window.fbq('track', 'Lead');
+      const ok = await requestOtp();
+      if (ok) {
+        setOtp('');
+        setStep('otp');
+        setTimeout(() => otpInputRef.current?.focus(), 150);
       }
-
-      setStep('details');
-      setErrorMsg('');
-      setTimeout(() => {
-        if (nameInputRef.current) {
-          nameInputRef.current.focus();
-        }
-      }, 150);
-    } catch (err) {
-      console.warn('Step 1 lead submit error:', err);
-      // Still proceed so user isn't stuck
-      setStep('details');
     } finally {
       setPhoneLoading(false);
     }
   };
 
-  // STEP 2: Name & Email submission -> Updates the Step 1 lead in Admin & logs in Student
-  const handleFinalSubmit = async (e) => {
-    if (e) e.preventDefault();
+  const handleResend = async () => {
+    if (resendIn > 0 || loading) return;
     setErrorMsg('');
-
-    const cleanName = name.trim();
-    if (!cleanName || cleanName.length < 2) {
-      setErrorMsg('Please enter your full name');
-      if (nameInputRef.current) nameInputRef.current.focus();
-      return;
-    }
-
-    const cleanEmail = email.trim().toLowerCase();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (cleanEmail && !emailRegex.test(cleanEmail)) {
-      setErrorMsg('Please enter a valid email address');
-      if (emailInputRef.current) emailInputRef.current.focus();
-      return;
-    }
-
-    const cleanPhone = phone.replace(/[^0-9]/g, '').slice(-10);
     setLoading(true);
-    let locDetails = getQuickLocationDetailsSync();
-    if (!locDetails.location || locDetails.location_source === 'unknown') {
-      try {
-        locDetails = await ensureStudentLocation();
-      } catch (e) {}
-    }
-    const userLoc = locDetails.location || 'Online Visitor';
-
     try {
-      // 1. Single reliable update: update the Step 1 lead in Admin database with student Name & Email
-      const targetLeadId = createdLeadIdRef.current || createdLeadId;
-      await apiService.updateLead(targetLeadId, {
-        name: cleanName,
-        email: cleanEmail,
-        phone: cleanPhone,
-        location: userLoc,
-        city: locDetails.city || '',
-        state: locDetails.state || '',
-        latitude: locDetails.latitude || null,
-        longitude: locDetails.longitude || null,
-        location_source: locDetails.location_source || 'unknown',
-        notes: `Inquiry completed by student\nName: ${cleanName}${cleanEmail ? `\nEmail: ${cleanEmail}` : ''}\nPhone: ${cleanPhone}`
-      }).catch(err => console.warn('updateLead non-fatal:', err));
-
-      // 2. Establish active student session
-      const userPayload = {
-        name: cleanName,
-        email: cleanEmail,
-        phone: cleanPhone,
-        isLoggedIn: true,
-        loginTime: new Date().toISOString()
-      };
-
-      try {
-        localStorage.setItem('codeguru_user', JSON.stringify(userPayload));
-        // Auth tokens reside in HttpOnly cookies; purge any legacy localStorage tokens
-        localStorage.removeItem('codeguru_token');
-        localStorage.removeItem('token');
-        localStorage.setItem('codeguru_lead_submitted', cleanPhone);
-        window.dispatchEvent(new Event('storage'));
-        window.dispatchEvent(new CustomEvent('codeguru_user_updated'));
-      } catch (storageErr) {}
-
-      setStep('success');
-
-      if (onLoginSuccess) {
-        onLoginSuccess(userPayload);
-      }
-
-      // Smooth auto-dismiss after success confirmation
-      setTimeout(() => {
-        handleClose();
-      }, 2200);
-
-    } catch (err) {
-      console.error('Final registration error:', err);
-      setErrorMsg('Unable to submit inquiry. Please check your connection and try again.');
+      if (await requestOtp()) setOtp('');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('codeguru_user');
-    localStorage.removeItem('codeguru_token');
-    localStorage.removeItem('token');
-    window.dispatchEvent(new Event('storage'));
-    window.dispatchEvent(new CustomEvent('codeguru_user_updated'));
+  // STEP 2: Verify OTP → student account + Code Guru ID
+  const handleVerify = async (e) => {
+    if (e) e.preventDefault();
+    setErrorMsg('');
+
+    if (otp.length !== 6) {
+      setErrorMsg('Please enter the 6-digit OTP sent on WhatsApp');
+      otpInputRef.current?.focus();
+      return;
+    }
+    const cleanName = name.trim();
+    if (!isRegistered && cleanName.length < 2) {
+      setErrorMsg('Please enter your full name');
+      nameInputRef.current?.focus();
+      return;
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMsg('Please enter a valid email address');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await userModel.verifyOtp({ phone: cleanPhone(), code: otp, name: cleanName, email: cleanEmail });
+      if (!res.success) {
+        if (res.needsName) {
+          setIsRegistered(false);
+          setTimeout(() => nameInputRef.current?.focus(), 50);
+        }
+        if (res.expired) setOtp('');
+        setErrorMsg(res.message || 'Could not verify OTP. Please try again.');
+        return;
+      }
+
+      saveStudent(res.student);
+      setStudent(res.student);
+      setIsNewStudent(Boolean(res.isNew));
+      setStep('success');
+
+      // Keep the CRM lead in sync with the verified details (non-fatal)
+      if (leadIdRef.current) {
+        apiService.updateLead(leadIdRef.current, {
+          name: res.student.name,
+          email: res.student.email || '',
+          phone: res.student.phone,
+          notes: `OTP verified. Student ID: ${res.student.studentId}`
+        }).catch(() => {});
+      }
+
+      if (onLoginSuccess) onLoginSuccess(res.student);
+      setTimeout(() => handleClose(), 3500);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logoutStudent();
     handleClose();
   };
 
+  const inputCard = 'bg-white border border-slate-200/90 hover:border-slate-300 focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-500/10 rounded-2xl px-3.5 py-3 flex items-center gap-2.5 transition-all shadow-xs';
+  const primaryBtn = 'w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-bold text-base sm:text-[17px] tracking-wide shadow-lg hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+  const spinner = <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />;
+  const errorBox = errorMsg && (
+    <div className="mb-3.5 bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
+      <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
+      <span>{errorMsg}</span>
+    </div>
+  );
+
   return (
-    <div 
+    <div
       className={`fixed inset-0 z-50 flex flex-col justify-end sm:justify-center items-center p-3 sm:p-4 pb-[max(18px,env(safe-area-inset-bottom,18px))] transition-opacity duration-300 ${
         isClosing ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       suppressHydrationWarning
     >
       {/* BACKDROP OVERLAY */}
-      <div 
+      <div
         className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm animate-backdrop-in"
         onClick={handleClose}
       />
 
-      {/* ============================================================== */}
-      {/* BADHA CARD (BACKGROUND ELEVATED CARD / FRAME)                   */}
-      {/* ============================================================== */}
-      <div 
+      {/* OUTER CARD */}
+      <div
         className={`relative z-10 w-full max-w-[440px] mx-auto rounded-3xl p-2.5 sm:p-3.5 bg-slate-100 shadow-2xl border border-slate-200/90 transform transition-all duration-300 ease-out ${
           isClosing ? 'translate-y-full sm:translate-y-2 sm:scale-95 opacity-0' : 'animate-modal-slide-up'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* TOP DRAG HANDLE ON BADHA CARD */}
         <div className="pt-0.5 pb-2 flex justify-center cursor-pointer" onClick={handleClose}>
           <div className="w-12 h-1.5 bg-slate-400/50 rounded-full hover:bg-slate-400 transition-colors" />
         </div>
 
-        {/* ============================================================== */}
-        {/* CHHOTA CARD (INNER WHITE CARD WITH MULTI-STEP FORM)            */}
-        {/* ============================================================== */}
-        <div 
+        {/* INNER CARD */}
+        <div
           className="relative w-full bg-white rounded-2xl sm:rounded-2xl shadow-lg border border-slate-100/80 px-6 sm:px-7 pt-5 pb-6 overflow-hidden flex flex-col"
           style={{
             background: 'radial-gradient(circle at 50% 10%, rgba(249, 115, 22, 0.08) 0%, rgba(255, 255, 255, 0) 65%), #ffffff'
           }}
         >
-          {/* FLOATING LIGHT CIRCULAR CLOSE (X) BUTTON */}
           <button
             type="button"
             onClick={handleClose}
@@ -293,18 +305,21 @@ export default function BottomBarOtpSheet({
             <CloseIcon className="!w-4 !h-4 text-slate-700" />
           </button>
 
-          {/* ---------------- 1. ALREADY LOGGED IN VIEW ---------------- */}
-          {user ? (
+          {/* ---------------- ALREADY LOGGED IN ---------------- */}
+          {user && step !== 'success' ? (
             <div className="flex flex-col gap-4 pt-2">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#fb923c] to-[#ea580c] text-white flex items-center justify-center shadow-lg mx-auto font-bold text-2xl">
                 {user.name ? user.name[0] : 'S'}
               </div>
               <div className="text-center">
                 <h3 className="text-xl font-bold text-slate-900 tracking-tight">{user.name}</h3>
-                <p className="text-xs font-semibold text-slate-500 mt-0.5">{user.email || user.phone}</p>
-                <span className="inline-block mt-2 px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-full">
-                  ● Active Student
-                </span>
+                <p className="text-xs font-semibold text-slate-500 mt-0.5">+91 {user.phone}</p>
+                {user.studentId && (
+                  <span className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 bg-orange-50 text-orange-900 border border-orange-200 text-xs font-bold rounded-full">
+                    <IdIcon className="!w-3.5 !h-3.5 text-orange-600" />
+                    {user.studentId}
+                  </span>
+                )}
               </div>
 
               <div className={`grid ${showMyBatch ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5 mt-2`}>
@@ -342,26 +357,19 @@ export default function BottomBarOtpSheet({
             </div>
 
           ) : step === 'phone' ? (
-            /* ---------------- 2. STEP 1: MOBILE NUMBER ENTRY ---------------- */
+            /* ---------------- STEP 1: MOBILE NUMBER ---------------- */
             <form onSubmit={handlePhoneNext} className="flex flex-col pt-1">
-              {/* HEADLINE & SUBTITLE */}
               <div className="text-center mb-5">
                 <h2 className="text-[25px] sm:text-[27px] font-bold text-slate-900 tracking-tight font-heading">
                   Login / Sign up
                 </h2>
                 <p className="text-xs sm:text-[13.5px] font-medium text-slate-500 mt-1">
-                  Enter your mobile number to continue
+                  Enter your mobile number. We will send an OTP on WhatsApp.
                 </p>
               </div>
 
-              {errorMsg && (
-                <div className="mb-4 bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
-                  <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
+              {errorBox}
 
-              {/* PHONE NUMBER INPUT CARD */}
               <div className="bg-white border border-slate-200/90 hover:border-slate-300 focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-500/10 rounded-2xl px-4 py-3 sm:py-3.5 flex items-center gap-3 transition-all mb-4 shadow-xs">
                 <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-900 select-none shrink-0">
                   <span className="font-semibold text-slate-900">IN</span>
@@ -372,11 +380,11 @@ export default function BottomBarOtpSheet({
                   ref={phoneInputRef}
                   type="tel"
                   inputMode="numeric"
+                  autoComplete="tel-national"
                   maxLength={10}
                   value={phone}
                   onChange={(e) => {
-                    const clean = e.target.value.replace(/[^0-9]/g, '');
-                    setPhone(clean);
+                    setPhone(e.target.value.replace(/[^0-9]/g, ''));
                     if (errorMsg) setErrorMsg('');
                   }}
                   placeholder="98765 43210"
@@ -394,36 +402,22 @@ export default function BottomBarOtpSheet({
                 )}
               </div>
 
-              {/* SUBMIT BUTTON */}
-              <button
-                type="submit"
-                disabled={phone.length < 10 || phoneLoading}
-                className="w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-bold text-base sm:text-[17px] tracking-wide shadow-lg hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
+              <button type="submit" disabled={phone.length < 10 || phoneLoading} className={primaryBtn}>
                 {phoneLoading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Sending Inquiry...</span>
-                  </>
+                  <>{spinner}<span>Sending OTP...</span></>
                 ) : (
-                  <>
-                    <span>Submit</span>
-                    <ArrowForwardIcon className="!w-4 !h-4 text-white" />
-                  </>
+                  <><span>Get OTP on WhatsApp</span><ArrowForwardIcon className="!w-4 !h-4 text-white" /></>
                 )}
               </button>
 
-              {/* TERMS & PRIVACY */}
               <p className="text-xs sm:text-xs text-slate-400 text-center font-medium mt-4 sm:mt-5 leading-relaxed select-none">
                 By continuing, you agree to our Terms &amp; Privacy Policy
               </p>
             </form>
 
-          ) : step === 'details' ? (
-            /* ---------------- 3. STEP 2: NAME & EMAIL POPUP ---------------- */
-            <form onSubmit={handleFinalSubmit} className="flex flex-col animate-fadeIn">
-              
-              {/* EDITABLE PHONE HEADER PILL */}
+          ) : step === 'otp' ? (
+            /* ---------------- STEP 2: OTP (+ NAME FOR NEW STUDENTS) ---------------- */
+            <form onSubmit={handleVerify} className="flex flex-col animate-fadeIn">
               <div className="flex items-center justify-between bg-orange-50/80 border border-orange-200/70 rounded-2xl px-3.5 py-2 mb-4">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
@@ -440,115 +434,120 @@ export default function BottomBarOtpSheet({
                 </button>
               </div>
 
-              {/* HEADLINE & SUBTITLE */}
               <div className="text-center mb-4">
                 <h2 className="text-[23px] sm:text-[25px] font-bold text-slate-900 tracking-tight font-heading">
-                  Complete Your Profile
+                  {isRegistered ? 'Welcome back!' : 'Verify & Create Account'}
                 </h2>
                 <p className="text-xs sm:text-[13px] font-medium text-slate-500 mt-0.5">
-                  Enter your name to proceed (email is optional)
+                  Enter the 6-digit OTP sent to your WhatsApp
                 </p>
               </div>
 
-              {errorMsg && (
-                <div className="mb-3.5 bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
-                  <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
-                  <span>{errorMsg}</span>
+              {errorBox}
+
+              {devOtp && (
+                <div className="mb-3 rounded-xl border border-dashed border-amber-400 bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-800">
+                  Local test mode · OTP: <span className="font-mono text-sm tracking-widest">{devOtp}</span>
                 </div>
               )}
 
-              {/* FULL NAME INPUT */}
               <div className="flex flex-col gap-1 mb-3">
-                <label className="text-[10.5px] font-bold text-slate-500 pl-1">
-                  Full Name
-                </label>
-                <div className="bg-white border border-slate-200/90 hover:border-slate-300 focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-500/10 rounded-2xl px-3.5 py-3 flex items-center gap-2.5 transition-all shadow-xs">
-                  <PersonIcon className="!w-4 !h-4 text-slate-400 shrink-0" />
+                <label className="text-[10.5px] font-bold text-slate-500 pl-1">WhatsApp OTP</label>
+                <div className={inputCard}>
+                  <OtpIcon className="!w-4 !h-4 text-slate-400 shrink-0" />
                   <input
-                    ref={nameInputRef}
+                    ref={otpInputRef}
                     type="text"
-                    required
-                    value={name}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otp}
                     onChange={(e) => {
-                      setName(e.target.value);
+                      setOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 6));
                       if (errorMsg) setErrorMsg('');
                     }}
-                    placeholder="e.g. Rahul Sharma"
-                    className="w-full bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none"
+                    placeholder="______"
+                    className="w-full bg-transparent text-lg font-bold text-slate-900 placeholder:text-slate-300 outline-none tracking-[0.5em]"
                   />
                 </div>
               </div>
 
-              {/* EMAIL ADDRESS INPUT */}
-              <div className="flex flex-col gap-1 mb-4">
-                <label className="text-[10.5px] font-bold text-slate-500 pl-1">
-                  Email Address <span className="text-slate-400 font-medium">(Optional)</span>
-                </label>
-                <div className="bg-white border border-slate-200/90 hover:border-slate-300 focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-500/10 rounded-2xl px-3.5 py-3 flex items-center gap-2.5 transition-all shadow-xs">
-                  <EmailIcon className="!w-4 !h-4 text-slate-400 shrink-0" />
-                  <input
-                    ref={emailInputRef}
-                    type="email"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (errorMsg) setErrorMsg('');
-                    }}
-                    placeholder="e.g. rahul@gmail.com (Optional)"
-                    className="w-full bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none"
-                  />
-                </div>
-              </div>
+              {!isRegistered && (
+                <>
+                  <div className="flex flex-col gap-1 mb-3">
+                    <label className="text-[10.5px] font-bold text-slate-500 pl-1">Full Name</label>
+                    <div className={inputCard}>
+                      <PersonIcon className="!w-4 !h-4 text-slate-400 shrink-0" />
+                      <input
+                        ref={nameInputRef}
+                        type="text"
+                        value={name}
+                        autoComplete="name"
+                        onChange={(e) => { setName(e.target.value); if (errorMsg) setErrorMsg(''); }}
+                        placeholder="e.g. Rahul Sharma"
+                        className="w-full bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none"
+                      />
+                    </div>
+                  </div>
 
-              {/* SUBMIT BUTTON */}
-              <button
-                type="submit"
-                disabled={loading || !name.trim()}
-                className="w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-bold text-base sm:text-[17px] tracking-wide shadow-lg hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
+                  <div className="flex flex-col gap-1 mb-4">
+                    <label className="text-[10.5px] font-bold text-slate-500 pl-1">
+                      Email Address <span className="text-slate-400 font-medium">(Optional)</span>
+                    </label>
+                    <div className={inputCard}>
+                      <EmailIcon className="!w-4 !h-4 text-slate-400 shrink-0" />
+                      <input
+                        type="email"
+                        value={email}
+                        autoComplete="email"
+                        onChange={(e) => { setEmail(e.target.value); if (errorMsg) setErrorMsg(''); }}
+                        placeholder="e.g. rahul@gmail.com (Optional)"
+                        className="w-full bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <button type="submit" disabled={loading || otp.length !== 6} className={primaryBtn}>
                 {loading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Submitting Lead &amp; Logging In...</span>
-                  </>
+                  <>{spinner}<span>Verifying...</span></>
                 ) : (
-                  <>
-                    <span>Submit &amp; Login</span>
-                    <ArrowForwardIcon className="!w-4 !h-4 text-white" />
-                  </>
+                  <><span>{isRegistered ? 'Verify & Login' : 'Verify & Sign up'}</span><ArrowForwardIcon className="!w-4 !h-4 text-white" /></>
                 )}
               </button>
 
               <button
                 type="button"
-                onClick={() => { setStep('phone'); setErrorMsg(''); }}
-                className="mt-3 text-xs font-semibold text-slate-500 hover:text-slate-700 text-center cursor-pointer transition-colors"
+                onClick={handleResend}
+                disabled={resendIn > 0 || loading}
+                className="mt-3 text-xs font-semibold text-slate-500 hover:text-slate-700 text-center cursor-pointer transition-colors disabled:cursor-default disabled:hover:text-slate-500"
               >
-                ← Back to Mobile Number
+                {resendIn > 0 ? `Resend OTP in ${resendIn}s` : 'Didn’t get it? Resend OTP'}
               </button>
             </form>
 
           ) : (
-            /* ---------------- 4. STEP 3: INSTANT SUCCESS CONFIRMATION ---------------- */
+            /* ---------------- STEP 3: SUCCESS + STUDENT ID ---------------- */
             <div className="py-6 text-center flex flex-col items-center gap-3.5 animate-fadeIn">
               <div className="w-18 h-18 rounded-full bg-emerald-50 border-4 border-emerald-100 text-emerald-600 flex items-center justify-center shadow-lg relative">
                 <CheckCircleIcon className="!w-12 !h-12 text-emerald-500" />
                 <div className="absolute inset-0 rounded-full border-2 border-emerald-400 animate-ping opacity-25" />
               </div>
-              
+
               <div className="flex flex-col gap-1">
                 <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight font-heading">
-                  Inquiry Submitted!
+                  {isNewStudent ? 'Welcome to Code Guru!' : 'Welcome back!'}
                 </h3>
-                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 self-center mt-0.5">
-                  ● Lead Sent to Admin
-                </span>
                 <p className="text-xs sm:text-sm font-semibold text-slate-500 mt-1 max-w-xs leading-relaxed">
-                  Welcome, <strong className="text-slate-900 font-semibold">{name || 'Student'}</strong>! Our counselor will call you at <strong className="text-slate-900 font-semibold">+91 {phone}</strong> shortly.
+                  <strong className="text-slate-900 font-semibold">{student?.name}</strong>, your Student ID is
                 </p>
+                <span className="inline-flex items-center justify-center gap-2 self-center mt-1 px-4 py-2 bg-orange-50 text-orange-900 border border-orange-200 rounded-2xl text-lg font-black tracking-wide">
+                  <IdIcon className="!w-5 !h-5 text-orange-600" />
+                  {student?.studentId}
+                </span>
               </div>
 
-              {/* LOADER PROGRESS BAR */}
               <div className="w-full max-w-[200px] bg-slate-100 h-1.5 rounded-full overflow-hidden mt-2">
                 <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full w-full animate-progress-fill" />
               </div>

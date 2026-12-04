@@ -10,11 +10,6 @@ import mongoose from 'mongoose';
 import { Submission } from '../../models/Submission.js';
 
 /**
- * In-memory fallback submissions map for offline test execution
- */
-export const inMemorySubmissions = new Map();
-
-/**
  * @route   GET /api/submissions/:id
  * @desc    Retrieves code submission by ID with strict IDOR ownership checks
  * @access  Authenticated User (Owner or Master Admin only)
@@ -41,11 +36,8 @@ export const getSubmissionById = async (req, res) => {
     const callerRole = req.user.role;
     const isAdmin = callerRole === 'Master Admin' || callerRole === 'Admin' || req.user.type === 'admin';
 
-    // 1. Check in-memory store (for unit tests)
-    let submission = inMemorySubmissions.get(submissionId);
-
-    // 2. Query MongoDB if not found in memory
-    if (!submission && mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(submissionId)) {
+    let submission = null;
+    if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(submissionId)) {
       submission = await Submission.findById(submissionId).lean();
     }
 
@@ -94,36 +86,19 @@ export const createSubmission = async (req, res) => {
       });
     }
 
-    const callerId = req.user.sub.toString();
-    const newSubmission = {
-      _id: new mongoose.Types.ObjectId().toString(),
-      studentId: callerId,
+    const saved = await Submission.create({
+      studentId: req.user.sub.toString(),
       assignmentId: assignmentId || 'ASSIGN-DEFAULT',
       courseId: courseId || 'COURSE-DEFAULT',
       language,
       code,
-      status: 'Submitted',
-      createdAt: new Date()
-    };
-
-    inMemorySubmissions.set(newSubmission._id, newSubmission);
-
-    if (mongoose.connection.readyState === 1) {
-      const dbDoc = new Submission({
-        studentId: callerId,
-        assignmentId: newSubmission.assignmentId,
-        courseId: newSubmission.courseId,
-        language,
-        code,
-        status: 'Submitted'
-      });
-      await dbDoc.save();
-    }
+      status: 'Submitted'
+    });
 
     return res.status(201).json({
       success: true,
       message: 'Submission received successfully',
-      data: newSubmission
+      data: saved
     });
   } catch (err) {
     console.error('[submissionController createSubmission Error]:', err.message);

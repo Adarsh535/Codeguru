@@ -20,6 +20,7 @@ export { NavMenu } from './NavMenu.js';
 export { Placement } from './Placement.js';
 export { Settings } from './Settings.js';
 export { Student } from './Student.js';
+export { OtpCode } from './OtpCode.js';
 export { Submission } from './Submission.js';
 export { Team } from './Team.js';
 export { Traffic } from './Traffic.js';

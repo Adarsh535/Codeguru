@@ -5,12 +5,13 @@ import {
   Award, FileText, DollarSign, Receipt, RefreshCw, Image, ImagePlus, 
   Users2, Globe, Search, BarChart3, TrendingUp, Shield, 
   Key, ShieldAlert, Database, Settings, LogOut, X, ChevronRight, FileSpreadsheet,
-  Megaphone, School
+  Megaphone, School, Building2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { TAB_MODULES } from '../config/tabAccess';
 
 export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, todayLeadsCount, totalLeadsCount }) {
-  const { user, logout } = useAuth();
+  const { user, logout, can } = useAuth();
 
   const navSections = [
     {
@@ -79,8 +80,9 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, to
     {
       title: 'SYSTEM',
       items: [
-        { id: 'system-users', label: 'Admin Users', icon: Users },
+        { id: 'system-users', label: 'Staff & Access', icon: Users },
         { id: 'system-roles', label: 'Roles & Permissions', icon: Key },
+        { id: 'system-branches', label: 'Branches', icon: Building2 },
         { id: 'system-audit', label: 'Audit Logs', icon: FileText },
         { id: 'system-security', label: 'Security Center', icon: ShieldAlert },
         { id: 'system-backup', label: 'Database & Backup', icon: Database },
@@ -129,7 +131,10 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, to
 
         {/* NAVIGATION LINKS LIST (SCROLLABLE) */}
         <nav className="flex-1 min-h-0 p-3.5 flex flex-col gap-5 overflow-y-auto scrollbar-thin">
-          {navSections.map((section, idx) => (
+          {navSections
+            .map((section) => ({ ...section, items: section.items.filter((item) => !TAB_MODULES[item.id] || can(TAB_MODULES[item.id], 'view')) }))
+            .filter((section) => section.items.length > 0)
+            .map((section, idx) => (
             <div key={idx} className="flex flex-col gap-1">
               <span className="px-3 text-[10px] font-extrabold tracking-wider text-slate-400 dark:text-slate-500 uppercase">
                 {section.title}
@@ -185,7 +190,7 @@ export default function Sidebar({ activeTab, setActiveTab, isOpen, setIsOpen, to
                 {user?.name || 'Super Admin'}
               </span>
               <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                {user?.email || 'admin@codeguru.com'}
+                {user?.access?.roleName || user?.role || 'Staff'}{user?.branchCode ? ` · ${user.branchCode}` : ''}
               </span>
             </div>
           </div>

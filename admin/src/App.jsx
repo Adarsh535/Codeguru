@@ -42,16 +42,21 @@ import {
 } from './views/AnalyticsViews';
 
 // System Views
-import { 
-  AdminUsersView, RolesPermissionsView, AuditLogsView, 
-  SecurityCenterView, DatabaseBackupView 
-} from './views/SystemViews';
+import { SecurityCenterView, DatabaseBackupView } from './views/SystemViews';
+
+// Phase 2: branches, staff, roles, audit
+import { StaffAccessView, RolesView, BranchesView, AuditLogsView, NoAccessView } from './views/AccessViews';
+import { TAB_MODULES } from './config/tabAccess';
 
 import { useLeadsController } from './controllers/useLeadsController';
 
 function AdminMainApp() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, can, user } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
+
+  // A different person logging in starts on the dashboard, not the last person's tab
+  const sessionOwner = user?.email || '';
+  useEffect(() => { setActiveTab('dashboard'); }, [sessionOwner]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const {
@@ -66,7 +71,11 @@ function AdminMainApp() {
     handleDeleteLead,
     confirmDeleteLead,
     handleAddLead
-  } = useLeadsController(isAuthenticated);
+  } = useLeadsController(isAuthenticated && can('leads', 'view'));
+
+  // Tabs the logged-in staff member's role does not include
+  const tabModule = TAB_MODULES[activeTab];
+  const tabAllowed = !tabModule || can(tabModule, 'view');
 
 
   if (!isAuthenticated) {
@@ -101,6 +110,7 @@ function AdminMainApp() {
 
           {/* DYNAMIC VIEW ROUTER */}
           <main className="flex-1 px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-6 sm:pb-8 max-w-7xl w-full mx-auto">
+            {!tabAllowed ? <NoAccessView /> : (<>
             {/* 1. MAIN */}
             {activeTab === 'dashboard' && (
               <DashboardView
@@ -169,12 +179,14 @@ function AdminMainApp() {
             {activeTab === 'analytics-counselor' && <CounselorPerformanceView />}
 
             {/* 7. SYSTEM */}
-            {activeTab === 'system-users' && <AdminUsersView />}
-            {activeTab === 'system-roles' && <RolesPermissionsView />}
+            {activeTab === 'system-users' && <StaffAccessView />}
+            {activeTab === 'system-roles' && <RolesView />}
+            {activeTab === 'system-branches' && <BranchesView />}
             {activeTab === 'system-audit' && <AuditLogsView />}
             {activeTab === 'system-security' && <SecurityCenterView />}
             {activeTab === 'system-backup' && <DatabaseBackupView />}
             {activeTab === 'system-settings' && <SettingsView />}
+            </>)}
           </main>
 
         </div>

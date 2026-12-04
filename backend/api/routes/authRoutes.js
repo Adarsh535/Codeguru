@@ -7,18 +7,21 @@
  */
 
 import express from 'express';
-import { 
-  loginAdmin, 
-  updateCredentials, 
-  registerStudent, 
-  loginStudent,
-  phoneLoginStudent,
-  updateStudentProfile,
+import {
+  loginAdmin,
+  updateCredentials,
   logoutUser,
   getCsrfToken
 } from '../controllers/authController.js';
-import { requireAdmin, requireAuth } from '../../middleware/authMiddleware.js';
-import { authLimiter } from '../../middleware/rateLimiter.js';
+import {
+  sendStudentOtp,
+  verifyStudentOtp,
+  getStudentMe,
+  updateStudentProfile,
+  logoutStudent
+} from '../controllers/studentAuthController.js';
+import { requireAdmin, requireStudent, requireJson } from '../../middleware/authMiddleware.js';
+import { authLimiter, otpLimiter, otpVerifyLimiter } from '../../middleware/rateLimiter.js';
 
 const router = express.Router();
 
@@ -44,32 +47,14 @@ router.post('/login', authLimiter, loginAdmin);
 router.post('/update-credentials', requireAdmin, updateCredentials);
 
 /**
- * @api    POST /api/auth/student/register
- * @desc   Registers a new student account
- * @access Public
+ * Student login / registration with mobile number + WhatsApp OTP.
+ * First verification creates the student and issues the Code Guru ID.
  */
-router.post('/student/register', registerStudent);
-
-/**
- * @api    POST /api/auth/student/login
- * @desc   Authenticates student user via email and password
- * @access Public
- */
-router.post('/student/login', loginStudent);
-
-/**
- * @api    POST /api/auth/student/phone-login
- * @desc   Saves student inquiry lead (zero JWT, zero cookie, zero session)
- * @access Public
- */
-router.post('/student/phone-login', phoneLoginStudent);
-
-/**
- * @api    POST /api/auth/student/update-profile
- * @desc   Updates student name and email
- * @access Authenticated Student
- */
-router.post('/student/update-profile', requireAuth, updateStudentProfile);
+router.post('/student/send-otp', requireJson, otpLimiter, sendStudentOtp);
+router.post('/student/verify-otp', requireJson, otpVerifyLimiter, verifyStudentOtp);
+router.get('/student/me', requireStudent, getStudentMe);
+router.put('/student/profile', requireJson, requireStudent, updateStudentProfile);
+router.post('/student/logout', logoutStudent);
 
 /**
  * @api    POST /api/auth/logout

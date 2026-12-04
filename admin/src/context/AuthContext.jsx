@@ -2,8 +2,9 @@
  * CONTEXT: Admin Authentication Provider
  * Manages admin login/logout state and session persistence.
  */
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authModel } from '../models/authModel';
+import { accessModel } from '../models/accessModel';
 import { logoutAdminSession } from '../models/apiClient';
 import { realtimeAdminService } from '../services/realtimeAdminService';
 
@@ -33,9 +34,11 @@ export function AuthProvider({ children }) {
 
     if (data.success) {
       const userData = {
-        name: data.user?.name || 'Super Admin',
+        name: data.user?.name || 'Staff',
         email: data.user?.email || email,
-        role: data.user?.role || 'Master Admin',
+        role: data.user?.role || '',
+        branchCode: data.user?.branchCode || '',
+        access: data.access || null,
         token: data.token,
         loggedAt: new Date().toISOString()
       };
@@ -61,6 +64,36 @@ export function AuthProvider({ children }) {
       return false;
     }
   };
+
+  /**
+   * Module permission check for the logged-in staff member.
+   * The backend enforces the same rules; this only hides what they cannot use.
+   */
+  const can = useCallback((module, action = 'view') => {
+    const access = user?.access;
+    if (!access || access.blocked) return false;
+    if (access.isOwner) return true;
+    return (access.permissions?.[module] || []).includes(action);
+  }, [user]);
+
+  // Refresh access from the server (role/branch may have changed since login)
+  const refreshAccess = useCallback(async () => {
+    try {
+      const data = await accessModel.me();
+      setUser((prev) => {
+        if (!prev) return prev;
+        const updated = {
+          ...prev,
+          name: data.user?.name || prev.name,
+          role: data.user?.role || prev.role,
+          branchCode: data.user?.branchCode || '',
+          access: data.access || null
+        };
+        sessionStorage.setItem(AUTH_KEY, JSON.stringify(updated));
+        return updated;
+      });
+    } catch { /* 401 is handled globally by apiFetch */ }
+  }, []);
 
   const updateUser = (newUserData) => {
     setUser(prev => {
@@ -98,6 +131,12 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('admin_logout_event', onForcedLogout);
   }, []);
 
+  // Load fresh access once per session start / page load
+  const sessionKey = user?.loggedAt || '';
+  useEffect(() => {
+    if (sessionKey) refreshAccess();
+  }, [sessionKey, refreshAccess]);
+
   // Sync realtime SSE service with active admin session
   useEffect(() => {
     if (user && user.token && isSessionValid()) {
@@ -108,7 +147,7 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateUser, isAuthenticated: !!user, isSessionValid }}>
+    <AuthContext.Provider value={{ user, login, logout, updateUser, isAuthenticated: !!user, isSessionValid, can, refreshAccess }}>
       {children}
     </AuthContext.Provider>
   );

@@ -10,7 +10,7 @@
  * - Global: 300 requests per 15 min per IP
  */
 
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
 /**
  * Global rate limiter: 300 requests per 15 minutes per IP
@@ -42,20 +42,40 @@ export const apiMinuteLimiter = rateLimit({
 });
 
 /**
- * Admin Login Rate Limiter: 5 attempts per 15 minutes per IP
+ * Admin/staff login limiters. Only FAILED attempts count, so a branch where
+ * many staff share one Wi-Fi can still log in normally.
+ *  - per account (IP + email): 5 wrong passwords per 15 minutes
+ *  - per network (IP): 30 wrong passwords per 15 minutes
+ * (each account is also locked for 15 min after 10 wrong passwords in a row)
  */
+const loginEmailKey = (req) => String(req.body?.email || '').toLowerCase().trim().slice(0, 120);
+
 export const adminLoginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip || '')}|${loginEmailKey(req)}`,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
     success: false,
-    message: 'Too many login attempts. Please try again after 15 minutes.'
+    message: 'Too many wrong passwords for this account. Please try again after 15 minutes.'
   }
 });
 
-export const authLimiter = adminLoginLimiter;
+export const adminLoginNetworkLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many login attempts from this network. Please try again after 15 minutes.'
+  }
+});
+
+export const authLimiter = [adminLoginNetworkLimiter, adminLoginLimiter];
 
 /**
  * Student OTP Send Limiter: 10 OTP requests per hour per IP
@@ -68,6 +88,21 @@ export const otpLimiter = rateLimit({
   message: {
     success: false,
     message: 'Too many OTP requests from this network. Please try again later.'
+  }
+});
+
+/**
+ * Student OTP Verify Limiter: 30 verify attempts per 15 minutes per IP
+ * (each code also burns itself after 5 wrong tries)
+ */
+export const otpVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many attempts from this network. Please try again later.'
   }
 });
 

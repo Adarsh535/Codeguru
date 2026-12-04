@@ -54,9 +54,9 @@ export const generateAdminToken = ({ sub, id, _id, role, tokenVersion = 0, email
 
 /**
  * Generate Student JWT token (7 days max expiry)
- * payload: { sub, phone, email }
+ * payload: { sub, phone, email, tv }
  */
-export const generateStudentToken = ({ sub, id, _id, phone, email }) => {
+export const generateStudentToken = ({ sub, id, _id, phone, email, tokenVersion = 0 }) => {
   const secret = getJwtSecret();
   const studentId = (sub || id || _id).toString();
   return jwt.sign(
@@ -66,7 +66,8 @@ export const generateStudentToken = ({ sub, id, _id, phone, email }) => {
       type: 'student',
       role: 'Student',
       phone: phone || '',
-      email: email || ''
+      email: email || '',
+      tv: tokenVersion
     },
     secret,
     {

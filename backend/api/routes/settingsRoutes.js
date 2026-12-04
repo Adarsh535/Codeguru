@@ -7,11 +7,11 @@
 
 import express from 'express';
 import { getSettings, updateSettings } from '../controllers/settingsController.js';
-import { requireAdmin } from '../../middleware/authMiddleware.js';
+import { adminCan } from '../../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 router.get('/', getSettings);
-router.put('/', requireAdmin, updateSettings);
+router.put('/', ...adminCan('website', 'edit'), updateSettings);
 
 export default router;

@@ -14,7 +14,7 @@ import {
   deleteAd,
   trackAdClick
 } from '../controllers/adController.js';
-import { requireAdmin } from '../../middleware/authMiddleware.js';
+import { adminCan } from '../../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -24,8 +24,8 @@ router.get('/active', getActiveAds);
 router.post('/:id/click', trackAdClick);
 
 // Admin / Management routes (Protected)
-router.post('/', requireAdmin, createAd);
-router.put('/:id', requireAdmin, updateAd);
-router.delete('/:id', requireAdmin, deleteAd);
+router.post('/', ...adminCan('website', 'add'), createAd);
+router.put('/:id', ...adminCan('website', 'edit'), updateAd);
+router.delete('/:id', ...adminCan('website', 'delete'), deleteAd);
 
 export default router;

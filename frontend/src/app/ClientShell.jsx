@@ -10,13 +10,11 @@ import Footer from '../views/components/Footer';
 import LocationModal from '../views/components/LocationModal';
 import PlacementSelectorModal from '../views/components/PlacementSelectorModal';
 import ContactModal from '../views/components/ContactModal';
-import ProfilePage from '../views/components/ProfilePage';
 import InquiryModal from '../views/components/InquiryModal';
 import BatchEnrollModal from '../views/components/BatchEnrollModal';
 import BottomBarOtpSheet from '../views/components/BottomBarOtpSheet';
 import { ModalsProvider } from '../context/ModalsContext';
-import { apiService } from '../services/apiService';
-import { realtimeSync } from '../services/realtimeService';
+import { getCachedStudent, refreshStudent } from '../utils/studentSession';
 import { trackPageView, sendHeartbeat, sendLeaveEvent } from '../utils/visitorTracker';
 import { ensureStudentLocation } from '../utils/geoLocator';
 
@@ -32,19 +30,17 @@ export default function ClientShell({ children }) {
 
   const [user, setUser] = useState(null);
 
+  // `user` = logged-in student (verified by WhatsApp OTP, session in httpOnly cookie)
   const checkUser = () => {
-    try {
-      if (typeof window !== 'undefined') {
-        const u = localStorage.getItem('codeguru_user');
-        setUser(u ? JSON.parse(u) : null);
-      }
-    } catch (e) {
-      setUser(null);
-    }
+    setUser(getCachedStudent());
   };
 
   useEffect(() => {
     checkUser();
+    // Confirm the cached student with the backend (clears it if the session is gone)
+    if (getCachedStudent() || localStorage.getItem('codeguru_user')) {
+      refreshStudent().catch(() => {});
+    }
     window.addEventListener('storage', checkUser);
     window.addEventListener('codeguru_user_updated', checkUser);
 
@@ -84,10 +80,13 @@ export default function ClientShell({ children }) {
   // Har 18 second baad popup aana chahiye jab tak student login na ho
   useEffect(() => {
     // Agar student already logged in hai to popup bilkul na aaye
-    const isStudentLoggedIn = Boolean(user && (user.isLoggedIn || user.phone || user.email || user.name));
-    if (isStudentLoggedIn) {
+    if (user) {
       return;
     }
+    // Jisne mobile number de diya (lead ban chuki), use baar-baar popup na dikhe
+    try {
+      if (localStorage.getItem('codeguru_lead_submitted')) return;
+    } catch (e) {}
 
     // Agar popup abhi open hai ya koi interactive modal open hai to wait kare
     if (isOtpSheetOpen || isInquiryModalOpen || isEnrollModalOpen) {
@@ -96,16 +95,7 @@ export default function ClientShell({ children }) {
 
     // 18 second baad popup show kare
     const timer = setTimeout(() => {
-      try {
-        const raw = typeof window !== 'undefined' ? localStorage.getItem('codeguru_user') : null;
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && (parsed.isLoggedIn || parsed.phone || parsed.email || parsed.name)) {
-            return;
-          }
-        }
-      } catch (e) {}
-
+      if (getCachedStudent()) return;
       setIsOtpSheetOpen(true);
     }, 18000);
 

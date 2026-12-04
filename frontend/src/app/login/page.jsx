@@ -1,71 +1,68 @@
 /**
  * ============================================================================
- * LOGIN ROUTE PAGE: /login (frontend/src/app/login/page.jsx)
+ * LOGIN ROUTE PAGE: /login
  * ============================================================================
- * Destination for unauthenticated protected route redirections.
+ * Students log in with their mobile number + WhatsApp OTP. This page simply
+ * opens the login sheet (or shows the logged-in student).
  */
 
 'use client';
 
-import { Lock as LockIcon, Shield as ShieldIcon } from 'lucide-react';
-import React, { useState } from 'react';
+import { Smartphone as PhoneIcon, BadgeCheck as IdIcon } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useModals } from '../../context/ModalsContext';
+import { getCachedStudent } from '../../utils/studentSession';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const { openOtpSheet } = useModals();
+  const [student, setStudent] = useState(null);
+
+  useEffect(() => {
+    const sync = () => setStudent(getCachedStudent());
+    sync();
+    if (!getCachedStudent()) openOtpSheet();
+    window.addEventListener('codeguru_user_updated', sync);
+    return () => window.removeEventListener('codeguru_user_updated', sync);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-2xl border border-slate-200/80 shadow-xl space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
-            <LockIcon className="w-6 h-6" />
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Protected Account Login</h1>
-          <p className="text-xs font-semibold text-slate-500">
-            Sign in to access your dashboard, courses, and administrative controls.
-          </p>
+    <div className="min-h-[60vh] bg-slate-50 flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-white p-8 rounded-2xl border border-slate-200/80 shadow-xl space-y-6 text-center">
+        <div className="w-12 h-12 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center mx-auto">
+          {student ? <IdIcon className="w-6 h-6" /> : <PhoneIcon className="w-6 h-6" />}
         </div>
 
-        <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
-            <input
-              type="email"
-              id="login-email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@codeguru.com"
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-              required
-            />
+        {student ? (
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Hi, {student.name}</h1>
+            <p className="text-sm font-semibold text-slate-500">
+              Student ID <span className="text-slate-900 font-bold">{student.studentId}</span>
+            </p>
+            <div className="flex gap-2 pt-3">
+              <Link href="/my-batch" className="flex-1 py-3 rounded-xl bg-slate-900 text-white text-sm font-bold">My Batch</Link>
+              <Link href="/profile" className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm font-bold">Profile</Link>
+            </div>
           </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Password</label>
-            <input
-              type="password"
-              id="login-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-              required
-            />
+        ) : (
+          <div className="space-y-3">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Student Login</h1>
+            <p className="text-xs font-semibold text-slate-500">
+              Login or sign up with your mobile number. We send a one-time code on WhatsApp.
+            </p>
+            <button
+              type="button"
+              onClick={() => openOtpSheet()}
+              className="w-full py-3.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm rounded-xl transition shadow-md"
+            >
+              Login with Mobile Number
+            </button>
           </div>
+        )}
 
-          <button
-            type="submit"
-            id="login-submit-btn"
-            className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl transition shadow-md flex items-center justify-center gap-2"
-          >
-            <ShieldIcon className="w-4 h-4" /> Secure Sign In
-          </button>
-        </form>
-
-        <div className="text-center text-xs text-slate-400">
-          <Link href="/" className="hover:text-blue-600 font-bold">
+        <div className="text-xs text-slate-400">
+          <Link href="/" className="hover:text-orange-600 font-bold">
             ← Return to Homepage
           </Link>
         </div>

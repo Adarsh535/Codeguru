@@ -6,56 +6,6 @@ import {
 } from 'lucide-react';
 
 // ==========================================
-// 1. MEDIA LIBRARY VIEW
-// ==========================================
-export function MediaLibraryView() {
-  const [mediaItems] = useState([
-    { id: 'm1', name: 'hero-banner-main.webp', size: '240 KB', type: 'image', url: '/hero-banner.jpg', date: '01 Sep 2026' },
-    { id: 'm2', name: 'placement-poster-tcs.png', size: '180 KB', type: 'image', url: '/placement-poster.jpg', date: '03 Sep 2026' },
-    { id: 'm3', name: 'course-syllabus-fullstack.pdf', size: '1.2 MB', type: 'document', url: '/syllabus.pdf', date: '05 Sep 2026' }
-  ]);
-
-  const copyUrl = (url) => {
-    navigator.clipboard.writeText(url);
-    alert('URL copied to clipboard!');
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-black text-slate-900 tracking-tight">Media Repository & File Manager</h1>
-          <p className="text-xs font-semibold text-slate-500">Manage uploaded banners, posters, PDFs & video thumbnails</p>
-        </div>
-        <button onClick={() => alert('File Picker Opened')} className="px-4 py-2.5 rounded-xl bg-blue-600 text-white font-extrabold text-xs shadow-md flex items-center gap-1.5 cursor-pointer">
-          <UploadCloud className="w-4 h-4" /> Upload New File
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        {mediaItems.map(item => (
-          <div key={item.id} className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
-            <div className="h-36 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 overflow-hidden border border-slate-100">
-              <ImageIcon className="w-8 h-8" />
-            </div>
-            <div>
-              <h3 className="text-xs font-extrabold text-slate-900 truncate">{item.name}</h3>
-              <p className="text-[11px] font-medium text-slate-400">{item.size} • {item.date}</p>
-            </div>
-            <button
-              onClick={() => copyUrl(item.url)}
-              className="w-full py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all flex items-center justify-center gap-1.5 border border-slate-200/80"
-            >
-              <Copy className="w-3.5 h-3.5" /> Copy Image Link
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ==========================================
 // 2. WEBSITE SETTINGS VIEW
 // ==========================================
 export function WebsiteSettingsView() {
