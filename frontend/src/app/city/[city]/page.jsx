@@ -1,6 +1,6 @@
 import { CityPage, cityMetadata } from '../../../views/seo/LandingViews';
 
-export const revalidate = 600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export function generateStaticParams() {

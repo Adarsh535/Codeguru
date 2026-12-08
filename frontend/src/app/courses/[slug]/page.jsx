@@ -1,7 +1,7 @@
 import { CoursePage, courseMetadata } from '../../../views/seo/CourseView';
 import { getCatalog } from '../../../seo/catalog';
 
-export const revalidate = 600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {

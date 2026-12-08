@@ -1,6 +1,6 @@
 import { LearnIndexPage, learnIndexMetadata } from '../../../views/seo/LandingViews';
 
-export const revalidate = 600;
+export const revalidate = 86400;
 
 export const metadata = learnIndexMetadata('hi');
 

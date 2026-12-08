@@ -10,7 +10,7 @@
 
 import { courseMatchesTopic } from './topics';
 
-export const REVALIDATE_SECONDS = 600;
+export const REVALIDATE_SECONDS = 86400;
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://369.codegurru.in/api';
 

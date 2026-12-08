@@ -1,7 +1,7 @@
 import { TopicPage, topicMetadata } from '../../../../views/seo/LandingViews';
 import { TOPICS } from '../../../../seo/topics';
 
-export const revalidate = 600;
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return TOPICS.map((topic) => ({ topic: topic.slug }));

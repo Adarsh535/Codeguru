@@ -1,6 +1,6 @@
 import { TopicCityPage, topicCityMetadata } from '../../../../views/seo/LandingViews';
 
-export const revalidate = 600;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 // ~2,200 pages per language: rendered on first visit, then cached and refreshed every 10 minutes

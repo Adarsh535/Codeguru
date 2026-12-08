@@ -1,6 +1,6 @@
 /**
  * Server-side read of the public site settings (announcement bar, site-wide SEO)
- * saved from the admin panel. Cached for 1 minute; any failure returns {} so the
+ * saved from the admin panel. Cached for 1 hour; any failure returns {} so the
  * website always falls back to the defaults written in app/layout.jsx.
  */
 const SETTINGS_BASE =
@@ -12,7 +12,7 @@ const SETTINGS_BASE =
 export async function getSiteSettings() {
   try {
     const res = await fetch(`${SETTINGS_BASE}/settings`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 3600 },
       signal: AbortSignal.timeout(2500),
     });
     if (!res.ok) return {};
