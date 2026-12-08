@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { MapPin, LogIn, UserPlus, LogOut, User, BookOpen, Layers, GraduationCap, School } from 'lucide-react';
+import { MapPin, LogIn, UserPlus, User, BookOpen, Layers, GraduationCap, School } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { getApiBase } from '../../models/apiClient';
-import { getCachedStudent, logoutStudent } from '../../utils/studentSession';
+import { getApiBase, apiFetch } from '../../models/apiClient';
+import { getCachedStudent } from '../../utils/studentSession';
 
 export default function Navbar({
   selectedLocation,
@@ -19,12 +19,37 @@ export default function Navbar({
 }) {
   const [user, setUser] = useState(null);
   const [showMyBatch, setShowMyBatch] = useState(true);
+  const [photoUrl, setPhotoUrl] = useState('');
   const router = useRouter();
   const pathname = usePathname();
 
   const checkUser = () => {
     setUser(getCachedStudent());
   };
+
+  // Student's own photo (uploaded on My Batch), shown in this profile badge too
+  useEffect(() => {
+    if (!user) {
+      setPhotoUrl('');
+      return;
+    }
+    let alive = true;
+    let url = '';
+    apiFetch('/portal/me/photo')
+      .then(async (res) => {
+        if (!alive) return;
+        if (res.status === 404 || !res.ok) return;
+        url = URL.createObjectURL(await res.blob());
+        if (alive) setPhotoUrl(url);
+        else URL.revokeObjectURL(url);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.studentId, user?.phone]);
 
   const fetchSettings = () => {
     try {
@@ -55,13 +80,6 @@ export default function Navbar({
       window.removeEventListener('focus', fetchSettings);
     };
   }, []);
-
-  const handleLogout = async () => {
-    await logoutStudent();
-    setUser(null);
-    if (setActiveTab) setActiveTab('home');
-    if (router) router.push('/');
-  };
 
   const handleBrandClick = () => {
     if (setActiveTab) setActiveTab('home');
@@ -201,31 +219,33 @@ export default function Navbar({
 
           {/* RIGHT SIDE: USER PROFILE / LOGIN / REGISTER BUTTONS */}
           <div className="flex items-center gap-1 min-[360px]:gap-1.5 sm:gap-3 md:gap-4 flex-shrink-0 ml-auto">
+            {user && (
+              // Logged in: My Batch (batch, attendance, progress)
+              <Link
+                href="/my-batch"
+                onClick={() => setActiveTab && setActiveTab('my-batch')}
+                className={`h-9 sm:h-10 px-3 sm:px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 border transition-all active:scale-95 shrink-0 ${
+                  pathname === '/my-batch'
+                    ? 'bg-orange-50 border-orange-300 text-orange-600'
+                    : 'bg-white border-slate-200/90 text-slate-800 hover:border-orange-300 hover:text-orange-600 shadow-2xs hover:shadow-xs'
+                }`}
+                title="My Batch"
+              >
+                <School className="w-4 h-4 text-orange-500 shrink-0" />
+                <span>My Batch</span>
+              </Link>
+            )}
             {user ? (
-              <div className="flex items-center gap-1 sm:gap-2">
-                <button
-                  suppressHydrationWarning
-                  onClick={handleProfileClick}
-                  className="flex items-center justify-center gap-1.5 sm:gap-2.5 pl-1.5 sm:pl-2 pr-2.5 sm:pr-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-white border border-slate-200/90 border-l-[3.5px] border-l-orange-500 text-slate-800 shadow-2xs hover:shadow-xs transition-all cursor-pointer active:scale-95 group"
-                  title="View Profile"
-                >
-                  <span className="w-6 h-6 sm:w-7 sm:h-7 min-w-[24px] min-h-[24px] sm:min-w-[28px] sm:min-h-[28px] aspect-square rounded-lg sm:rounded-xl bg-orange-500 text-white font-bold flex items-center justify-center text-xs sm:text-sm shadow-2xs shrink-0 group-hover:scale-105 transition-transform">
-                    {user.name?.[0] || 'U'}
-                  </span>
-                  <span className="font-semibold text-slate-900 text-xs sm:text-sm capitalize tracking-tight truncate max-w-[75px] sm:max-w-[115px]">
-                    {user.name}
-                  </span>
-                </button>
-
-                <button
-                  suppressHydrationWarning
-                  onClick={handleLogout}
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-red-500 hover:bg-red-600 text-white shadow-md hover:shadow-lg hover: flex items-center justify-center transition-all cursor-pointer active:scale-90 shrink-0"
-                  title="Logout"
-                >
-                  <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[2.2]" />
-                </button>
-              </div>
+              // Logged in: the initial badge opens the profile (logout lives there)
+              <button
+                suppressHydrationWarning
+                onClick={handleProfileClick}
+                className="w-9 h-9 sm:w-10 sm:h-10 aspect-square rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold flex items-center justify-center text-base sm:text-lg uppercase shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-95 shrink-0 overflow-hidden"
+                title={user.name ? `${user.name} · View Profile` : 'View Profile'}
+                aria-label="View Profile"
+              >
+                {photoUrl ? <img src={photoUrl} alt={user.name || 'Profile'} className="w-full h-full object-cover" /> : (user.name?.trim()?.[0] || 'U')}
+              </button>
             ) : (
               <div className="inline-flex items-stretch rounded-full bg-white border border-slate-200/90 shadow-2xs hover:shadow-md transition-all duration-300 overflow-hidden flex-shrink-0">
                 {/* LOGIN BUTTON */}

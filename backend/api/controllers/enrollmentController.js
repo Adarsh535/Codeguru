@@ -42,6 +42,9 @@ export const getEnrollments = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Authentication required to view enrollments' });
     } else if (!can(req.access, 'admissions', 'view') && !can(req.access, 'students', 'view')) {
       return res.status(403).json({ success: false, message: 'You do not have permission to view admissions.' });
+    } else if (!req.access?.isOwner && req.access?.ownBatchesOnly) {
+      // Teachers never see fees / payments
+      return res.status(200).json({ success: true, count: 0, data: [] });
     }
 
     const enrollments = await Enrollment.find(query).sort({ createdAt: -1 });

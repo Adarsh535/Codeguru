@@ -10,8 +10,15 @@ import OurTeamSlider from '../views/components/OurTeamSlider';
 import OurBranchesSection from '../views/components/OurBranchesSection';
 import ContactUsSection from '../views/components/ContactUsSection';
 import { BUSINESS_CONFIG } from '../config/business';
+import { getSiteSettings, applySeo } from '../utils/siteSettings';
 
-export const metadata = {
+// Defaults; the admin SEO screen can override title, description, share preview
+export async function generateMetadata() {
+  const settings = await getSiteSettings();
+  return applySeo(HOME_METADATA, settings.seo);
+}
+
+const HOME_METADATA = {
   // `absolute` because the root layout's '%s | CodeGurru' template does not apply to the root page
   title: {
     absolute: 'CodeGurru (Code Gurru) Ayodhya – Coding, Arena Animation, Robotics & Repair Training Institute',

@@ -16,6 +16,8 @@ const roleSchema = new mongoose.Schema({
   // { leads: ['view','add'], students: ['view'] }
   permissions: { type: mongoose.Schema.Types.Mixed, default: {} },
   branchScope: { type: String, enum: ['own', 'all'], default: 'own' },
+  // Teachers: see only the batches given to them (and those batches' students)
+  ownBatchesOnly: { type: Boolean, default: false },
   isSystem: { type: Boolean, default: false },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', default: null }
 }, {

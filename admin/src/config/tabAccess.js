@@ -5,12 +5,13 @@
  */
 export const TAB_MODULES = {
   'visitors': 'analytics',
-  'notifications': 'leads',
   'leads': 'leads',
   'crm-followups': 'leads',
+  'crm-reports': 'leads',
   'crm-admissions': 'admissions',
   'crm-students': 'students',
-  'crm-communication': 'leads',
+  'crm-communication': 'chat',
+  'crm-broadcast': 'leads',
   'academic-my-batch': 'batches',
   'academic-courses': 'courses',
   'academic-modules': 'courses',
@@ -18,12 +19,13 @@ export const TAB_MODULES = {
   'academic-trainers': 'website',
   'academic-attendance': 'attendance',
   'academic-assessments': 'batches',
-  'academic-progress': 'students',
+  'academic-progress': 'batches',
   'academic-certificates': 'certificates',
+  'academic-placements': 'placements',
   'finance-payments': 'finance',
   'finance-invoices': 'finance',
   'finance-receipts': 'finance',
-  'finance-refunds': 'finance',
+  'finance-expenses': 'finance',
   'cms-banners': 'website',
   'cms-ads': 'website',
   'cms-placements': 'website',
@@ -40,6 +42,5 @@ export const TAB_MODULES = {
   'system-roles': 'staff',
   'system-branches': 'branches',
   'system-audit': 'audit',
-  'system-security': 'owner',
   'system-backup': 'owner'
 };

@@ -29,8 +29,8 @@ export function AuthProvider({ children }) {
    * @param {string} email
    * @param {string} password
    */
-  const login = async (email, password) => {
-    const data = await authModel.login(email, password);
+  const login = async (email, password, code, options = {}) => {
+    const data = await authModel.login(email, password, code);
 
     if (data.success) {
       const userData = {
@@ -42,11 +42,21 @@ export function AuthProvider({ children }) {
         token: data.token,
         loggedAt: new Date().toISOString()
       };
+      if (options.deferApply) {
+        // Caller wants to show a success moment on the login screen first —
+        // the session is applied later via applySession().
+        return { success: true, backupCodesLeft: data.backupCodesLeft, pendingUser: userData };
+      }
       setUser(userData);
       sessionStorage.setItem(AUTH_KEY, JSON.stringify(userData));
-      return { success: true };
+      return { success: true, backupCodesLeft: data.backupCodesLeft };
     }
-    return { success: false, message: data.message || 'Invalid Admin Credentials' };
+    return { success: false, twoFactorRequired: Boolean(data.twoFactorRequired), message: data.message || 'Invalid Admin Credentials' };
+  };
+
+  const applySession = (userData) => {
+    setUser(userData);
+    sessionStorage.setItem(AUTH_KEY, JSON.stringify(userData));
   };
 
   const isSessionValid = () => {
@@ -147,7 +157,7 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateUser, isAuthenticated: !!user, isSessionValid, can, refreshAccess }}>
+    <AuthContext.Provider value={{ user, login, applySession, logout, updateUser, isAuthenticated: !!user, isSessionValid, can, refreshAccess }}>
       {children}
     </AuthContext.Provider>
   );

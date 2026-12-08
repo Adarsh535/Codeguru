@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Search, X, BadgeCheck, Phone, Mail, MapPin, Save, RefreshCw } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Search, X, BadgeCheck, Phone, Mail, MapPin, Save, RefreshCw, Trash2 } from 'lucide-react';
 import { studentModel } from '../models/studentModel';
 import { realtimeAdminService } from '../services/realtimeAdminService';
+import { useAuth } from '../context/AuthContext';
 
 const STATUS_LABELS = {
   registered: 'Registered',
@@ -25,6 +27,8 @@ const toInputDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 // STUDENTS: registered via WhatsApp OTP, each with a Code Guru ID
 // ==========================================
 export function StudentsView() {
+  const { can } = useAuth();
+  const canDelete = can('students', 'delete');
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
@@ -36,6 +40,9 @@ export function StudentsView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteErr, setDeleteErr] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -65,6 +72,22 @@ export function StudentsView() {
   }, [search]);
 
   const allCount = Object.values(statusCounts).reduce((a, b) => a + b, 0);
+
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setDeleteBusy(true);
+    setDeleteErr('');
+    try {
+      await studentModel.remove(deleting.id);
+      if (selectedId === deleting.id) setSelectedId(null);
+      setDeleting(null);
+      load();
+    } catch (e) {
+      setDeleteErr(e.message);
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -116,13 +139,14 @@ export function StudentsView() {
                 <th className="px-5 py-3">Status</th>
                 <th className="px-5 py-3">Registered</th>
                 <th className="px-5 py-3">Last login</th>
+                {canDelete && <th className="px-5 py-3 text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {loading && rows.length === 0 ? (
-                <tr><td colSpan={7} className="px-5 py-10 text-center text-slate-400 font-semibold">Loading students...</td></tr>
+                <tr><td colSpan={canDelete ? 8 : 7} className="px-5 py-10 text-center text-slate-400 font-semibold">Loading students...</td></tr>
               ) : rows.length === 0 ? (
-                <tr><td colSpan={7} className="px-5 py-10 text-center text-slate-400 font-semibold">No students found. Students appear here after they verify their mobile number on the website.</td></tr>
+                <tr><td colSpan={canDelete ? 8 : 7} className="px-5 py-10 text-center text-slate-400 font-semibold">No students found. Students appear here after they verify their mobile number on the website.</td></tr>
               ) : rows.map((s) => (
                 <tr key={s.id} onClick={() => setSelectedId(s.id)} className="hover:bg-blue-50/40 cursor-pointer">
                   <td className="px-5 py-3 font-mono font-bold text-blue-700 whitespace-nowrap">{s.studentId || '—'}</td>
@@ -135,6 +159,18 @@ export function StudentsView() {
                   <td className="px-5 py-3"><span className={`px-2 py-1 rounded-lg font-bold ${STATUS_STYLES[s.status] || STATUS_STYLES.registered}`}>{STATUS_LABELS[s.status] || s.status}</span></td>
                   <td className="px-5 py-3 text-slate-600 whitespace-nowrap">{fmtDate(s.createdAt)}</td>
                   <td className="px-5 py-3 text-slate-600 whitespace-nowrap">{fmtDate(s.lastLoginAt)}</td>
+                  {canDelete && (
+                    <td className="px-5 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); setDeleteErr(''); setDeleting(s); }}
+                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                        title={`Delete ${s.name}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -153,6 +189,62 @@ export function StudentsView() {
       {selectedId && (
         <StudentDrawer id={selectedId} onClose={() => setSelectedId(null)} onSaved={load} />
       )}
+
+      {deleting && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" onMouseDown={() => (deleteBusy ? null : setDeleting(null))}>
+          <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-4" onMouseDown={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-black text-slate-900">Delete student</h3>
+            <p className="text-xs font-semibold text-slate-600">
+              Delete <b>{deleting.name}</b> ({deleting.studentId || `+91 ${deleting.phone}`}) permanently? This cannot be undone.
+            </p>
+            <div className="flex items-center gap-3">
+              <button
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                disabled={deleteBusy}
+                onClick={confirmDelete}
+              >
+                <Trash2 className="w-3.5 h-3.5" />{deleteBusy ? 'Deleting...' : 'Yes, delete'}
+              </button>
+              <button className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer hover:bg-slate-50" disabled={deleteBusy} onClick={() => setDeleting(null)}>Cancel</button>
+            </div>
+            {deleteErr && <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-100 text-rose-700 text-xs font-bold">{deleteErr}</div>}
+          </div>
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
+
+function PhotoBox({ id }) {
+  const [photo, setPhoto] = useState(undefined);
+  const [msg, setMsg] = useState('');
+  const load = useCallback(() => {
+    studentModel.photo(id).then((p) => setPhoto((old) => { if (old?.url) URL.revokeObjectURL(old.url); return p; })).catch(() => setPhoto(null));
+  }, [id]);
+  useEffect(() => { load(); }, [load]);
+  const act = async (body) => {
+    setMsg('');
+    try { const r = await studentModel.setPhoto(id, body); setMsg(r.message); load(); } catch (e) { setMsg(e.message); }
+  };
+  return (
+    <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+      <div className="w-16 h-20 rounded-lg overflow-hidden bg-slate-200 shrink-0 flex items-center justify-center text-[9px] font-bold text-slate-400 text-center">
+        {photo?.url ? <img src={photo.url} alt="ID card photo" className="w-full h-full object-cover" /> : photo === undefined ? '…' : 'No photo'}
+      </div>
+      <div className="text-[11px] space-y-1.5">
+        <div className="font-black text-slate-700">ID-card photo</div>
+        {photo ? (
+          <>
+            <div className={photo.locked ? 'text-indigo-600 font-bold' : 'text-slate-500'}>{photo.locked ? 'Locked — student cannot change it' : 'Student can still change it'}</div>
+            <div className="flex flex-wrap gap-1.5">
+              <button onClick={() => act({ locked: !photo.locked })} className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-bold cursor-pointer hover:border-blue-400">{photo.locked ? 'Unlock' : 'Approve & lock'}</button>
+              <button onClick={() => act({ remove: true })} className="px-2.5 py-1 rounded-lg border border-rose-200 bg-white text-rose-700 font-bold cursor-pointer">Remove</button>
+            </div>
+          </>
+        ) : <div className="text-slate-500">The student adds it from My Batch → ID Card.</div>}
+        {msg && <div className="text-slate-600 font-semibold">{msg}</div>}
+      </div>
     </div>
   );
 }
@@ -238,6 +330,7 @@ function StudentDrawer({ id, onClose, onSaved }) {
               {student.city && <div className="flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-slate-400" /> {student.city}{student.state ? `, ${student.state}` : ''}</div>}
               <div className="text-slate-500">Branch: {student.branchCode || '—'} · Lead: {student.leadId || '—'} · Last login {fmtDate(student.lastLoginAt)}</div>
             </div>
+            {!student.limited && <PhotoBox id={id} />}
 
             <div className="space-y-3">
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">Admission details</h3>

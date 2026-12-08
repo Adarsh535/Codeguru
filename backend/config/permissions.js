@@ -15,6 +15,7 @@ export const MODULES = [
   { key: 'batches', label: 'Batches & Topics', labelHi: 'बैच' },
   { key: 'attendance', label: 'Attendance', labelHi: 'अटेंडेंस' },
   { key: 'finance', label: 'Fees & Finance', labelHi: 'फीस और फाइनेंस' },
+  { key: 'payroll', label: 'Staff Salary', labelHi: 'स्टाफ़ सैलरी' },
   { key: 'certificates', label: 'Certificates', labelHi: 'सर्टिफ़िकेट' },
   { key: 'placements', label: 'HR & Placement', labelHi: 'HR और प्लेसमेंट' },
   { key: 'chat', label: 'Chat', labelHi: 'चैट' },
@@ -106,8 +107,9 @@ export const SYSTEM_ROLES = [
   {
     key: 'teacher',
     name: 'Teacher / Trainer',
-    description: 'Own batches: daily topic, attendance audit, student chat.',
+    description: 'Only their own batches: students, daily topic & homework, attendance, tests & marks, progress notes, student chat.',
     branchScope: 'own',
+    ownBatchesOnly: true,
     permissions: {
       students: ['view'],
       batches: ['view', 'edit'],

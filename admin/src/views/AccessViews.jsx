@@ -11,7 +11,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Building2, UserPlus, Plus, X, Save, RefreshCw, ShieldCheck, ShieldOff, KeyRound, Search, Trash2, Lock
+  Building2, UserPlus, Plus, X, Save, RefreshCw, ShieldCheck, ShieldOff, KeyRound, Search, Trash2, Lock,
+  Eye, EyeOff, Copy, Check, MapPin
 } from 'lucide-react';
 import { accessModel } from '../models/accessModel';
 import { useAuth } from '../context/AuthContext';
@@ -133,8 +134,21 @@ function BranchForm({ branch, staff, onClose, onSaved }) {
     gstNo: branch?.gstNo || '',
     billSeries: branch?.billSeries || '',
     managerId: branch?.managerId || '',
-    isActive: branch?.isActive !== false
+    isActive: branch?.isActive !== false,
+    location: Number.isFinite(branch?.lat) && Number.isFinite(branch?.lng) ? `${branch.lat}, ${branch.lng}` : '',
+    punchRadiusM: branch?.punchRadiusM || 150,
+    studentPunch: Boolean(branch?.studentPunch)
   });
+  const [locating, setLocating] = useState(false);
+  const useMyLocation = () => {
+    if (!navigator.geolocation) { setMsg({ type: 'error', text: 'This browser cannot share location.' }); return; }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setForm((f) => ({ ...f, location: `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}` })); setLocating(false); setMsg({ type: 'success', text: `Location taken (±${Math.round(p.coords.accuracy)} m). Stand inside the branch for the best result.` }); },
+      () => { setLocating(false); setMsg({ type: 'error', text: 'Could not get location. Allow location, or paste it from Google Maps.' }); },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    );
+  };
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
@@ -143,7 +157,17 @@ function BranchForm({ branch, staff, onClose, onSaved }) {
     setSaving(true);
     setMsg(null);
     try {
-      const payload = { ...form, managerId: form.managerId || null };
+      const { location, ...rest } = form;
+      const payload = { ...rest, managerId: form.managerId || null, punchRadiusM: Number(form.punchRadiusM) || 150 };
+      if (location.trim()) {
+        const m = location.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+        if (!m) throw new Error('Location must look like 26.792200, 82.199800 (copy it from Google Maps).');
+        payload.lat = Number(m[1]);
+        payload.lng = Number(m[2]);
+      } else {
+        payload.lat = null;
+        payload.lng = null;
+      }
       if (branch?.code) delete payload.code;
       if (branch?._id) await accessModel.updateBranch(branch._id, payload);
       else await accessModel.createBranch(payload);
@@ -160,7 +184,7 @@ function BranchForm({ branch, staff, onClose, onSaved }) {
     <Modal title={branch?._id ? `Edit branch: ${branch.title}` : 'New branch'} onClose={onClose}>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Branch name"><input className={inputCls} value={form.title} onChange={set('title')} placeholder="Lucknow" /></Field>
-        <Field label="Branch code" hint={branch?.code ? 'Locked: it is part of student IDs' : 'Used in student IDs, e.g. CG-LKO-0001'}>
+        <Field label="Branch code" hint={branch?.code ? 'Locked: it is part of admission & batch codes' : 'Used in admission & batch codes, e.g. ADM-LKO-0001'}>
           <input className={inputCls} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6) })} disabled={Boolean(branch?.code)} placeholder="LKO" />
         </Field>
         <Field label="City"><input className={inputCls} value={form.city} onChange={set('city')} /></Field>
@@ -178,6 +202,26 @@ function BranchForm({ branch, staff, onClose, onSaved }) {
         <label className="col-span-2 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
           <input type="checkbox" checked={form.isActive} onChange={set('isActive')} /> Branch is active
         </label>
+        <div className="col-span-2 mt-1 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 grid grid-cols-2 gap-3">
+          <div className="col-span-2 text-xs font-black text-slate-800 dark:text-white flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-indigo-600" /> Student punch-in (GPS + selfie)</div>
+          <div className="col-span-2">
+            <Field label="Branch location (latitude, longitude)" hint="Google Maps → long-press the institute → copy the numbers. Or stand in the branch and tap the button.">
+              <div className="flex gap-2">
+                <input className={inputCls} value={form.location} onChange={set('location')} placeholder="26.792200, 82.199800" />
+                <button type="button" onClick={useMyLocation} disabled={locating} className="shrink-0 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer disabled:opacity-50">{locating ? 'Locating…' : 'Use my location'}</button>
+              </div>
+            </Field>
+          </div>
+          <Field label="Allowed distance (metres)" hint="30–1000. 100–200 m works for most buildings.">
+            <input type="number" min={30} max={1000} className={inputCls} value={form.punchRadiusM} onChange={set('punchRadiusM')} />
+          </Field>
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 self-end pb-2">
+            <input type="checkbox" checked={form.studentPunch} onChange={set('studentPunch')} /> Students can self punch-in
+          </label>
+          {form.location && (
+            <a className="col-span-2 text-[11px] font-bold text-indigo-600 underline" href={`https://www.google.com/maps?q=${encodeURIComponent(form.location)}`} target="_blank" rel="noreferrer">Check this point on Google Maps</a>
+          )}
+        </div>
       </div>
       <div className="mt-4 flex items-center gap-3">
         <button className={btnPrimary} onClick={save} disabled={saving}><Save className="w-3.5 h-3.5" />{saving ? 'Saving...' : 'Save branch'}</button>
@@ -206,6 +250,7 @@ function BranchCards({ branches, onEdit, canEdit }) {
           </div>
           <div className="text-[11px] font-semibold text-slate-500">Manager: {b.managerName || '—'}</div>
           <div className="text-[11px] font-semibold text-slate-500">{b.staffCount} staff · {b.studentCount} students</div>
+          <div className={`text-[10px] font-bold ${b.studentPunch ? 'text-emerald-700' : 'text-slate-400'}`}>{b.studentPunch ? `Student punch-in on · ${b.punchRadiusM || 150} m` : 'Student punch-in off'}</div>
           {!b.code && <div className="text-[10px] font-bold text-amber-700">Set a code so staff and students can be linked</div>}
         </button>
       ))}
@@ -236,7 +281,7 @@ export function BranchesView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-black text-slate-900 dark:text-white">Branches</h1>
-          <p className="text-xs font-semibold text-slate-500">Branch code goes into student IDs (CG-AYD-0001) and decides which data each staff member sees.</p>
+          <p className="text-xs font-semibold text-slate-500">Branch code goes into admission &amp; batch codes (ADM-AYD-0001) and decides which data each staff member sees.</p>
         </div>
         <div className="flex gap-2">
           <button className={btnGhost} onClick={load}><RefreshCw className="w-3.5 h-3.5" />Refresh</button>
@@ -261,7 +306,7 @@ const randomPassword = () => {
   return Array.from(arr, (n) => chars[n % chars.length]).join('');
 };
 
-function AddStaffForm({ roles, branches, me, onClose, onSaved }) {
+function AddStaffForm({ roles, rolesStatus = {}, onRetry, branches, me, onClose, onSaved }) {
   const assignable = roles.filter((r) => r.assignable);
   const fixedBranch = !me.isOwner && me.branchScope !== 'all' ? me.branchCode : '';
   const [form, setForm] = useState({
@@ -273,6 +318,17 @@ function AddStaffForm({ roles, branches, me, onClose, onSaved }) {
   const [created, setCreated] = useState(null);
   const role = roles.find((r) => r._id === form.roleId);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+
+  // Roles/branches may arrive after the form opened: fill the empty defaults then
+  const firstRoleId = assignable[0]?._id || '';
+  const firstBranch = fixedBranch || branches.find((b) => b.code)?.code || '';
+  useEffect(() => {
+    setForm((f) => ({
+      ...f,
+      roleId: f.roleId || firstRoleId,
+      branchCode: f.branchCode || firstBranch
+    }));
+  }, [firstRoleId, firstBranch]);
 
   const save = async () => {
     setSaving(true);
@@ -301,10 +357,31 @@ function AddStaffForm({ roles, branches, me, onClose, onSaved }) {
     );
   }
 
+  if (rolesStatus.loading && !roles.length) {
+    return (
+      <Modal title="Add staff" onClose={onClose}>
+        <p className="text-xs font-semibold text-slate-600 flex items-center gap-2"><RefreshCw className="w-3.5 h-3.5 animate-spin" />Loading roles…</p>
+      </Modal>
+    );
+  }
+
+  if (rolesStatus.error && !roles.length) {
+    return (
+      <Modal title="Add staff" onClose={onClose}>
+        <Notice msg={{ type: 'error', text: `Roles could not be loaded: ${rolesStatus.error}` }} />
+        <button className={`${btnPrimary} mt-3`} onClick={onRetry}><RefreshCw className="w-3.5 h-3.5" />Retry</button>
+      </Modal>
+    );
+  }
+
   if (!assignable.length) {
     return (
       <Modal title="Add staff" onClose={onClose}>
-        <p className="text-xs font-semibold text-slate-600">There is no role you are allowed to give. A role must have the same or less access than you.</p>
+        <p className="text-xs font-semibold text-slate-600">
+          {roles.length
+            ? 'There is no role you are allowed to give. A role must have the same or less access than you. Ask the owner to create a smaller role, or to give you more access.'
+            : 'No roles exist yet. Open Roles & Permissions and create one first.'}
+        </p>
       </Modal>
     );
   }
@@ -467,6 +544,68 @@ function StaffPanel({ person, roles, branches, me, modules, onSaved }) {
   );
 }
 
+/**
+ * Owner-only cell: the email + password the staff member logs in with.
+ * The password is fetched only when the owner presses the eye (each view is audit-logged).
+ */
+function StaffLoginCell({ person }) {
+  const [shown, setShown] = useState(null); // { email, password, changedBySelf }
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState('');
+  const [copied, setCopied] = useState('');
+
+  const toggle = async (e) => {
+    e.stopPropagation();
+    if (shown) { setShown(null); return; }
+    setLoading(true);
+    setErr('');
+    try {
+      setShown(await accessModel.staffLogin(person.id));
+    } catch (ex) {
+      setErr(ex.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const copy = (e, what, text) => {
+    e.stopPropagation();
+    navigator.clipboard?.writeText(text).then(() => { setCopied(what); setTimeout(() => setCopied(''), 1500); }).catch(() => {});
+  };
+
+  if (person.isOwner) return <span className="text-slate-400 font-semibold">—</span>;
+  const pw = shown?.password || '';
+  return (
+    <div className="space-y-1 min-w-[170px]" onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-center gap-1 font-mono text-[11px] text-slate-700 dark:text-slate-200">
+        <span className="truncate max-w-[170px]" title={person.email}>{person.email}</span>
+        <button type="button" onClick={(e) => copy(e, 'email', person.email)} className="p-0.5 text-slate-400 hover:text-blue-600 cursor-pointer" title="Copy email">
+          {copied === 'email' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+        </button>
+      </div>
+      {person.hasSavedPassword ? (
+        <div className="flex items-center gap-1 font-mono text-[11px]">
+          <span className={shown ? 'text-slate-900 dark:text-white font-bold' : 'text-slate-400 tracking-widest'}>
+            {shown ? (pw || 'not saved') : '••••••••'}
+          </span>
+          <button type="button" onClick={toggle} disabled={loading} className="p-0.5 text-slate-400 hover:text-blue-600 cursor-pointer" title={shown ? 'Hide password' : 'Show password'}>
+            {shown ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+          </button>
+          {shown && pw && (
+            <button type="button" onClick={(e) => copy(e, 'pw', pw)} className="p-0.5 text-slate-400 hover:text-blue-600 cursor-pointer" title="Copy password">
+              {copied === 'pw' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="text-[10px] font-semibold text-amber-600" title="Open this staff member and set a new password to save it here">
+          {person.passwordSetBy === 'self' ? 'Changed by staff · set new to see' : 'Not saved · set new to see'}
+        </div>
+      )}
+      {err && <div className="text-[10px] font-bold text-rose-600">{err}</div>}
+    </div>
+  );
+}
+
 export function StaffAccessView() {
   const { can, user } = useAuth();
   const me = user?.access || {};
@@ -474,27 +613,36 @@ export function StaffAccessView() {
   const [roles, setRoles] = useState([]);
   const [branches, setBranches] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
+  const [rolesStatus, setRolesStatus] = useState({ loading: true, error: '' });
   const [adding, setAdding] = useState(false);
   const [editBranch, setEditBranch] = useState(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [deleting, setDeleting] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteErr, setDeleteErr] = useState('');
 
+  // Each list loads on its own, so one failing request never empties the others
   const load = useCallback(async () => {
-    try {
-      setError('');
-      const [s, r, b] = await Promise.all([
-        accessModel.staff(),
-        accessModel.roles(),
-        can('branches', 'view') ? accessModel.branches() : Promise.resolve([])
-      ]);
-      const roleList = r.data || [];
-      roleList.modules = r.modules || [];
-      setStaff(s);
+    setError('');
+    setRolesStatus((st) => ({ ...st, loading: true, error: '' }));
+    const [s, r, b] = await Promise.allSettled([
+      accessModel.staff(),
+      accessModel.roles(),
+      can('branches', 'view') ? accessModel.branches() : Promise.resolve([])
+    ]);
+    if (s.status === 'fulfilled') setStaff(s.value);
+    if (b.status === 'fulfilled') setBranches(b.value);
+    if (r.status === 'fulfilled') {
+      const roleList = r.value.data || [];
+      roleList.modules = r.value.modules || [];
       setRoles(roleList);
-      setBranches(b);
-    } catch (e) {
-      setError(e.message);
+      setRolesStatus({ loading: false, error: '' });
+    } else {
+      setRolesStatus({ loading: false, error: r.reason?.message || 'Could not load roles.' });
     }
+    const failed = [s, r, b].find((x) => x.status === 'rejected');
+    if (failed) setError(failed.reason?.message || 'Some data could not be loaded. Press Refresh.');
   }, [can]);
   useEffect(() => { load(); }, [load]);
 
@@ -506,6 +654,24 @@ export function StaffAccessView() {
   const selected = staff.find((s) => s.id === selectedId) || null;
   const branchName = (code) => (code ? branches.find((b) => b.code === code)?.title || code : 'All branches');
   const canAdd = can('staff', 'add') && me.canGrant;
+  const canDelete = can('staff', 'delete');
+  const isOwner = Boolean(me.isOwner); // only the Master Admin sees staff login passwords
+
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setDeleteBusy(true);
+    setDeleteErr('');
+    try {
+      await accessModel.deleteStaff(deleting.id);
+      if (selectedId === deleting.id) setSelectedId(null);
+      setDeleting(null);
+      load();
+    } catch (e) {
+      setDeleteErr(e.message);
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -538,11 +704,13 @@ export function StaffAccessView() {
               <thead>
                 <tr className="text-left text-[10px] uppercase tracking-wider text-slate-400">
                   <th className="font-black py-2 px-2">Name</th>
+                  {isOwner && <th className="font-black py-2 px-2">Login (email / password)</th>}
                   <th className="font-black py-2 px-2">Role</th>
                   <th className="font-black py-2 px-2">Branch</th>
                   <th className="font-black py-2 px-2">Can give access</th>
                   <th className="font-black py-2 px-2">Added by</th>
                   <th className="font-black py-2 px-2">Status</th>
+                  {canDelete && <th className="font-black py-2 px-2 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -556,6 +724,7 @@ export function StaffAccessView() {
                       <div className="font-bold text-slate-900 dark:text-white">{s.name}{s.isSelf && <span className="ml-1 text-[10px] text-blue-600">(you)</span>}</div>
                       <div className="text-[10px] text-slate-400">{s.email}</div>
                     </td>
+                    {isOwner && <td className="py-2.5 px-2 align-top"><StaffLoginCell person={s} /></td>}
                     <td className="py-2.5 px-2 font-semibold">{s.roleName}</td>
                     <td className="py-2.5 px-2 font-semibold">{branchName(s.branchCode)}</td>
                     <td className={`py-2.5 px-2 font-bold ${s.canGrant || s.isOwner ? 'text-emerald-700' : 'text-slate-400'}`}>{s.canGrant || s.isOwner ? 'Yes' : 'No'}</td>
@@ -565,10 +734,24 @@ export function StaffAccessView() {
                         : s.blocked ? <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[10px]" title={s.blockedReason}>Blocked</span>
                           : <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">Active</span>}
                     </td>
+                    {canDelete && (
+                      <td className="py-2.5 px-2 text-right">
+                        {s.canManage && (
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setDeleteErr(''); setDeleting(s); }}
+                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                            title={`Delete ${s.name}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
                 {!filtered.length && (
-                  <tr><td colSpan={6} className="py-6 text-center text-slate-400 font-semibold">No staff found.</td></tr>
+                  <tr><td colSpan={(isOwner ? 7 : 6) + (canDelete ? 1 : 0)} className="py-6 text-center text-slate-400 font-semibold">No staff found.</td></tr>
                 )}
               </tbody>
             </table>
@@ -584,8 +767,26 @@ export function StaffAccessView() {
         </div>
       </div>
 
-      {adding && <AddStaffForm roles={roles} branches={branches} me={me} onClose={() => setAdding(false)} onSaved={load} />}
+      {adding && <AddStaffForm roles={roles} rolesStatus={rolesStatus} onRetry={load} branches={branches} me={me} onClose={() => setAdding(false)} onSaved={load} />}
       {editBranch && <BranchForm branch={editBranch} staff={staff} onClose={() => setEditBranch(null)} onSaved={load} />}
+      {deleting && (
+        <Modal title="Delete staff member" onClose={() => (deleteBusy ? null : setDeleting(null))}>
+          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Delete <b>{deleting.name}</b> ({deleting.email}) permanently? Their login will stop working right away. This cannot be undone.
+          </p>
+          <div className="mt-4 flex items-center gap-3">
+            <button
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+              disabled={deleteBusy}
+              onClick={confirmDelete}
+            >
+              <Trash2 className="w-3.5 h-3.5" />{deleteBusy ? 'Deleting...' : 'Yes, delete'}
+            </button>
+            <button className={btnGhost} disabled={deleteBusy} onClick={() => setDeleting(null)}>Cancel</button>
+            {deleteErr && <Notice msg={{ type: 'error', text: deleteErr }} />}
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -632,7 +833,7 @@ export function RolesView() {
     setSaving(true);
     setMsg(null);
     try {
-      const payload = { name: draft.name, description: draft.description, branchScope: draft.branchScope, permissions: draft.permissions };
+      const payload = { name: draft.name, description: draft.description, branchScope: draft.branchScope, permissions: draft.permissions, ownBatchesOnly: Boolean(draft.ownBatchesOnly) };
       if (draft._id === 'new') {
         const res = await accessModel.createRole(payload);
         setMsg({ type: 'ok', text: 'Role created.' });
@@ -704,6 +905,10 @@ export function RolesView() {
                 </select>
               </Field>
               <div className="col-span-2"><Field label="Description"><input className={inputCls} value={draft.description || ''} onChange={(e) => setDraft({ ...draft, description: e.target.value })} disabled={!draft.editable} /></Field></div>
+              <label className="col-span-2 flex items-start gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+                <input type="checkbox" className="mt-0.5 w-4 h-4" checked={Boolean(draft.ownBatchesOnly)} onChange={(e) => setDraft({ ...draft, ownBatchesOnly: e.target.checked })} disabled={!draft.editable} />
+                <span><span className="font-bold text-slate-800 dark:text-slate-100">Only their own batches (teacher)</span><span className="block text-[11px] font-semibold text-slate-500">Sees only batches where they are the teacher and only those students. Phone is hidden (98XXXXXX10); no email, address, fees or student editing.</span></span>
+              </label>
             </div>
             <PermissionMatrix modules={modules} value={draft.permissions} onChange={(p) => setDraft({ ...draft, permissions: p })} readOnly={!draft.editable} limit={me} />
             {!me.isOwner && draft.editable && <p className="text-[10px] font-semibold text-slate-400">Greyed boxes: you don't have that access yourself, so you can't give it.</p>}
@@ -731,6 +936,21 @@ const ACTION_TEXT = {
   STAFF_CREATE: 'Added staff',
   STAFF_UPDATE: 'Changed staff',
   STAFF_DEACTIVATE: 'Withdrew access',
+  STAFF_DELETE: 'Deleted staff',
+  STAFF_PASSWORD_VIEW: 'Viewed staff password',
+  STAFF_ATTENDANCE: 'Changed staff attendance',
+  SALARY_PROFILE: 'Set staff salary / rules',
+  SALARY_GENERATE: 'Made month salary',
+  SALARY_EDIT: 'Changed a salary',
+  SALARY_APPROVE: 'Approved a salary',
+  SALARY_PAY: 'Paid salary',
+  SALARY_PAYMENT_DELETE: 'Deleted a salary payment',
+  SALARY_ADVANCE: 'Salary advance',
+  SALARY_QUERY: 'Salary question',
+  ASSESSMENT_SAVE: 'Saved test / marks',
+  ASSESSMENT_DELETE: 'Deleted a test',
+  STUDENT_NOTE: 'Student progress note',
+  STUDENT_NOTE_REVIEW: 'Course complete reviewed',
   ROLE_CREATE: 'Created role',
   ROLE_UPDATE: 'Changed role',
   ROLE_DELETE: 'Deleted role',
@@ -738,6 +958,7 @@ const ACTION_TEXT = {
   BRANCH_UPDATE: 'Changed branch',
   BRANCH_DELETE: 'Deleted branch',
   STUDENT_UPDATE: 'Changed student',
+  STUDENT_DELETE: 'Deleted student',
   LEAD_UPDATE: 'Updated enquiry',
   LEAD_DELETE: 'Deleted enquiry',
   ENROLLMENT_DELETE: 'Deleted enrollment',
@@ -815,7 +1036,7 @@ export function AuditLogsView() {
                   <td className="py-2 px-2 whitespace-nowrap font-semibold text-slate-500">{fmtDate(l.createdAt)}</td>
                   <td className="py-2 px-2"><div className="font-bold">{l.adminName}</div><div className="text-[10px] text-slate-400">{l.adminEmail}</div></td>
                   <td className="py-2 px-2 font-bold">{ACTION_TEXT[l.action] || l.action}</td>
-                  <td className="py-2 px-2 font-semibold">{l.targetType}{l.targetId ? <span className="text-slate-400"> · {String(l.targetId).slice(-10)}</span> : ''}</td>
+                  <td className="py-2 px-2 font-semibold">{l.targetType}{l.targetId ? <span className="text-slate-400"> · {String(l.targetId).length > 12 ? String(l.targetId).slice(-10) : String(l.targetId)}</span> : ''}</td>
                   <td className="py-2 px-2">
                     <button className="text-blue-600 font-bold cursor-pointer hover:underline" onClick={() => setOpen(open === l._id ? null : l._id)}>{open === l._id ? 'Hide' : 'Show'}</button>
                   </td>

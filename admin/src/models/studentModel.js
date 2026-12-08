@@ -27,6 +27,17 @@ export const studentModel = {
 
   get: async (id) => (await parse(await apiFetch(`/admin/students/${id}`))).data,
 
+  /** ID-card photo the student added → { url, locked } or null */
+  photo: async (id) => {
+    const res = await apiFetch(`/admin/students/${id}/photo`);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error('Could not load the photo');
+    return { url: URL.createObjectURL(await res.blob()), locked: res.headers.get('X-Photo-Locked') === '1' };
+  },
+  setPhoto: async (id, body) => parse(await apiFetch(`/admin/students/${id}/photo`, { method: 'PUT', body: JSON.stringify(body) })),
+
   update: async (id, changes) =>
-    (await parse(await apiFetch(`/admin/students/${id}`, { method: 'PUT', body: JSON.stringify(changes) }))).data
+    (await parse(await apiFetch(`/admin/students/${id}`, { method: 'PUT', body: JSON.stringify(changes) }))).data,
+
+  remove: async (id) => parse(await apiFetch(`/admin/students/${id}`, { method: 'DELETE' }))
 };

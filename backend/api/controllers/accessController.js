@@ -34,6 +34,7 @@ import {
   isSubsetPermissions
 } from '../../config/permissions.js';
 import { cleanText } from '../../utils/sanitizeInput.js';
+import { sealSecret, openSecret } from '../../utils/secretBox.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BRANCH_CODE_RE = /^[A-Z]{2,6}$/;
@@ -128,6 +129,28 @@ const readBranchBody = (body, { requireTitle }) => {
   }
   if (out.gstNo) out.gstNo = out.gstNo.toUpperCase();
   if (body.isActive !== undefined) out.isActive = Boolean(body.isActive);
+  // Branch location for student punch-in (both or neither)
+  if (body.lat !== undefined || body.lng !== undefined) {
+    const empty = (v) => v === null || v === undefined || String(v).trim() === '';
+    if (empty(body.lat) && empty(body.lng)) {
+      out.lat = null;
+      out.lng = null;
+    } else {
+      const lat = Number(body.lat);
+      const lng = Number(body.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        return { error: 'Branch location must be a valid latitude and longitude.' };
+      }
+      out.lat = Math.round(lat * 1e6) / 1e6;
+      out.lng = Math.round(lng * 1e6) / 1e6;
+    }
+  }
+  if (body.punchRadiusM !== undefined) {
+    const r = Math.round(Number(body.punchRadiusM));
+    if (!Number.isFinite(r) || r < 30 || r > 1000) return { error: 'Punch-in radius must be 30 to 1000 metres.' };
+    out.punchRadiusM = r;
+  }
+  if (body.studentPunch !== undefined) out.studentPunch = Boolean(body.studentPunch);
   if (body.managerId !== undefined) {
     if (body.managerId && !isId(body.managerId)) return { error: 'Invalid manager.' };
     out.managerId = body.managerId || null;
@@ -169,6 +192,9 @@ export const updateBranch = async (req, res) => {
     const before = {};
     for (const k of Object.keys(data)) before[k] = branch[k];
     Object.assign(branch, data);
+    if (branch.studentPunch && (branch.lat === null || branch.lng === null || branch.lat === undefined)) {
+      return fail(res, 400, 'Set the branch location first, then turn on student punch-in.');
+    }
     await branch.save();
     await recordAuditLog({ action: 'BRANCH_UPDATE', admin: req.admin, targetType: 'Branch', targetId: branch._id, details: { before, after: data }, req });
     return res.json({ success: true, message: 'Branch saved.', data: branch });
@@ -226,6 +252,7 @@ const readRoleBody = (req, body, { creating }) => {
       return { error: 'You cannot create an all-branch role.' };
     }
   }
+  if (body.ownBatchesOnly !== undefined) out.ownBatchesOnly = Boolean(body.ownBatchesOnly);
   if (body.permissions !== undefined || creating) {
     out.permissions = normalizePermissions(body.permissions);
     if (!req.access.isOwner && !isSubsetPermissions(out.permissions, req.access.permissions)) {
@@ -321,7 +348,7 @@ export const listStaff = async (req, res) => {
     if (req.query.branch) filter.branchCode = String(req.query.branch).toUpperCase();
 
     const [staff, roles, manageable] = await Promise.all([
-      Admin.find(filter).select('-password').sort({ createdAt: 1 }).lean(),
+      Admin.find(filter).select('-password +loginPasswordEnc').sort({ createdAt: 1 }).lean(),
       Role.find({}).select('name').lean(),
       manageableIds(req)
     ]);
@@ -335,6 +362,8 @@ export const listStaff = async (req, res) => {
         createdByName: s.createdBy ? (creators.find((c) => c._id.equals(s.createdBy))?.name || '—') : 'Owner',
         isOwner: s.role === 'Master Admin',
         isSelf,
+        // Owner only: whether a login password copy is saved (the value itself comes from /staff/:id/password)
+        ...(req.access.isOwner ? { hasSavedPassword: Boolean(s.loginPasswordEnc), passwordSetBy: s.passwordSetBy || '' } : {}),
         blocked: access.blocked,
         blockedReason: access.blockedReason,
         permissions: access.permissions,
@@ -347,6 +376,32 @@ export const listStaff = async (req, res) => {
   } catch (error) {
     console.error('[listStaff Error]:', error.message);
     return fail(res, 500, 'Could not load staff.');
+  }
+};
+
+/**
+ * GET /api/admin/staff/:id/password   (owner / Master Admin only)
+ * Shows the login email + password the staff member was given. Every view is audit-logged.
+ */
+export const getStaffLogin = async (req, res) => {
+  try {
+    if (!req.access?.isOwner) return fail(res, 403, 'Only the Master Admin can see staff passwords.');
+    if (!isId(req.params.id)) return fail(res, 404, 'Staff not found.');
+    const staff = await Admin.findById(req.params.id).select('name email role loginPasswordEnc passwordSetBy').lean();
+    if (!staff || staff.role === 'Master Admin') return fail(res, 404, 'Staff not found.');
+    const password = openSecret(staff.loginPasswordEnc);
+    await recordAuditLog({ action: 'STAFF_PASSWORD_VIEW', admin: req.admin, targetType: 'Admin', targetId: staff._id, details: { email: staff.email }, req });
+    return res.json({
+      success: true,
+      data: {
+        email: staff.email,
+        password,
+        changedBySelf: !password && staff.passwordSetBy === 'self'
+      }
+    });
+  } catch (error) {
+    console.error('[getStaffLogin Error]:', error.message);
+    return fail(res, 500, 'Could not load the login details.');
   }
 };
 
@@ -397,6 +452,8 @@ export const createStaff = async (req, res) => {
       email,
       phone,
       password: await bcrypt.hash(password, 12),
+      loginPasswordEnc: sealSecret(password),
+      passwordSetBy: 'admin',
       role: 'Staff',
       roleId: grant.role._id,
       branchCode: grant.branchCode,
@@ -474,6 +531,8 @@ export const updateStaff = async (req, res) => {
     if (body.newPassword !== undefined && body.newPassword !== '') {
       if (String(body.newPassword).length < 8) return fail(res, 400, 'New password must be at least 8 characters.');
       staff.password = await bcrypt.hash(String(body.newPassword), 12);
+      staff.loginPasswordEnc = sealSecret(String(body.newPassword));
+      staff.passwordSetBy = 'admin';
       staff.failedLoginAttempts = 0;
       staff.lockUntil = null;
       revokeSessions = true;
@@ -506,6 +565,30 @@ export const updateStaff = async (req, res) => {
   } catch (error) {
     console.error('[updateStaff Error]:', error.message);
     return fail(res, 500, 'Could not save staff member.');
+  }
+};
+
+/** DELETE /api/admin/staff/:id */
+export const deleteStaff = async (req, res) => {
+  try {
+    if (!isId(req.params.id)) return fail(res, 400, 'Invalid staff member.');
+    const staff = await Admin.findById(req.params.id);
+    if (!staff) return fail(res, 404, 'Staff member not found.');
+    if (staff._id.equals(req.admin._id)) return fail(res, 400, 'You cannot delete your own account.');
+    if (staff.role === 'Master Admin') return fail(res, 403, 'The owner account cannot be deleted.');
+    const manageable = await manageableIds(req);
+    if (manageable !== null && !manageable.some((id) => id.equals(staff._id))) {
+      return fail(res, 403, 'You can only delete staff you (or your team) added.');
+    }
+    const addedBelow = await Admin.countDocuments({ createdBy: staff._id });
+    if (addedBelow) return fail(res, 400, `${addedBelow} staff member(s) were added by them. Withdraw or reassign those first.`);
+
+    await staff.deleteOne();
+    await recordAuditLog({ action: 'STAFF_DELETE', admin: req.admin, targetType: 'Admin', targetId: staff._id, details: { name: staff.name, email: staff.email }, req });
+    return res.json({ success: true, message: `${staff.name} has been deleted.` });
+  } catch (error) {
+    console.error('[deleteStaff Error]:', error.message);
+    return fail(res, 500, 'Could not delete staff member.');
   }
 };
 

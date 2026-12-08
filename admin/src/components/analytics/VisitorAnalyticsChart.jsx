@@ -281,11 +281,11 @@ export default function VisitorAnalyticsChart({
             onClick={() => setActiveSeries(activeSeries === 'views' ? 'both' : 'views')}
             className={`flex items-center gap-2 px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
               activeSeries === 'both' || activeSeries === 'views'
-                ? 'bg-indigo-50/80 border-indigo-200 text-indigo-700 font-extrabold'
+                ? 'bg-teal-50/80 border-teal-200 text-teal-700 font-extrabold'
                 : 'bg-white border-slate-200 text-slate-400 font-medium'
             }`}
           >
-            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#009180]"></span>
             <span>Page Views</span>
             <span className="font-mono text-slate-900 bg-white px-1.5 py-0.2 rounded-md border border-indigo-100">
               {totals.pageViews.toLocaleString('en-IN')}
@@ -324,14 +324,14 @@ export default function VisitorAnalyticsChart({
               <defs>
                 {/* Gradient for Page Views */}
                 <linearGradient id="viewsGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6366f1" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#009180" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#009180" stopOpacity="0.0" />
                 </linearGradient>
 
                 {/* Gradient for Unique Visitors */}
                 <linearGradient id="visitorsGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.32" />
-                  <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#E0503A" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#E0503A" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
@@ -398,7 +398,7 @@ export default function VisitorAnalyticsChart({
                         y={baseY - visitorsH}
                         width={subBarWidth}
                         height={visitorsH}
-                        fill={isHovered ? '#1d4ed8' : '#2563eb'}
+                        fill={isHovered ? '#c23c27' : '#E0503A'}
                         rx="3"
                         className="transition-all duration-150"
                       />
@@ -411,7 +411,7 @@ export default function VisitorAnalyticsChart({
                         y={baseY - viewsH}
                         width={subBarWidth}
                         height={viewsH}
-                        fill={isHovered ? '#4f46e5' : '#6366f1'}
+                        fill={isHovered ? '#007a6b' : '#009180'}
                         rx="3"
                         className="transition-all duration-150"
                       />
@@ -430,7 +430,7 @@ export default function VisitorAnalyticsChart({
                       <path 
                         d={linePathViews} 
                         fill="none" 
-                        stroke="#6366f1" 
+                        stroke="#009180" 
                         strokeWidth="2.8" 
                         strokeLinecap="round" 
                         strokeLinejoin="round" 
@@ -445,7 +445,7 @@ export default function VisitorAnalyticsChart({
                       <path 
                         d={linePathVisitors} 
                         fill="none" 
-                        stroke="#2563eb" 
+                        stroke="#E0503A" 
                         strokeWidth="3.2" 
                         strokeLinecap="round" 
                         strokeLinejoin="round" 
@@ -471,7 +471,7 @@ export default function VisitorAnalyticsChart({
                             cy={c.yVisitors}
                             r={isHovered ? 6 : (coords.length > 20 ? 0 : 3.5)}
                             fill="#ffffff"
-                            stroke="#2563eb"
+                            stroke="#E0503A"
                             strokeWidth={isHovered ? 3 : 2}
                             className="transition-all duration-150"
                           />
@@ -483,7 +483,7 @@ export default function VisitorAnalyticsChart({
                             cy={c.yViews}
                             r={isHovered ? 5.5 : (coords.length > 20 ? 0 : 3)}
                             fill="#ffffff"
-                            stroke="#6366f1"
+                            stroke="#009180"
                             strokeWidth={isHovered ? 2.5 : 1.8}
                             className="transition-all duration-150"
                           />
@@ -555,8 +555,8 @@ export default function VisitorAnalyticsChart({
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-1.5 text-indigo-400">
-                      <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
+                    <span className="flex items-center gap-1.5 text-teal-300">
+                      <span className="w-2 h-2 rounded-full bg-[#009180]"></span>
                       Page Views:
                     </span>
                     <span className="font-extrabold text-white">

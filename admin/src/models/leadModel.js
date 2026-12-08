@@ -145,5 +145,41 @@ export const leadModel = {
     }
     const data = await res.json();
     return data.data;
+  },
+
+  /**
+   * The lead's photo, once the visitor registered and added one (null if not).
+   */
+  photo: async (id) => {
+    const res = await apiFetch(`${API_URL}/${id}/photo`);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error('Could not load the photo');
+    return URL.createObjectURL(await res.blob());
+  },
+
+  /**
+   * Whether the server has a Telegram bot configured (token + chat id in .env).
+   */
+  telegramStatus: async () => {
+    try {
+      const res = await apiFetch(`${API_URL}/telegram/status`);
+      if (!res.ok) return { configured: false };
+      const data = await res.json();
+      return { configured: Boolean(data.configured) };
+    } catch {
+      return { configured: false };
+    }
+  },
+
+  /**
+   * Sends a one-off Telegram test message. Throws on error (A7).
+   */
+  telegramTest: async () => {
+    const res = await apiFetch(`${API_URL}/telegram/test`, { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || `Failed to send test message (${res.status})`);
+    }
+    return data;
   }
 };

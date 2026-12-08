@@ -491,6 +491,41 @@ export async function ensureStudentLocation(forceRefresh = false) {
 }
 
 /**
+ * Location on website open WITHOUT a permission popup:
+ * GPS only when the visitor already allowed it before, otherwise the
+ * approximate (IP) city. A visitor can still pick GPS from 'Change Location'.
+ */
+export async function ensureLocationQuietly() {
+  if (typeof window === 'undefined') return getQuickLocationDetailsSync();
+  try {
+    const perm = navigator.permissions ? await navigator.permissions.query({ name: 'geolocation' }) : null;
+    if (perm && perm.state === 'granted') return ensureStudentLocation();
+  } catch {
+    /* permissions API missing: fall through to IP */
+  }
+  const cached = getQuickLocationDetailsSync();
+  if (cached.location) return cached;
+  const ipRes = await getApproximateIpLocation().catch(() => ({ success: false }));
+  if (!ipRes.success) return cached;
+  const locObj = {
+    id: `ip-${Date.now()}`,
+    name: ipRes.location,
+    location: ipRes.location,
+    city: ipRes.city,
+    state: ipRes.state,
+    stateCode: ipRes.stateCode,
+    latitude: ipRes.latitude,
+    longitude: ipRes.longitude,
+    source: 'ip',
+    location_source: 'ip',
+    autoDetected: true,
+    isApproximate: true
+  };
+  saveDetectedLocation(locObj);
+  return locObj;
+}
+
+/**
  * Backward compatibility helper for placement filter
  */
 export async function detectStudentRealLocation(forceRefresh = false) {

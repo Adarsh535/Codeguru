@@ -53,9 +53,14 @@ export const generateAdminToken = ({ sub, id, _id, role, tokenVersion = 0, email
 };
 
 /**
- * Generate Student JWT token (7 days max expiry)
+ * Generate Student JWT token.
+ * Students stay logged in until they press Logout: the token lasts a year and
+ * requireStudent renews it once a day while they keep using the site.
  * payload: { sub, phone, email, tv }
  */
+export const STUDENT_SESSION_DAYS = 365;
+export const STUDENT_SESSION_MS = STUDENT_SESSION_DAYS * 24 * 60 * 60 * 1000;
+
 export const generateStudentToken = ({ sub, id, _id, phone, email, tokenVersion = 0 }) => {
   const secret = getJwtSecret();
   const studentId = (sub || id || _id).toString();
@@ -72,7 +77,7 @@ export const generateStudentToken = ({ sub, id, _id, phone, email, tokenVersion 
     secret,
     {
       algorithm: 'HS256',
-      expiresIn: '7d',
+      expiresIn: `${STUDENT_SESSION_DAYS}d`,
       issuer: JWT_ISSUER,
       audience: JWT_AUDIENCE
     }

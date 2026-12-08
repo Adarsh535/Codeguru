@@ -9,7 +9,7 @@
  */
 
 import mongoose from 'mongoose';
-import { verifyToken } from '../utils/jwtHelper.js';
+import { verifyToken, generateStudentToken, attachAuthCookie, STUDENT_SESSION_MS } from '../utils/jwtHelper.js';
 import { Admin } from '../models/Admin.js';
 import { Student } from '../models/Student.js';
 import { consumeRealtimeTicket } from '../services/ticketService.js';
@@ -68,13 +68,29 @@ export const extractToken = (req) => {
   return null;
 };
 
+/** A Bearer token from the Authorization header, or '' (ignores "Bearer null" etc.). */
+const headerToken = (req) => {
+  const raw = (req.headers.authorization || '').trim();
+  const t = raw.toLowerCase().startsWith('bearer ') ? raw.slice(7).trim() : (raw.includes(' ') ? '' : raw);
+  return t && t !== 'null' && t !== 'undefined' ? t : '';
+};
+
+/**
+ * Admin token. The admin app sends the token from its own login in the
+ * Authorization header, so that wins. Then the admin cookie. A student cookie
+ * (cg_token) on the same API domain is never used for admin screens: before,
+ * it shadowed the header and the admin got "Forbidden" / was logged out.
+ */
+export const extractAdminToken = (req) =>
+  headerToken(req) || req.cookies?.cg_admin_token || req.cookies?.token || null;
+
 /**
  * Enforce Admin Authentication
  * Validates JWT, verifies admin exists in DB, is active, and tokenVersion matches.
  */
 export const requireAdmin = async (req, res, next) => {
   try {
-    const token = extractToken(req);
+    const token = extractAdminToken(req);
     if (!token) {
       return res.status(401).json({
         success: false,
@@ -292,6 +308,19 @@ export const requireStudent = async (req, res, next) => {
     }
 
     attachStudent(req, student);
+
+    // Keep the student logged in until they log out: renew the cookie once a day
+    const issuedAt = (decoded.iat || 0) * 1000;
+    if (Date.now() - issuedAt > 24 * 60 * 60 * 1000) {
+      try {
+        const fresh = generateStudentToken({
+          sub: student._id, phone: student.phone, email: student.email, tokenVersion: student.tokenVersion || 0
+        });
+        attachAuthCookie(res, 'cg_token', fresh, STUDENT_SESSION_MS);
+      } catch (renewErr) {
+        console.warn('[requireStudent] session renew skipped:', renewErr.message);
+      }
+    }
     next();
   } catch (error) {
     console.error('[requireStudent Error]:', error.message);

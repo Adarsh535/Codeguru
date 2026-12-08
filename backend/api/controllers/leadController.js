@@ -7,13 +7,15 @@
 
 import mongoose from 'mongoose';
 import { Lead } from '../../models/Lead.js';
-import { Counter } from '../../models/Counter.js';
 import { Settings } from '../../models/Settings.js';
+import { nextLeadId } from '../../services/studentIdService.js';
 import { sendRealSMS } from '../../services/smsService.js';
 import { broadcastRealtimeEvent } from '../../services/realtimeService.js';
 import { cleanText } from '../../utils/sanitizeInput.js';
 import { branchFilter } from '../../services/accessService.js';
 import { recordAuditLog } from '../../services/auditService.js';
+import { autoAssignLead } from '../../services/leadAssignService.js';
+import { sendTelegramMessage, notifyNewLeadOnTelegram, notifyLeadUpdateOnTelegram, isTelegramConfigured } from '../../services/telegramService.js';
 
 /**
  * @route   GET /api/leads
@@ -134,17 +136,12 @@ export const addLead = async (req, res) => {
       });
     }
 
-    // 2. Generate sequential non-colliding leadId using atomic counter (B21)
+    // 2. Generate a sequential non-colliding temporary id (CGTEM260001, ...)
     let leadId;
     try {
-      const counter = await Counter.findByIdAndUpdate(
-        { _id: 'leadId' },
-        { $inc: { seq: 1 } },
-        { new: true, upsert: true }
-      );
-      leadId = `LEAD-${String(counter.seq).padStart(6, '0')}`;
+      leadId = await nextLeadId();
     } catch {
-      leadId = `LEAD-${Date.now().toString(36).toUpperCase()}`;
+      leadId = `CGTEM${Date.now().toString(36).toUpperCase()}`;
     }
 
     // 3. Whitelist allowed fields only (never trust status, notes, or leadId from client)
@@ -218,6 +215,19 @@ export const addLead = async (req, res) => {
       notes: finalNotes
     });
 
+    // Give the new enquiry to the branch's next caller (round-robin); never blocks the form
+    await autoAssignLead(lead);
+
+    // Instant Telegram alert (fire-and-forget; never blocks or fails the form) — except
+    // for the OTP sign-in flow's Step 1 placeholder ("Student Applicant"), which saves the
+    // lead the moment a phone number is entered so a counsellor can still follow up if the
+    // visitor drops off, but has no real name yet. That placeholder lead notifies instead
+    // once the student finishes logging in (see updateLeadDetails below), so staff see one
+    // useful Telegram message with the real name instead of two, one of them nameless.
+    if (name !== 'Student Applicant') {
+      notifyNewLeadOnTelegram(lead);
+    }
+
     // 4. SSE Broadcast: Broadcast only event type, zero PII over unencrypted SSE (Section 2.4)
     broadcastRealtimeEvent('leads_updated', { type: 'leads_updated' });
 
@@ -276,10 +286,22 @@ export const updateLeadStatus = async (req, res) => {
     }
 
     const query = { ...(isObjectId ? { _id: id } : { leadId: id }), ...branchFilter(req.access) };
-    const lead = await Lead.findOneAndUpdate(query, { $set: allowedUpdates }, { new: true, runValidators: true });
-
+    const lead = await Lead.findOne(query);
     if (!lead) {
       return res.status(404).json({ success: false, message: 'Lead not found' });
+    }
+    const fromStatus = lead.status || 'New';
+    Object.assign(lead, allowedUpdates);
+    // Status changed from the dropdown: keep it in the talk history (who changed it, when)
+    if (allowedUpdates.status && allowedUpdates.status !== fromStatus) {
+      lead.calls.push({ at: new Date(), by: req.admin?._id || null, byName: req.admin?.name || 'Staff', fromStatus, leadStatus: allowedUpdates.status });
+      if (lead.calls.length > 50) lead.calls.splice(0, lead.calls.length - 50);
+    }
+    await lead.save();
+
+    // Telegram alert only when the status actually moved (a note-only edit stays quiet)
+    if (allowedUpdates.status && allowedUpdates.status !== fromStatus) {
+      notifyLeadUpdateOnTelegram(lead, { fromStatus, toStatus: allowedUpdates.status, byName: req.admin?.name });
     }
 
     await recordAuditLog({ action: 'LEAD_UPDATE', admin: req.admin, targetType: 'Lead', targetId: lead.leadId || lead._id, details: allowedUpdates, req });
@@ -354,6 +376,12 @@ export const updateLeadDetails = async (req, res) => {
     const safeLocation = cleanText(location);
 
     if (lead) {
+      // Step 1 saved this lead as the "Student Applicant" placeholder, with no Telegram
+      // alert yet (see createLead above). If it's still that placeholder, this update is
+      // the student actually finishing login — fire the one Telegram alert now, with the
+      // real name if we got one, or the placeholder label itself if we somehow still don't.
+      const awaitingTelegramAlert = lead.name === 'Student Applicant';
+
       if (safeName) lead.name = safeName;
       if (safeEmail) lead.email = safeEmail;
       if (safeLocation && safeLocation !== 'Online Visitor') lead.location = safeLocation;
@@ -363,6 +391,10 @@ export const updateLeadDetails = async (req, res) => {
       if (typeof longitude === 'number' && !isNaN(longitude)) lead.longitude = longitude;
       if (['gps', 'manual', 'ip'].includes(location_source)) lead.location_source = location_source;
       await lead.save();
+
+      if (awaitingTelegramAlert) {
+        notifyNewLeadOnTelegram(lead);
+      }
 
       broadcastRealtimeEvent('leads_updated', { type: 'leads_updated' });
 
@@ -377,14 +409,9 @@ export const updateLeadDetails = async (req, res) => {
     // No valid leadId → create a fresh lead (cannot touch anyone else's record).
     let newLeadId;
     try {
-      const counter = await Counter.findByIdAndUpdate(
-        { _id: 'leadId' },
-        { $inc: { seq: 1 } },
-        { new: true, upsert: true }
-      );
-      newLeadId = `LEAD-${String(counter.seq).padStart(6, '0')}`;
+      newLeadId = await nextLeadId();
     } catch {
-      newLeadId = `LEAD-${Date.now().toString(36).toUpperCase()}`;
+      newLeadId = `CGTEM${Date.now().toString(36).toUpperCase()}`;
     }
 
     const newLead = await Lead.create({
@@ -398,6 +425,7 @@ export const updateLeadDetails = async (req, res) => {
       notes: 'Direct Student Inquiry from Portal'
     });
 
+    notifyNewLeadOnTelegram(newLead);
     broadcastRealtimeEvent('leads_updated', { type: 'leads_updated' });
 
     return res.status(201).json({
@@ -409,4 +437,34 @@ export const updateLeadDetails = async (req, res) => {
     console.error('[leadController updateLeadDetails Error]:', err.message);
     return res.status(500).json({ success: false, message: 'Failed to update lead details' });
   }
+};
+
+/**
+ * @route   GET /api/leads/telegram/status
+ * @desc    Whether the server has a Telegram bot token + chat id configured.
+ * @access  Admin Private
+ */
+export const getTelegramStatus = async (req, res) => {
+  return res.json({ success: true, configured: isTelegramConfigured() });
+};
+
+/**
+ * @route   POST /api/leads/telegram/test
+ * @desc    Sends a one-off test message so the admin can confirm the bot works.
+ * @access  Admin Private
+ */
+export const sendTelegramTest = async (req, res) => {
+  if (!isTelegramConfigured()) {
+    return res.status(400).json({
+      success: false,
+      message: 'Telegram is not configured on the server. Add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID to backend/.env.'
+    });
+  }
+  const result = await sendTelegramMessage(
+    `✅ Test message from Code Guru admin panel.\nTelegram alerts are working.\nSent by: ${req.admin?.name || 'Admin'}`
+  );
+  if (!result.success) {
+    return res.status(502).json({ success: false, message: result.error || 'Failed to send Telegram message' });
+  }
+  return res.json({ success: true, message: 'Test message sent to Telegram.' });
 };

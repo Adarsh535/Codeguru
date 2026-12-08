@@ -2,44 +2,19 @@
  * ============================================================================
  * RATE LIMITER MIDDLEWARES (backend/middleware/rateLimiter.js)
  * ============================================================================
- * Implements real rate limiting per target security design (Section 2.5):
- * - Admin Login: 5 attempts per 15 min per IP/email
- * - Student OTP Send: 10 per IP per hour
- * - Public Leads: 5 submissions per hour per IP
- * - Analytics Tracking: 120 per minute per IP
- * - Global: 300 requests per 15 min per IP
+ * There is NO general request limit: the website and the admin panel can make
+ * as many normal requests as they need.
+ *
+ * Only three abuse guards remain, and only in production (local testing is
+ * never limited):
+ *  - Admin/staff login: counts WRONG passwords only
+ *  - Student OTP: sending / verifying codes (each WhatsApp OTP costs money)
+ *  - Public enquiry form: spam protection
  */
 
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
-/**
- * Global rate limiter: 300 requests per 15 minutes per IP
- */
-export const globalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 300,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    message: 'Too many requests from this IP address. Please try again later.'
-  }
-});
-
-/**
- * Strict API Minute Limiter: 100 requests per 1 minute per IP
- * Returns 429 when 100+ requests are fired within 60 seconds
- */
-export const apiMinuteLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 100,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    message: 'Too many requests. Rate limit of 100 requests per minute exceeded.'
-  }
-});
+const notProduction = () => process.env.NODE_ENV !== 'production';
 
 /**
  * Admin/staff login limiters. Only FAILED attempts count, so a branch where
@@ -51,6 +26,7 @@ export const apiMinuteLimiter = rateLimit({
 const loginEmailKey = (req) => String(req.body?.email || '').toLowerCase().trim().slice(0, 120);
 
 export const adminLoginLimiter = rateLimit({
+  skip: notProduction,
   windowMs: 15 * 60 * 1000,
   max: 5,
   skipSuccessfulRequests: true,
@@ -64,6 +40,7 @@ export const adminLoginLimiter = rateLimit({
 });
 
 export const adminLoginNetworkLimiter = rateLimit({
+  skip: notProduction,
   windowMs: 15 * 60 * 1000,
   max: 30,
   skipSuccessfulRequests: true,
@@ -79,8 +56,10 @@ export const authLimiter = [adminLoginNetworkLimiter, adminLoginLimiter];
 
 /**
  * Student OTP Send Limiter: 10 OTP requests per hour per IP
+ * (each number also has its own 60s cooldown and 5-per-day cap in the controller)
  */
 export const otpLimiter = rateLimit({
+  skip: notProduction,
   windowMs: 60 * 60 * 1000,
   max: 10,
   standardHeaders: true,
@@ -96,6 +75,7 @@ export const otpLimiter = rateLimit({
  * (each code also burns itself after 5 wrong tries)
  */
 export const otpVerifyLimiter = rateLimit({
+  skip: notProduction,
   windowMs: 15 * 60 * 1000,
   max: 30,
   standardHeaders: true,
@@ -107,12 +87,12 @@ export const otpVerifyLimiter = rateLimit({
 });
 
 /**
- * Public Lead Form Limiter: 5 submissions per hour per IP (B17, B12)
+ * Public Lead Form Limiter: 60 submissions per hour per IP
  */
 export const leadLimiter = rateLimit({
+  skip: notProduction,
   windowMs: 60 * 60 * 1000,
-  max: process.env.NODE_ENV === 'production' ? 60 : 5000,
-  skip: () => process.env.NODE_ENV !== 'production',
+  max: 60,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -120,19 +100,3 @@ export const leadLimiter = rateLimit({
     message: 'Too many inquiries submitted from this network. Please wait an hour before submitting again.'
   }
 });
-
-/**
- * Analytics Heartbeat & Tracking Limiter: 120 calls per minute per IP
- */
-export const analyticsLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 120,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    message: 'Analytics rate limit exceeded.'
-  }
-});
-
-export const generalApiLimiter = globalLimiter;

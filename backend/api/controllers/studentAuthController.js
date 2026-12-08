@@ -21,13 +21,29 @@ import { sendOtpMessage, isOtpTemplateConfigured } from '../../services/whatsapp
 import { ensureStudentId } from '../../services/studentIdService.js';
 import { broadcastRealtimeEvent } from '../../services/realtimeService.js';
 import { cleanText } from '../../utils/sanitizeInput.js';
-import { generateStudentToken, attachAuthCookie, clearAuthCookie, getJwtSecret } from '../../utils/jwtHelper.js';
+import { generateStudentToken, attachAuthCookie, clearAuthCookie, getJwtSecret, STUDENT_SESSION_MS } from '../../utils/jwtHelper.js';
 
 const OTP_VALID_MS = 5 * 60 * 1000;      // code valid for 5 minutes
 const RESEND_AFTER_MS = 60 * 1000;       // one send per minute per number
-const MAX_SENDS_PER_DAY = 5;             // per number
-const MAX_VERIFY_ATTEMPTS = 5;           // wrong codes before the code is burnt
-const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+// OTPs per number per day. Local testing: no limit. Live site: OTP_MAX_PER_DAY in .env (default 10;
+// 0 = no limit). Each WhatsApp OTP costs money, so keep a limit on the live site.
+const maxSendsPerDay = () => {
+  if (process.env.NODE_ENV !== 'production') return Infinity;
+  const n = parseInt(process.env.OTP_MAX_PER_DAY ?? '10', 10);
+  return Number.isFinite(n) && n > 0 ? n : Infinity;
+};
+// Where the OTP goes (OTP_MODE in .env):
+//   screen   → no WhatsApp; the code is sent back and shown in the sign-up sheet (temporary, until WhatsApp is ready)
+//   whatsapp → sent on WhatsApp only (never shown on screen)
+//   not set  → screen when running locally without a WhatsApp OTP template, otherwise whatsapp
+const otpOnScreen = () => {
+  const mode = String(process.env.OTP_MODE || '').toLowerCase().trim();
+  if (mode === 'screen') return true;
+  if (mode === 'whatsapp') return false;
+  return process.env.NODE_ENV !== 'production' && !isOtpTemplateConfigured();
+};
+const MAX_VERIFY_ATTEMPTS = 5;          // wrong codes before the code is burnt
+const SESSION_MS = STUDENT_SESSION_MS; // stays logged in until Logout (renewed daily)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const cleanPhone = (value) => String(value || '').replace(/[^0-9]/g, '').slice(-10);
@@ -70,7 +86,7 @@ export const sendStudentOtp = async (req, res) => {
       return res.status(429).json({ success: false, message: `Please wait ${wait} seconds before requesting a new OTP.`, retryAfterSec: wait });
     }
     const sentToday = existing && existing.sendDay === today ? existing.sendCount : 0;
-    if (sentToday >= MAX_SENDS_PER_DAY) {
+    if (sentToday >= maxSendsPerDay()) {
       return res.status(429).json({ success: false, message: 'OTP limit reached for today. Please try again tomorrow or call us.' });
     }
 
@@ -90,7 +106,8 @@ export const sendStudentOtp = async (req, res) => {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    const sent = await sendOtpMessage(phone, code);
+    const onScreen = otpOnScreen();
+    const sent = onScreen ? { success: true } : await sendOtpMessage(phone, code);
     if (!sent.success) {
       return res.status(502).json({
         success: false,
@@ -101,14 +118,12 @@ export const sendStudentOtp = async (req, res) => {
     const isRegistered = Boolean(await Student.exists({ phone }));
     return res.json({
       success: true,
-      message: 'OTP sent on WhatsApp.',
+      message: onScreen ? 'OTP generated.' : 'OTP sent on WhatsApp.',
       isRegistered,
       expiresInSec: OTP_VALID_MS / 1000,
       resendAfterSec: RESEND_AFTER_MS / 1000,
-      // Local testing only: never in production, never when the real WhatsApp template is set
-      ...(process.env.OTP_DEV_ECHO === '1' && process.env.NODE_ENV !== 'production' && !isOtpTemplateConfigured()
-        ? { devOtp: code }
-        : {})
+      // Temporary screen mode: the sheet shows this code (no WhatsApp message is sent)
+      ...(onScreen ? { screenOtp: code } : {})
     });
   } catch (error) {
     console.error('[sendStudentOtp Error]:', error.message);

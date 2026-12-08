@@ -9,6 +9,7 @@ import CustomCursor from '../views/components/CustomCursor';
 import ListenButton from '../views/components/ListenButton';
 import MetaPixelTracker from '../views/components/MetaPixelTracker';
 import { BUSINESS_CONFIG } from '../config/business';
+import { getSiteSettings, applySeo, analyticsId, announcementOf } from '../utils/siteSettings';
 
 // Self-hosted by next/font: no request to Google at runtime and no layout shift on load
 const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-inter', display: 'swap' });
@@ -24,7 +25,8 @@ export const viewport = {
   themeColor: '#f59e0b',
 };
 
-export const metadata = {
+// Defaults; the admin panel's SEO screen can override parts of this (see utils/siteSettings.js)
+const BASE_METADATA = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://codegurru.in'),
   title: {
     default: 'CodeGurru | IT Training, Software Development & Laptop Repair',
@@ -131,7 +133,15 @@ export const metadata = {
   },
 };
 
-export default function RootLayout({ children }) {
+export async function generateMetadata() {
+  const settings = await getSiteSettings();
+  return applySeo(BASE_METADATA, settings.seo);
+}
+
+export default async function RootLayout({ children }) {
+  const settings = await getSiteSettings();
+  const gaId = analyticsId(settings.seo);
+  const announcement = announcementOf(settings);
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -347,8 +357,16 @@ fbq('init','1714785126644838');fbq('track','PageView');`}
             src="https://www.facebook.com/tr?id=1714785126644838&ev=PageView&noscript=1"
           />
         </noscript>
+        {gaId && (
+          <>
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
+            <Script id="ga4" strategy="afterInteractive">
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`}
+            </Script>
+          </>
+        )}
         <MetaPixelTracker />
-        <ClientShell>{children}</ClientShell>
+        <ClientShell announcement={announcement}>{children}</ClientShell>
         <ClickSound />
         <ScrollReveal />
         <CustomCursor />

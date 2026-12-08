@@ -11,11 +11,23 @@
 
 /**
  * Sends a real cellular SMS alert to the target phone number
- * @param {string} toPhone - Recipient phone number (e.g. '9670912923')
+ * @param {string} toPhone - Recipient phone number (10 digits, India)
  * @param {string} messageText - Plain text message content
  */
+export const smsSendAllowed = () => process.env.NODE_ENV === 'production' || process.env.SMS_ALLOW_DEV_SEND === 'true';
+
 export async function sendRealSMS(toPhone, messageText) {
-  const cleanPhone = toPhone ? toPhone.replace(/[^0-9]/g, '').slice(-10) : '9670912923';
+  const cleanPhone = String(toPhone || '').replace(/[^0-9]/g, '').slice(-10);
+  if (cleanPhone.length !== 10) {
+    console.warn('[SMS] skipped: no valid 10-digit phone number');
+    return { success: false, skipped: true, reason: 'invalid_phone' };
+  }
+  // Real SMS costs money and reaches real people: only from the live server
+  // (or when SMS_ALLOW_DEV_SEND=true is set on purpose while testing).
+  if (!smsSendAllowed()) {
+    console.log(`[SMS] not sent (NODE_ENV=${process.env.NODE_ENV || 'unset'}). Would go to +91 ${cleanPhone.slice(0, 2)}******${cleanPhone.slice(-2)}`);
+    return { success: false, skipped: true, reason: 'not_production' };
+  }
   const fast2smsKey = process.env.FAST2SMS_API_KEY;
   const twofactorKey = process.env.TWOFACTOR_API_KEY;
   const twilioSid = process.env.TWILIO_ACCOUNT_SID;

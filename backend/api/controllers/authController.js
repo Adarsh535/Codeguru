@@ -13,6 +13,7 @@ import { Admin } from '../../models/Admin.js';
 import { recordAuditLog } from '../../services/auditService.js';
 import { extractToken } from '../../middleware/authMiddleware.js';
 import { resolveAccess } from '../../services/accessService.js';
+import { checkSecondFactor } from './twoFactorController.js';
 import {
   generateAdminToken,
   attachAuthCookie,
@@ -27,7 +28,7 @@ import {
  */
 export const loginAdmin = async (req, res) => {
   try {
-    const { email, password } = req.body || {};
+    const { email, password, code } = req.body || {};
 
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({
@@ -39,7 +40,7 @@ export const loginAdmin = async (req, res) => {
     const cleanEmail = email.toLowerCase().trim();
 
     // 1. Query MongoDB Database for Admin account
-    const admin = await Admin.findOne({ email: cleanEmail });
+    const admin = await Admin.findOne({ email: cleanEmail }).select('+twoFactorSecret +twoFactorBackupCodes +twoFactorLastStep');
 
     // Zero auto-creation: return generic 401 if not found
     if (!admin || admin.isActive === false) {
@@ -106,6 +107,23 @@ export const loginAdmin = async (req, res) => {
       });
     }
 
+    // Second step (authenticator app). The 'code needed' answer is a 200 so it is not
+    // counted as a wrong password by the rate limiter; a wrong code is a 401 and counts.
+    let usedBackupCode = null;
+    if (admin.twoFactorEnabled) {
+      if (!code) {
+        return res.json({ success: false, twoFactorRequired: true, message: 'Enter the 6-digit code from your authenticator app' });
+      }
+      const check = checkSecondFactor(admin, code);
+      if (!check.ok) {
+        admin.failedLoginAttempts = (admin.failedLoginAttempts || 0) + 1;
+        if (admin.failedLoginAttempts >= 10) admin.lockUntil = new Date(Date.now() + 15 * 60 * 1000);
+        await admin.save();
+        return res.status(401).json({ success: false, twoFactorRequired: true, message: 'Code is not correct. Use the newest code from the app, or a backup code.' });
+      }
+      if (check.via === 'backup') usedBackupCode = check.backupCodesLeft;
+    }
+
     // Reset lockout counters on successful password authentication
     admin.failedLoginAttempts = 0;
     admin.lockUntil = null;
@@ -135,13 +153,19 @@ export const loginAdmin = async (req, res) => {
         branchCode: admin.branchCode || ''
       },
       access,
+      ...(usedBackupCode !== null ? { backupCodesLeft: usedBackupCode } : {}),
       message: 'Admin login successful'
     });
   } catch (error) {
     console.error('[authController loginAdmin Error]:', error.message);
-    return res.status(500).json({
+    // Database unreachable (internet drop, Atlas down): say so, so it does not look like a wrong password
+    const dbDown = /Mongo(Network|ServerSelection|NotConnected)|ENOTFOUND|ECONNRESET|ETIMEDOUT|ECONNREFUSED|timed out|connection .* closed|buffering timed out/i
+      .test(`${error.name} ${error.message}`);
+    return res.status(dbDown ? 503 : 500).json({
       success: false,
-      message: 'Authentication error occurred. Please try again.'
+      message: dbDown
+        ? 'Server could not reach the database (internet problem). Please check the connection and try again in a moment.'
+        : 'Authentication error occurred. Please try again.'
     });
   }
 };
@@ -217,6 +241,9 @@ export const updateCredentials = async (req, res) => {
         });
       }
       admin.password = await bcrypt.hash(newPassword, 12);
+      // Their own password now: the owner's saved copy no longer applies
+      admin.loginPasswordEnc = '';
+      admin.passwordSetBy = 'self';
     }
 
     // Increment tokenVersion so all existing tokens are revoked

@@ -66,6 +66,8 @@ const ownAccess = async (admin) => {
     isOwner: false,
     permissions: normalizePermissions(role.permissions),
     branchScope: role.branchScope === 'all' ? 'all' : 'own',
+    ownBatchesOnly: Boolean(role.ownBatchesOnly),
+    roleKey: role.key || '',
     roleName: role.name,
     canGrant: Boolean(admin.canGrant)
   };
@@ -82,6 +84,7 @@ export const resolveAccess = async (admin) => {
   const mine = await ownAccess(admin);
   let permissions = mine.permissions;
   let branchScope = mine.branchScope;
+  let ownBatchesOnly = Boolean(mine.ownBatchesOnly);
 
   // Never more than the people above (only staff accounts have a creator chain that limits them)
   if (!mine.isOwner) {
@@ -100,6 +103,7 @@ export const resolveAccess = async (admin) => {
       if (theirs.isOwner) break;
       permissions = intersectPermissions(permissions, theirs.permissions);
       if (theirs.branchScope === 'own') branchScope = 'own';
+      if (theirs.ownBatchesOnly) ownBatchesOnly = true;
       parentId = parent.createdBy;
     }
   }
@@ -112,7 +116,10 @@ export const resolveAccess = async (admin) => {
     branchScope,
     branchCode: (admin.branchCode || '').toUpperCase(),
     canGrant: mine.isOwner ? true : mine.canGrant,
-    roleName: mine.roleName
+    roleName: mine.roleName,
+    roleKey: mine.roleKey || '',
+    // Teacher-type access: only own batches and their students
+    ownBatchesOnly: mine.isOwner ? false : ownBatchesOnly
   };
 };
 
@@ -165,12 +172,15 @@ export const ensureSystemRoles = async () => {
           description: r.description,
           permissions: normalizePermissions(r.permissions),
           branchScope: r.branchScope,
+          ownBatchesOnly: Boolean(r.ownBatchesOnly),
           isSystem: true
         }
       },
       { upsert: true }
     );
   }
+  // Roles saved before "own batches only" existed: the built-in Teacher role gets it once
+  await Role.updateOne({ key: 'teacher', ownBatchesOnly: { $exists: false } }, { $set: { ownBatchesOnly: true } });
 };
 
 export const branchExists = async (code) =>

@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { enrollmentModel } from '../models/enrollmentModel';
 import { leadModel } from '../models/leadModel';
+import { useAuth } from '../context/AuthContext';
+import LeadTalkHistory, { talkEntries, talkTime } from '../components/LeadTalkHistory';
 
 // ==========================================
 // 1. STUDENTS VIEW (real data, WhatsApp-OTP students): see StudentsView.jsx
@@ -36,9 +38,9 @@ export function AdmissionsView({ leads: propLeads = [] }) {
   const enrolledCount = activeLeads.filter(l => l.status === 'Enrolled').length;
 
   const pipeline = [
-    { id: 'new', stage: 'New Lead', count: newCount, pct: Math.round((newCount / totalLeads) * 100), color: '#3b82f6', gradient: 'from-blue-500 to-cyan-500', barBg: 'bg-gradient-to-t from-blue-600 to-cyan-400', textColor: 'text-blue-600', lightBg: 'bg-blue-50 border-blue-100' },
-    { id: 'contacted', stage: 'Contacted', count: contactedCount, pct: Math.round((contactedCount / totalLeads) * 100), color: '#6366f1', gradient: 'from-indigo-500 to-violet-500', barBg: 'bg-gradient-to-t from-indigo-600 to-violet-400', textColor: 'text-indigo-600', lightBg: 'bg-indigo-50 border-indigo-100' },
-    { id: 'progress', stage: 'In Progress', count: progressCount, pct: Math.round((progressCount / totalLeads) * 100), color: '#a855f7', gradient: 'from-purple-500 to-pink-500', barBg: 'bg-gradient-to-t from-purple-600 to-pink-400', textColor: 'text-purple-600', lightBg: 'bg-purple-50 border-purple-100' },
+    { id: 'new', stage: 'New Lead', count: newCount, pct: Math.round((newCount / totalLeads) * 100), color: '#E0503A', gradient: 'from-blue-500 to-cyan-500', barBg: 'bg-gradient-to-t from-blue-600 to-cyan-400', textColor: 'text-blue-600', lightBg: 'bg-blue-50 border-blue-100' },
+    { id: 'contacted', stage: 'Contacted', count: contactedCount, pct: Math.round((contactedCount / totalLeads) * 100), color: '#C98418', gradient: 'from-indigo-500 to-violet-500', barBg: 'bg-gradient-to-t from-indigo-600 to-violet-400', textColor: 'text-indigo-600', lightBg: 'bg-indigo-50 border-indigo-100' },
+    { id: 'progress', stage: 'In Progress', count: progressCount, pct: Math.round((progressCount / totalLeads) * 100), color: '#8A4FB0', gradient: 'from-purple-500 to-pink-500', barBg: 'bg-gradient-to-t from-purple-600 to-pink-400', textColor: 'text-purple-600', lightBg: 'bg-purple-50 border-purple-100' },
     { id: 'enrolled', stage: 'Enrolled', count: enrolledCount, pct: Math.round((enrolledCount / totalLeads) * 100), color: '#10b981', gradient: 'from-emerald-500 to-teal-500', barBg: 'bg-gradient-to-t from-emerald-600 to-teal-400', textColor: 'text-emerald-600', lightBg: 'bg-emerald-50 border-emerald-100' }
   ];
 
@@ -266,8 +268,11 @@ export function AdmissionsView({ leads: propLeads = [] }) {
 // ==========================================
 // 3. FOLLOW-UPS VIEW
 // ==========================================
-export function FollowUpsView({ leads = [], onUpdateStatus }) {
+export function FollowUpsView({ leads = [], onUpdateStatus, onReload }) {
   const [filter, setFilter] = useState('today'); // 'today' | 'all' | 'new'
+  const [openId, setOpenId] = useState(null); // lead whose talk history is open
+  const { can } = useAuth();
+  const canEdit = can('leads', 'edit'); // role-based: view-only roles read history but cannot add or change status
 
   const todayStr = new Date().toLocaleDateString('en-CA');
 
@@ -352,8 +357,14 @@ export function FollowUpsView({ leads = [], onUpdateStatus }) {
             </p>
           </div>
         ) : (
-          displayLeads.map((f) => (
-            <div key={f.id || f._id} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs hover:shadow-md transition-all">
+          displayLeads.map((f) => {
+            const fid = f.id || f._id;
+            const talks = talkEntries(f);
+            const last = talks.find((c) => c.note) || talks[0];
+            const isOpen = openId === fid;
+            return (
+            <div key={fid} className={`bg-white p-5 rounded-2xl border shadow-2xs text-xs hover:shadow-md transition-all space-y-4 ${isOpen ? 'border-blue-200' : 'border-slate-200/80'}`}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-3 flex-wrap">
                   <span className="font-extrabold text-sm text-slate-900">{f.name}</span>
@@ -374,6 +385,12 @@ export function FollowUpsView({ leads = [], onUpdateStatus }) {
                     "{f.notes}"
                   </p>
                 )}
+                {last && (
+                  <p className="text-slate-500 font-semibold">
+                    Last talk: <strong className="text-slate-700">{last.byName || 'Staff'}</strong> · {talkTime(last.at)}
+                    {last.note ? <span className="text-slate-600 font-medium"> · "{last.note.length > 90 ? last.note.slice(0, 90) + '…' : last.note}"</span> : null}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
@@ -383,6 +400,8 @@ export function FollowUpsView({ leads = [], onUpdateStatus }) {
 
                 {onUpdateStatus && (
                   <select
+                    disabled={!canEdit}
+                    title={canEdit ? '' : 'Your role cannot change lead status'}
                     value={f.status || 'New'}
                     onChange={(e) => onUpdateStatus(f.id || f._id, e.target.value)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-black border outline-none cursor-pointer ${getStatusBadge(f.status)}`}
@@ -393,68 +412,23 @@ export function FollowUpsView({ leads = [], onUpdateStatus }) {
                     <option value="Enrolled">● Enrolled</option>
                   </select>
                 )}
+
+                <button
+                  onClick={() => setOpenId(isOpen ? null : fid)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black border cursor-pointer transition-all ${
+                    isOpen ? 'bg-blue-600 text-white border-blue-600' : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                  }`}
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  History{talks.length ? ` (${talks.length})` : ''}
+                </button>
               </div>
             </div>
-          ))
+            {isOpen && <LeadTalkHistory key={`${fid}-${f.status}-${talks.length}`} lead={f} onSaved={onReload} canEdit={canEdit} />}
+            </div>
+            );
+          })
         )}
-      </div>
-    </div>
-  );
-}
-
-// ==========================================
-// 4. COMMUNICATION BROADCAST VIEW
-// ==========================================
-export function CommunicationView() {
-  const [template, setTemplate] = useState('Admission Confirmation');
-  const [message, setMessage] = useState('Hello {{student_name}}, Welcome to CodeGuru! Your admission for {{course}} has been confirmed.');
-
-  return (
-    <div className="space-y-6 max-w-4xl">
-      <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs space-y-4">
-        <div>
-          <h1 className="text-xl font-black text-slate-900">Communication Broadcast Hub</h1>
-          <p className="text-xs font-semibold text-slate-500">Send WhatsApp, SMS or Email updates with dynamic template tags</p>
-        </div>
-
-        <div className="space-y-4 text-xs font-medium">
-          <div>
-            <label className="font-bold text-slate-700 block mb-1">Select Message Template</label>
-            <select
-              value={template}
-              onChange={e => setTemplate(e.target.value)}
-              className="w-full p-3 rounded-2xl border border-slate-200 focus:outline-none focus:border-blue-500 font-bold"
-            >
-              <option>Admission Confirmation</option>
-              <option>Fee Payment Reminder</option>
-              <option>Batch Class Timing Alert</option>
-              <option>Certificate Issued</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="font-bold text-slate-700 block mb-1">Message Content (Variables: &#123;&#123;student_name&#125;&#125;, &#123;&#123;course&#125;&#125;, &#123;&#123;amount&#125;&#125;)</label>
-            <textarea
-              rows="4"
-              value={message}
-              onChange={e => setMessage(e.target.value)}
-              className="w-full p-3 rounded-2xl border border-slate-200 focus:outline-none focus:border-blue-500"
-            />
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
-            <button
-              onClick={() => alert('WhatsApp Business API integration is coming soon. Please configure the WhatsApp Cloud API webhook in Settings to enable automated broadcasts.')}
-              className="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-extrabold text-xs shadow-md hover:bg-blue-700 flex items-center gap-2 cursor-pointer transition-all"
-            >
-              <Send className="w-4 h-4" /> Send Broadcast via WhatsApp
-            </button>
-            <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold inline-flex items-center gap-1.5 w-fit">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              Requires WhatsApp Business API Gateway (Coming Soon)
-            </span>
-          </div>
-        </div>
       </div>
     </div>
   );

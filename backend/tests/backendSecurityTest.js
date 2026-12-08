@@ -22,7 +22,6 @@
 
 import 'dotenv/config';
 import { generateStudentToken, generateAdminToken } from '../utils/jwtHelper.js';
-import { apiMinuteLimiter } from '../middleware/rateLimiter.js';
 
 let passedTests = 0;
 let failedTests = 0;
@@ -512,51 +511,11 @@ async function runBackendSecuritySuite() {
   // “Kisi bhi API pe 1 minute mein 100+ requests bhejo. 429 aana chahiye aur server
   // crash nahi hona chahiye. Test likho.”
   // ===========================================================================
-  console.log('\n📋 [PILLAR 4] API Rate Limiting (100 req/min) & Server Crash Prevention:');
+  // The general 100 req/min limit was removed on request; only the server-stability check remains.
+  console.log('\n📋 [PILLAR 4] Server Crash Prevention:');
 
   try {
-    let status429Count = 0;
-    let allowedCount = 0;
-    const testIp = '192.168.1.99';
-
-    for (let i = 1; i <= 105; i++) {
-      const { req, res } = createMockReqRes({
-        method: 'GET',
-        url: '/api/courses'
-      });
-      req.ip = testIp;
-
-      let nextCalled = false;
-      await new Promise((resolve) => {
-        const timeout = setTimeout(resolve, 50);
-        res.onDone(() => {
-          clearTimeout(timeout);
-          resolve();
-        });
-        apiMinuteLimiter(req, res, () => {
-          nextCalled = true;
-          clearTimeout(timeout);
-          resolve();
-        });
-      });
-
-      if (nextCalled) {
-        allowedCount++;
-      } else if (res.statusCode === 429) {
-        status429Count++;
-      }
-    }
-
-    assert(
-      allowedCount === 100,
-      `Rate Limiter: First 100 requests permitted within 1 minute (Allowed: ${allowedCount})`
-    );
-    assert(
-      status429Count === 5,
-      `Rate Limiter: Requests exceeding 100 in 1 minute trigger HTTP 429 Too Many Requests (429 count: ${status429Count})`
-    );
-
-    // Verify live server health after burst
+    // Verify live server health
     const resHealth = await safeFetch(`${BASE_URL}/api/health`);
     assert(
       resHealth.status === 200 || resHealth.status === 503,

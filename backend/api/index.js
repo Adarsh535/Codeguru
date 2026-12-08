@@ -25,6 +25,19 @@ import analyticsRoutes from './routes/analyticsRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import submissionRoutes from './routes/submissionRoutes.js';
+// Portal modules (admissions, batches, attendance, fees, certificates, placement, chat)
+import batchRoutes from './routes/batchRoutes.js';
+import admissionRoutes from './routes/admissionRoutes.js';
+import attendanceRoutes from './routes/attendanceRoutes.js';
+import portalRoutes from './routes/portalRoutes.js';
+import certificateRoutes from './routes/certificateRoutes.js';
+import financeRoutes from './routes/financeRoutes.js';
+import placementRecordRoutes from './routes/placementRecordRoutes.js';
+import chatRoutes from './routes/chatRoutes.js';
+import teachingRoutes from './routes/teachingRoutes.js';
+import payrollRoutes from './routes/payrollRoutes.js';
+import dailyReportRoutes from './routes/dailyReportRoutes.js';
+import staffAttendanceRoutes from './routes/staffAttendanceRoutes.js';
 // SECURITY: public code-execution route disabled (vm is not a secure sandbox → RCE risk).
 // import codeRoutes from './routes/codeRoutes.js';
 import { validateApiKey, requireAdmin, requireJson } from '../middleware/authMiddleware.js';
@@ -37,6 +50,18 @@ apiRouter.use(validateApiKey);
 // Mount all API endpoints
 apiRouter.use('/admin', requireJson, requireAdmin, adminRoutes);
 apiRouter.use('/auth', authRoutes);
+apiRouter.use('/batches', requireJson, batchRoutes);
+apiRouter.use('/admissions', requireJson, admissionRoutes);
+apiRouter.use('/attendance', requireJson, attendanceRoutes);
+apiRouter.use('/portal', requireJson, portalRoutes);
+apiRouter.use('/certificates', requireJson, certificateRoutes);
+apiRouter.use('/finance', requireJson, financeRoutes);
+apiRouter.use('/placement-records', requireJson, placementRecordRoutes);
+apiRouter.use('/chat', requireJson, chatRoutes);
+apiRouter.use('/teaching', requireJson, teachingRoutes);
+apiRouter.use('/payroll', requireJson, payrollRoutes);
+apiRouter.use('/daily-reports', requireJson, dailyReportRoutes);
+apiRouter.use('/staff-attendance', requireJson, staffAttendanceRoutes);
 apiRouter.use('/banners', bannerRoutes);
 apiRouter.use('/ads', adRoutes);
 apiRouter.use('/courses', courseRoutes);

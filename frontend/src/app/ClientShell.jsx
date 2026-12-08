@@ -16,9 +16,10 @@ import BottomBarOtpSheet from '../views/components/BottomBarOtpSheet';
 import { ModalsProvider } from '../context/ModalsContext';
 import { getCachedStudent, refreshStudent } from '../utils/studentSession';
 import { trackPageView, sendHeartbeat, sendLeaveEvent } from '../utils/visitorTracker';
-import { ensureStudentLocation } from '../utils/geoLocator';
+import { ensureLocationQuietly } from '../utils/geoLocator';
+import AnnouncementBar from '../views/components/AnnouncementBar';
 
-export default function ClientShell({ children }) {
+export default function ClientShell({ children, announcement = null }) {
   const pathname = usePathname();
   const [activeTab, setActiveTab] = useState('home');
   const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
@@ -44,8 +45,8 @@ export default function ClientShell({ children }) {
     window.addEventListener('storage', checkUser);
     window.addEventListener('codeguru_user_updated', checkUser);
 
-    // Request student's live GPS location immediately on website open (with IP fallback)
-    ensureStudentLocation().catch(() => {});
+    // City for the header without a permission popup on open (GPS only if already allowed)
+    ensureLocationQuietly().catch(() => {});
 
     // Ensure no service worker prompts install
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
@@ -148,7 +149,7 @@ export default function ClientShell({ children }) {
         if (document.visibilityState === 'visible') {
           sendHeartbeat(pathname);
         }
-      }, 8000); // 8s high-frequency interval for live active presence
+      }, 20000); // 20s: server counts a visitor live for 50s, so two beats fit inside
     };
 
     const stopHeartbeat = () => {
@@ -234,6 +235,8 @@ export default function ClientShell({ children }) {
             onOpenRegister={() => setIsOtpSheetOpen(true)}
             setActiveTab={setActiveTab}
           />
+
+          <AnnouncementBar announcement={announcement} />
 
           <main className="flex-1 relative z-30">
             {childrenWithProps}

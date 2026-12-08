@@ -118,7 +118,9 @@ export async function apiFetch(endpoint, options = {}) {
 
   const response = await fetch(url, config);
 
-  if (response.status === 401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/student/login')) {
+  // Log the student out only when the student session itself is rejected (e.g. /auth/student/me),
+  // never because some other request was refused: students stay logged in until they press Logout.
+  if (response.status === 401 && cleanEndpoint.startsWith('/auth/student/') && !cleanEndpoint.startsWith('/auth/student/send-otp') && !cleanEndpoint.startsWith('/auth/student/verify-otp')) {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('codeguru_token');
       localStorage.removeItem('token');

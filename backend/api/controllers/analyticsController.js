@@ -168,7 +168,7 @@ export const broadcastAnalyticsUpdate = async () => {
 
 /**
  * Helper: Query live unique visitors count from active_sessions in Memory & MongoDB
- * 50-second active window (pairs with 8s client heartbeat) for rock-solid real-time accuracy.
+ * 50-second active window (pairs with the 20s client heartbeat) for rock-solid real-time accuracy.
  */
 export const getLiveVisitorsCount = async () => {
   const now = Date.now();

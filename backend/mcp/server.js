@@ -32,6 +32,7 @@ import { NavMenu } from '../models/NavMenu.js';
 import { Placement } from '../models/Placement.js';
 import { Settings } from '../models/Settings.js';
 import { Team } from '../models/Team.js';
+import { nextLeadId } from '../services/studentIdService.js';
 
 // stdio par stdout sirf MCP messages ke liye hai - koi bhi log stderr par bhejo
 console.log = console.error;
@@ -146,7 +147,7 @@ const COLLECTIONS = {
     sort: { createdAt: -1 },
     beforeCreate: async (data) => ({
       ...data,
-      leadId: data.leadId || `LEAD-${String(await nextSeq('leadId')).padStart(6, '0')}`
+      leadId: data.leadId || await nextLeadId()
     })
   },
   enrollments: {

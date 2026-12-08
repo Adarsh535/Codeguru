@@ -1,254 +1,147 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Bell, CheckCircle2, AlertCircle, Info, Trash2, CheckCheck, 
-  Filter, Search, Clock, ArrowRight, Settings, ShieldAlert, DollarSign, UserCheck, BookOpen 
+/**
+ * NOTIFICATIONS: live work queue for this staff member.
+ * Built from the records (see backend notificationsController): an item leaves
+ * the list once it is handled, so there is nothing to "mark as read".
+ */
+import React from 'react';
+import {
+  Bell, UserCheck, IndianRupee, ClipboardCheck, Users, MessageSquare, Wallet,
+  CalendarOff, RefreshCw, ArrowRight, CheckCircle2, AlertCircle, Contact2
 } from 'lucide-react';
-import { leadModel } from '../models/leadModel';
-import { enrollmentModel } from '../models/enrollmentModel';
+import { useWorkQueue } from '../controllers/useWorkQueue';
 
-export default function NotificationsView() {
-  const [notifications, setNotifications] = useState([]);
-  const [filterTab, setFilterTab] = useState('all');
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
+const ICONS = {
+  admissions: UserCheck, fees: IndianRupee, attendance: ClipboardCheck, leave: CalendarOff,
+  leads: Users, chat: MessageSquare, salary: Wallet, idcards: Contact2
+};
+const TONES = {
+  amber: 'bg-amber-50 text-amber-700 border-amber-200',
+  rose: 'bg-rose-50 text-rose-700 border-rose-200',
+  indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  blue: 'bg-blue-50 text-blue-700 border-blue-200',
+  emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  violet: 'bg-violet-50 text-violet-700 border-violet-200',
+  teal: 'bg-teal-50 text-teal-700 border-teal-200'
+};
 
-  useEffect(() => {
-    let isMounted = true;
-    const loadRealNotifications = async () => {
-      setLoading(true);
-      try {
-        const [leadsData, enrollmentsData] = await Promise.allSettled([
-          leadModel.getLeads(),
-          enrollmentModel.getEnrollments()
-        ]);
+const ago = (at) => {
+  if (!at) return '';
+  const ms = Date.now() - new Date(at).getTime();
+  if (Number.isNaN(ms)) return '';
+  const m = Math.round(ms / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  if (d < 31) return `${d} day${d > 1 ? 's' : ''} ago`;
+  return new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+};
 
-        const rawLeads = leadsData.status === 'fulfilled' 
-          ? (Array.isArray(leadsData.value) ? leadsData.value : leadsData.value?.leads || [])
-          : [];
-        const rawEnrollments = enrollmentsData.status === 'fulfilled'
-          ? (Array.isArray(enrollmentsData.value) ? enrollmentsData.value : enrollmentsData.value?.enrollments || [])
-          : [];
-
-        let readSet = new Set();
-        try {
-          readSet = new Set(JSON.parse(localStorage.getItem('codeguru_read_notifs') || '[]'));
-        } catch {
-          // ignore parsing error
-        }
-
-        const notifs = [];
-
-        rawEnrollments.forEach(enr => {
-          const id = `enr-${enr._id || enr.id}`;
-          notifs.push({
-            id,
-            title: 'Student Admission Application',
-            message: `${enr.studentName || enr.name || 'Student'} enrolled for ${enr.courseName || enr.batchName || 'Course'} (${enr.feeStatus || 'Pending'} payment).`,
-            timestamp: enr.createdAt ? new Date(enr.createdAt).toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent',
-            type: 'finance',
-            unread: !readSet.has(id) && (enr.status === 'Pending Verification' || enr.status === 'Pending'),
-            icon: DollarSign,
-            color: 'text-emerald-600 bg-emerald-50 border-emerald-200',
-            createdAt: enr.createdAt ? new Date(enr.createdAt).getTime() : 0
-          });
-        });
-
-        rawLeads.forEach(lead => {
-          const id = `lead-${lead._id || lead.id}`;
-          notifs.push({
-            id,
-            title: 'Course Inquiry Lead',
-            message: `${lead.name || 'Anonymous'} (${lead.phone || lead.email || 'No contact'}) requested info for ${lead.courseInterest || lead.course || 'Course'}.`,
-            timestamp: lead.createdAt ? new Date(lead.createdAt).toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent',
-            type: 'lead',
-            unread: !readSet.has(id) && lead.status === 'New',
-            icon: Bell,
-            color: 'text-blue-600 bg-blue-50 border-blue-200',
-            createdAt: lead.createdAt ? new Date(lead.createdAt).getTime() : 0
-          });
-        });
-
-        notifs.sort((a, b) => b.createdAt - a.createdAt);
-
-        if (isMounted) {
-          setNotifications(notifs);
-        }
-      } catch (err) {
-        console.error("Failed to load notifications:", err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-
-    loadRealNotifications();
-    return () => { isMounted = false; };
-  }, []);
-
-  const handleMarkAllRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, unread: false })));
-  };
-
-  const handleToggleRead = (id) => {
-    setNotifications(notifications.map(n => n.id === id ? { ...n, unread: !n.unread } : n));
-  };
-
-  const handleDelete = (id) => {
-    setNotifications(notifications.filter(n => n.id !== id));
-  };
-
-  const filteredNotifications = notifications.filter(n => {
-    if (filterTab === 'unread' && !n.unread) return false;
-    if (filterTab !== 'all' && filterTab !== 'unread' && n.type !== filterTab) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return n.title.toLowerCase().includes(q) || n.message.toLowerCase().includes(q);
-    }
-    return true;
-  });
-
-  const unreadCount = notifications.filter(n => n.unread).length;
+export default function NotificationsView({ onNavigate }) {
+  const { data, error, loading, reload } = useWorkQueue();
+  const groups = data?.groups || [];
+  const open = groups.filter((g) => g.count > 0);
+  const clear = groups.filter((g) => !g.count);
+  const go = (tab) => onNavigate && onNavigate(tab);
 
   return (
-    <div className="space-y-6">
-      {/* HEADER SECTION */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-              <Bell className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">System Notifications Hub</h1>
-              <p className="text-xs font-semibold text-slate-500">Live alerts for leads, enrollments, finance, and system activities</p>
-            </div>
+    <div className="space-y-6 max-w-5xl">
+      <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center">
+            <Bell className="w-5 h-5 text-rose-600" />
+          </div>
+          <div>
+            <h1 className="text-xl font-black text-slate-900">Notifications</h1>
+            <p className="text-xs font-semibold text-slate-500">Work waiting for you, live from the records. Items go away once handled.</p>
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          {unreadCount > 0 && (
-            <button
-              onClick={handleMarkAllRead}
-              className="px-4 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <CheckCheck className="w-4 h-4" />
-              <span>Mark All as Read ({unreadCount})</span>
-            </button>
+        <div className="flex items-center gap-3">
+          {data && (
+            <span className={`px-3 py-1.5 rounded-xl text-xs font-black border ${data.total ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
+              {data.total ? `${data.total} pending` : 'All clear'}
+            </span>
           )}
-          <button
-            onClick={() => setNotifications([])}
-            className="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4" />
-            <span>Clear All</span>
+          <button onClick={reload} className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer" title="Refresh">
+            <RefreshCw className={`w-4 h-4 text-slate-600 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
 
-      {/* FILTER TABS & SEARCH */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/80 overflow-x-auto shadow-2xs">
-          {[
-            { id: 'all', label: 'All', count: notifications.length },
-            { id: 'unread', label: 'Unread', count: unreadCount },
-            { id: 'lead', label: 'Leads' },
-            { id: 'finance', label: 'Finance' },
-            { id: 'academic', label: 'Academic' },
-            { id: 'system', label: 'System' }
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setFilterTab(tab.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                filterTab === tab.id
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <span>{tab.label}</span>
-              {tab.count !== undefined && (
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                  filterTab === tab.id ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                }`}>
-                  {tab.count}
-                </span>
-              )}
-            </button>
+      {error && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4" /> {error}
+        </div>
+      )}
+
+      {!data && !error && (
+        <div className="p-10 bg-white rounded-3xl border border-slate-200 text-center text-xs font-bold text-slate-400">Loading…</div>
+      )}
+
+      {data && groups.length === 0 && (
+        <div className="p-10 bg-white rounded-3xl border border-slate-200 text-center text-xs font-bold text-slate-500">
+          Your role has no work queues here.
+        </div>
+      )}
+
+      {data && open.length === 0 && groups.length > 0 && (
+        <div className="p-10 bg-white rounded-3xl border border-emerald-200 text-center flex flex-col items-center gap-2">
+          <CheckCircle2 className="w-10 h-10 text-emerald-500" />
+          <div className="text-sm font-black text-slate-900">Nothing pending</div>
+          <div className="text-xs text-slate-500">New admissions, overdue fees, punch-ins, leads and messages will show up here.</div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {open.map((g) => {
+          const Icon = ICONS[g.key] || Bell;
+          return (
+            <div key={g.key} className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col">
+              <div className="p-5 flex items-start justify-between gap-3 border-b border-slate-100">
+                <div className="flex items-start gap-3">
+                  <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${TONES[g.tone] || TONES.blue}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-black text-slate-900">{g.title}</div>
+                    <div className="text-[11px] font-semibold text-slate-500">
+                      {g.action}
+                      {g.amount ? ` · ₹${Number(g.amount).toLocaleString('en-IN')} total` : ''}
+                      {g.threads ? ` · ${g.threads} conversation${g.threads > 1 ? 's' : ''}` : ''}
+                    </div>
+                  </div>
+                </div>
+                <span className={`px-2.5 py-1 rounded-full text-xs font-black border ${TONES[g.tone] || TONES.blue}`}>{g.count}</span>
+              </div>
+              <ul className="divide-y divide-slate-100 flex-1">
+                {g.items.map((it) => (
+                  <li key={it.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-800 truncate">{it.title}</div>
+                      {it.sub && <div className="text-[11px] text-slate-500 truncate">{it.sub}</div>}
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-400 shrink-0">{ago(it.at)}</span>
+                  </li>
+                ))}
+              </ul>
+              <button onClick={() => go(g.tab)} className="px-5 py-3 text-xs font-black text-blue-600 hover:bg-blue-50 flex items-center justify-between border-t border-slate-100 cursor-pointer">
+                {g.count > g.items.length ? `Open all ${g.count}` : 'Open'} <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {clear.length > 0 && open.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {clear.map((g) => (
+            <span key={g.key} className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-[11px] font-bold flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" /> {g.title}: none
+            </span>
           ))}
         </div>
-
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search notification title or message..."
-            className="w-full pl-10 pr-4 py-2 rounded-2xl bg-white border border-slate-200 text-xs font-medium focus:outline-none focus:border-blue-500 shadow-2xs"
-          />
-        </div>
-      </div>
-
-      {/* NOTIFICATIONS FEED LIST */}
-      <div className="space-y-3">
-        {filteredNotifications.length === 0 ? (
-          <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center flex flex-col items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <p className="text-sm font-bold text-slate-700">No notifications found</p>
-            <p className="text-xs text-slate-500">You are all caught up! Clear filters to view past alerts.</p>
-          </div>
-        ) : (
-          filteredNotifications.map((n) => {
-            const Icon = n.icon;
-            return (
-              <div
-                key={n.id}
-                className={`bg-white p-4 sm:p-5 rounded-2xl border transition-all flex items-start gap-4 shadow-2xs ${
-                  n.unread ? 'border-blue-200 bg-blue-50/20' : 'border-slate-200/80 hover:border-slate-300'
-                }`}
-              >
-                <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${n.color}`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-extrabold text-slate-900">{n.title}</h3>
-                      {n.unread && (
-                        <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                      )}
-                    </div>
-                    <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {n.timestamp}
-                    </span>
-                  </div>
-                  <p className="text-xs font-medium text-slate-600 mt-1 leading-relaxed">{n.message}</p>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0 pt-0.5">
-                  <button
-                    onClick={() => handleToggleRead(n.id)}
-                    title={n.unread ? 'Mark as read' : 'Mark as unread'}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                  >
-                    <CheckCheck className={`w-4 h-4 ${n.unread ? 'text-slate-400' : 'text-blue-600'}`} />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(n.id)}
-                    title="Delete notification"
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
+      )}
     </div>
   );
 }

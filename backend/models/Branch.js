@@ -19,6 +19,11 @@ const branchSchema = new mongoose.Schema({
   gstNo: { type: String, default: '' },
   billSeries: { type: String, default: '' },
   managerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', default: null },
+  // Student self punch-in (GPS geofence + selfie). Off until the branch location is set.
+  lat: { type: Number, default: null },
+  lng: { type: Number, default: null },
+  punchRadiusM: { type: Number, default: 150, min: 30, max: 1000 },
+  studentPunch: { type: Boolean, default: false },
   isActive: { type: Boolean, default: true }
 }, {
   timestamps: true

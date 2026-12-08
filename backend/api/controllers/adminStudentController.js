@@ -14,6 +14,21 @@ import { Enrollment } from '../../models/Enrollment.js';
 import { recordAuditLog } from '../../services/auditService.js';
 import { cleanText } from '../../utils/sanitizeInput.js';
 import { branchFilter } from '../../services/accessService.js';
+import { Batch, Admission, Attendance, Payment, Certificate, CertificateRequest, PlacementRecord, ChatMessage } from '../../models/Academic.js';
+import { StudentPhoto } from '../../models/StudentPhoto.js';
+import { ChatPhoto } from '../../models/ChatPhoto.js';
+import { AttendanceSelfie } from '../../models/AttendanceSelfie.js';
+import { LeaveRequest } from '../../models/LeaveRequest.js';
+import { StudentNote } from '../../models/Teaching.js';
+import { Submission } from '../../models/Submission.js';
+import { isTeacherScoped, teacherStudentIds, canSeeStudent, maskPhone } from '../../services/teacherScope.js';
+
+/** What a teacher may see about a student: no full phone, email, address, Aadhaar, fees or lead link */
+const teacherView = (s, batches = []) => ({
+  id: String(s._id), studentId: s.studentId || '', name: s.name, phone: maskPhone(s.phone),
+  city: s.city || '', branchCode: s.branchCode || '', status: s.status, isActive: s.isActive !== false,
+  batches, limited: true
+});
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -21,7 +36,9 @@ export const listStudents = async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 25));
-    const scope = branchFilter(req.access);
+    const teacher = isTeacherScoped(req);
+    const scope = { ...branchFilter(req.access) };
+    if (teacher) scope._id = { $in: await teacherStudentIds(req) };
     const filter = { ...scope };
 
     const status = String(req.query.status || '');
@@ -33,7 +50,7 @@ export const listStudents = async (req, res) => {
     const search = String(req.query.search || '').trim().slice(0, 60);
     if (search) {
       const rx = new RegExp(escapeRegex(search), 'i');
-      filter.$or = [{ name: rx }, { studentId: rx }, { phone: rx }, { email: rx }];
+      filter.$or = teacher ? [{ name: rx }, { studentId: rx }] : [{ name: rx }, { studentId: rx }, { phone: rx }, { email: rx }];
     }
 
     const [items, total, counts] = await Promise.all([
@@ -44,7 +61,8 @@ export const listStudents = async (req, res) => {
 
     return res.json({
       success: true,
-      data: items.map((s) => ({ ...s.toPublicJSON(), isActive: s.isActive !== false, lastLoginAt: s.lastLoginAt, leadId: s.leadId || '' })),
+      data: items.map((s) => (teacher ? teacherView(s) : { ...s.toPublicJSON(), isActive: s.isActive !== false, lastLoginAt: s.lastLoginAt, leadId: s.leadId || '' })),
+      limited: teacher,
       total,
       page,
       pages: Math.max(1, Math.ceil(total / limit)),
@@ -63,6 +81,11 @@ export const getStudent = async (req, res) => {
     }
     const student = await Student.findOne({ _id: req.params.id, ...branchFilter(req.access) });
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (isTeacherScoped(req)) {
+      if (!(await canSeeStudent(req, student._id))) return res.status(404).json({ success: false, message: 'Student not found' });
+      const batches = await Batch.find({ teacherId: req.admin._id, students: student._id }).select('code name courseName').lean();
+      return res.json({ success: true, data: teacherView(student, batches.map((b) => ({ id: b._id, code: b.code, name: b.name, courseName: b.courseName }))) });
+    }
 
     const [leads, enrollments] = await Promise.all([
       Lead.find({ phone: student.phone }).sort({ createdAt: -1 }).limit(20).lean(),
@@ -92,6 +115,7 @@ const EDITABLE_TEXT = ['name', 'legalName', 'address', 'city', 'state'];
 
 export const updateStudent = async (req, res) => {
   try {
+    if (isTeacherScoped(req)) return res.status(403).json({ success: false, message: 'Teachers cannot edit student details' });
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ success: false, message: 'Invalid student id' });
     }
@@ -135,6 +159,10 @@ export const updateStudent = async (req, res) => {
       if (date && Number.isNaN(date.getTime())) {
         return res.status(400).json({ success: false, message: 'Invalid access date' });
       }
+      // catches typos like 2004 / 20266 (the date shows on the student ID card)
+      if (date && (date.getUTCFullYear() < 2020 || date.getUTCFullYear() > 2100)) {
+        return res.status(400).json({ success: false, message: 'Access date looks wrong. Please check the year.' });
+      }
       if (String(student.accessValidTill?.toISOString() ?? '') !== String(date?.toISOString() ?? '')) {
         changes.accessValidTill = { from: student.accessValidTill, to: date };
         student.accessValidTill = date;
@@ -167,5 +195,69 @@ export const updateStudent = async (req, res) => {
   } catch (error) {
     console.error('[updateStudent Error]:', error.message);
     return res.status(500).json({ success: false, message: 'Failed to update student' });
+  }
+};
+
+/**
+ * DELETE /api/admin/students/:id
+ * Refused once the student has any real history (enrollment, admission, a
+ * payment, a certificate or a placement record) — untick "Account active"
+ * instead so fees/certificates/placements keep a valid owner. Safe otherwise
+ * (e.g. a "Registered" visitor who never admitted): removes the lightweight
+ * records that hang off the student too (photo, chat, attendance, leave,
+ * notes, submissions) so nothing is left pointing at a deleted student.
+ */
+export const deleteStudent = async (req, res) => {
+  try {
+    if (isTeacherScoped(req)) return res.status(403).json({ success: false, message: 'Teachers cannot delete students' });
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid student id' });
+    }
+    const student = await Student.findOne({ _id: req.params.id, ...branchFilter(req.access) });
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+
+    const [enrollments, admissions, payments, certificates, placements] = await Promise.all([
+      Enrollment.countDocuments({ studentId: student._id.toString() }),
+      Admission.countDocuments({ studentRef: student._id }),
+      Payment.countDocuments({ studentRef: student._id }),
+      Certificate.countDocuments({ studentRef: student._id }),
+      PlacementRecord.countDocuments({ studentRef: student._id })
+    ]);
+    const blockers = [];
+    if (enrollments) blockers.push(`${enrollments} enrollment(s)`);
+    if (admissions) blockers.push(`${admissions} admission record(s)`);
+    if (payments) blockers.push(`${payments} payment(s)`);
+    if (certificates) blockers.push(`${certificates} certificate(s)`);
+    if (placements) blockers.push(`${placements} placement record(s)`);
+    if (blockers.length) {
+      return res.status(400).json({ success: false, message: `This student has ${blockers.join(', ')}. Untick "Account active" instead of deleting — deleting would orphan that history.` });
+    }
+
+    const ref = { studentRef: student._id };
+    await Promise.all([
+      StudentPhoto.deleteOne(ref),
+      ChatPhoto.deleteMany(ref),
+      AttendanceSelfie.deleteMany(ref),
+      ChatMessage.deleteMany(ref),
+      Attendance.deleteMany(ref),
+      CertificateRequest.deleteMany(ref),
+      LeaveRequest.deleteMany(ref),
+      StudentNote.deleteMany(ref),
+      Submission.deleteMany({ studentId: student._id }),
+      Batch.updateMany({ students: student._id }, { $pull: { students: student._id } })
+    ]);
+    await student.deleteOne();
+
+    await recordAuditLog({
+      action: 'STUDENT_DELETE',
+      targetType: 'Student',
+      targetId: student.studentId || student._id,
+      details: { name: student.name, phone: student.phone },
+      req
+    });
+    return res.json({ success: true, message: `${student.name} has been deleted.` });
+  } catch (error) {
+    console.error('[deleteStudent Error]:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to delete student' });
   }
 };

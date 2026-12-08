@@ -41,7 +41,7 @@ export function usePlacementsController() {
       if (typeof document !== 'undefined' && !document.hidden) {
         loadPlacements();
       }
-    }, 3000);
+    }, 60000); // realtime events refresh it at once; this is only a fallback
 
     return () => {
       clearInterval(interval);

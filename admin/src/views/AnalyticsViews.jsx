@@ -1,698 +1,593 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  BarChart2, TrendingUp, Users, DollarSign, Award, Calendar, 
-  Download, FileSpreadsheet, Filter, CheckCircle2, UserCheck, Loader2
+/**
+ * Analytics & reports, all from the portal records:
+ *   GET /api/admin/analytics/overview?months=N   (blocks by module right + branch)
+ *   GET /api/admin/reports, /api/admin/reports/:key?from=&to=
+ * No sample data: an empty branch shows empty charts.
+ * Chart colours: warm glass pair, validated light + dark (coral #E0503A / teal #009180,
+ * dark steps #F06A50 / #2BB3A0). Single-series charts use coral only and need no legend.
+ */
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  FileSpreadsheet, Download, Search, X, Loader2, AlertCircle, RefreshCw,
+  IndianRupee, TrendingUp, GraduationCap, BarChart3, Table2, UserCheck2
 } from 'lucide-react';
-import { enrollmentModel } from '../models/enrollmentModel';
-import { leadModel } from '../models/leadModel';
-import { adminCmsModel } from '../models/adminCmsModel';
+import { apiFetch } from '../models/apiClient';
 
-// Helper: Export Javascript Array of Objects to Real Browser CSV / Excel File
-function exportToCsv(filename, rows) {
-  if (!rows || !rows.length) return;
-  const separator = ',';
-  const keys = Object.keys(rows[0]);
+// ---------------------------------------------------------------------------
+// helpers
+// ---------------------------------------------------------------------------
+const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+const num = (n) => (Number(n) || 0).toLocaleString('en-IN');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthLabel = (ym) => { const [y, m] = String(ym).split('-'); return `${MONTHS[Number(m) - 1] || ''} ${String(y).slice(2)}`; };
 
-  const csvContent = [
-    keys.join(separator),
-    ...rows.map(row =>
-      keys.map(k => {
-        let cell = row[k] === null || row[k] === undefined ? '' : row[k].toString();
-        cell = cell.replace(/"/g, '""');
-        if (cell.search(/("|,|\n)/g) >= 0) {
-          cell = `"${cell}"`;
-        }
-        return cell;
-      }).join(separator)
-    )
-  ].join('\n');
+async function getJson(path) {
+  const res = await apiFetch(path);
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.success === false) throw new Error(json.message || `Request failed (${res.status})`);
+  return json.data;
+}
 
-  // \uFEFF Byte Order Mark ensures Microsoft Excel & Windows render UTF-8 currency symbols (₹) correctly
-  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+/** CSV with Excel BOM; cells that start like a formula are prefixed so Excel shows them as text */
+function exportToCsv(filename, columns, rows) {
+  if (!rows.length) return;
+  const cell = (v) => {
+    let s = v === null || v === undefined ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
+    s = s.replace(/"/g, '""');
+    return /[",\n\r]/.test(s) ? `"${s}"` : s;
+  };
+  const csv = [columns.map(cell).join(','), ...rows.map((r) => columns.map((c) => cell(r[c])).join(','))].join('\r\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.setAttribute('href', url);
-  link.setAttribute('download', filename);
-  link.style.visibility = 'hidden';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
   URL.revokeObjectURL(url);
 }
 
-// ==========================================
-// 1. DEDICATED REPORTS CENTER (11 CATEGORIES)
-// ==========================================
-export function ReportsView() {
-  const [exportingIndex, setExportingIndex] = useState(null);
-  const [successToast, setSuccessToast] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
-  
-  // Interactive Report Preview Modal State
-  const [previewModal, setPreviewModal] = useState(null); // { title, category, rows, filename }
-  const [modalSearch, setModalSearch] = useState('');
-
-  const reportsList = [
-    { id: 0, title: '1. Lead Inquiries Master Report', desc: 'Source-wise, city-wise & status breakdown of all leads.', category: 'CRM', iconColor: 'text-blue-600 bg-blue-50' },
-    { id: 1, title: '2. Student Admission Master Report', desc: 'Enrolled students, courses, discount & counselor allocation.', category: 'Admissions', iconColor: 'text-indigo-600 bg-indigo-50' },
-    { id: 2, title: '3. Total Revenue & Collection Report', desc: 'Itemized fee collections, payment modes (UPI/Cash/NEFT) & GST tax.', category: 'Finance', iconColor: 'text-emerald-600 bg-emerald-50' },
-    { id: 3, title: '4. Pending & Overdue Fee Report', desc: 'Student installment due dates, overdue amounts & pending balances.', category: 'Finance', iconColor: 'text-amber-600 bg-amber-50' },
-    { id: 4, title: '5. Student & Batch Attendance Report', desc: 'Daily/monthly batch attendance registers & < 75% warning logs.', category: 'Academic', iconColor: 'text-cyan-600 bg-cyan-50' },
-    { id: 5, title: '6. Course-wise Enrollment Report', desc: 'Student volume per course, total revenue per course & completion rate.', category: 'Courses', iconColor: 'text-purple-600 bg-purple-50' },
-    { id: 6, title: '7. Batch Occupancy & Schedule Report', desc: 'Batch start/end dates, max seat capacity & trainer allocations.', category: 'Batches', iconColor: 'text-sky-600 bg-sky-50' },
-    { id: 7, title: '8. Counselor Performance Leaderboard', desc: 'Call volume, leads assigned, follow-ups completed & conversion %.', category: 'Sales', iconColor: 'text-rose-600 bg-rose-50' },
-    { id: 8, title: '9. City-wise Lead & Admission Report', desc: 'Regional inquiry distribution across Pune, Ayodhya, Lucknow, etc.', category: 'Analytics', iconColor: 'text-teal-600 bg-teal-50' },
-    { id: 9, title: '10. Monthly Business Growth Report', desc: 'Month-over-month revenue growth, new student enrollments & targets.', category: 'Growth', iconColor: 'text-violet-600 bg-violet-50' },
-    { id: 10, title: '11. Lead Conversion Funnel Report', desc: 'Conversion percentages across all pipeline stages.', category: 'Funnel', iconColor: 'text-orange-600 bg-orange-50' }
-  ];
-
-  // Helper to generate real/modeled report data rows
-  const generateReportRows = async (reportIndex, reportTitle) => {
-    const [leadsList, enrollmentsList, coursesList] = await Promise.all([
-      leadModel.getLeads().catch(() => []),
-      enrollmentModel.getEnrollments().catch(() => []),
-      adminCmsModel.getCourses().catch(() => [])
-    ]);
-
-    let dataRows = [];
-
-    switch (reportIndex) {
-      case 0: // 1. Lead Inquiries Master Report
-        dataRows = (leadsList.length > 0 ? leadsList : [
-          { id: 'CG-LEAD-101', name: 'Saurabh Kumar', phone: '9876543210', course: 'Full Stack Web Development (MERN)', location: 'Ayodhya, UP', status: 'New', createdAt: new Date().toISOString() },
-          { id: 'CG-LEAD-102', name: 'Ananya Mishra', phone: '9123456789', course: 'Python AI & Data Science', location: 'Lucknow, UP', status: 'Contacted', createdAt: new Date().toISOString() },
-          { id: 'CG-LEAD-103', name: 'Rahul Verma', phone: '9845123456', course: 'Full Stack Web Development (MERN)', location: 'Kanpur, UP', status: 'Enrolled', createdAt: new Date().toISOString() }
-        ]).map((l, i) => ({
-          'Lead ID': l.id || `CG-LEAD-${101 + i}`,
-          'Student Name': l.name || 'Anonymous Lead',
-          'Phone Number': l.phone || 'N/A',
-          'Course Interested': l.course || 'Full Stack Web Dev',
-          'City / Location': l.location || l.city || 'Ayodhya, UP',
-          'Inquiry Status': l.status || 'New',
-          'Created Date': l.createdAt ? new Date(l.createdAt).toLocaleDateString('en-IN') : new Date().toLocaleDateString('en-IN')
-        }));
-        break;
-
-      case 1: // 2. Student Admission Master Report
-        dataRows = (enrollmentsList.length > 0 ? enrollmentsList : [
-          { enrollmentId: 'CG-STU-0001', studentName: 'Aarav Patel', studentPhone: '9876543210', studentEmail: 'aarav@gmail.com', courseName: 'Full Stack Web Dev (MERN)', batchCode: 'FS-42', feeStatus: 'Paid', fee: '₹35,000', paidAmount: '₹35,000', pendingAmount: '₹0', startDate: '15 Aug 2026' },
-          { enrollmentId: 'CG-STU-0002', studentName: 'Pooja Sharma', studentPhone: '9833214567', studentEmail: 'pooja@gmail.com', courseName: 'Data Science Masterclass', batchCode: 'DS-18', feeStatus: 'Pending', fee: '₹40,000', paidAmount: '₹20,000', pendingAmount: '₹20,000', startDate: '01 Sep 2026' }
-        ]).map((e, i) => ({
-          'Enrollment ID': e.enrollmentId || e._id || `CG-STU-000${i+1}`,
-          'Student Name': e.studentName || 'Student',
-          'Phone': e.studentPhone || 'N/A',
-          'Email': e.studentEmail || 'N/A',
-          'Course Enrolled': e.courseName || 'Full Stack Web Dev',
-          'Batch Code': e.batchCode || 'FS-42',
-          'Fee Status': e.feeStatus || 'Paid',
-          'Total Course Fee': e.fee || '₹35,000',
-          'Amount Paid': e.paidAmount || '₹35,000',
-          'Amount Pending': e.pendingAmount || '₹0',
-          'Admission Date': e.startDate || new Date().toLocaleDateString('en-IN')
-        }));
-        break;
-
-      case 2: // 3. Total Revenue & Collection Report
-        dataRows = (enrollmentsList.length > 0 ? enrollmentsList : [
-          { studentName: 'Aarav Patel', courseName: 'Full Stack Web Dev (MERN)', fee: '₹35,000', paidAmount: '₹35,000', startDate: '15 Aug 2026' },
-          { studentName: 'Pooja Sharma', courseName: 'Data Science Masterclass', fee: '₹40,000', paidAmount: '₹20,000', startDate: '01 Sep 2026' }
-        ]).map((e, i) => ({
-          'Transaction ID': `TXN-2026-${1000 + i}`,
-          'Student Name': e.studentName || 'Student',
-          'Course': e.courseName || 'Full Stack Web Dev',
-          'Total Fee': e.fee || '₹35,000',
-          'Fee Collected': e.paidAmount || '₹35,000',
-          'Payment Mode': i % 2 === 0 ? 'UPI / Online QR' : 'Bank NEFT',
-          'GST Tax (18%)': 'Included',
-          'Status': 'Cleared & Verified',
-          'Date': e.startDate || new Date().toLocaleDateString('en-IN')
-        }));
-        break;
-
-      case 3: // 4. Pending & Overdue Fee Report
-        dataRows = (enrollmentsList.filter(e => e.pendingAmount && e.pendingAmount !== '₹0').length > 0 
-          ? enrollmentsList.filter(e => e.pendingAmount && e.pendingAmount !== '₹0')
-          : [
-              { enrollmentId: 'CG-STU-0002', studentName: 'Pooja Sharma', studentPhone: '9833214567', courseName: 'Data Science Masterclass', fee: '₹40,000', paidAmount: '₹20,000', pendingAmount: '₹20,000' },
-              { enrollmentId: 'CG-STU-0004', studentName: 'Vikram Singh', studentPhone: '9812345678', courseName: 'Full Stack Web Dev', fee: '₹35,000', paidAmount: '₹20,000', pendingAmount: '₹15,000' }
-            ]
-        ).map((e, i) => ({
-          'Enrollment ID': e.enrollmentId || `CG-STU-00${i+1}`,
-          'Student Name': e.studentName || 'Student',
-          'Phone Number': e.studentPhone || 'N/A',
-          'Course Name': e.courseName || 'Full Stack Web Dev',
-          'Total Fee': e.fee || '₹35,000',
-          'Paid Amount': e.paidAmount || '₹20,000',
-          'Pending Balance': e.pendingAmount || '₹15,000',
-          'Overdue Status': 'Installment Pending',
-          'Next Due Date': '25 Oct 2026'
-        }));
-        break;
-
-      case 4: // 5. Student & Batch Attendance Report
-        dataRows = (enrollmentsList.length > 0 ? enrollmentsList : [
-          { enrollmentId: 'CG-STU-0001', studentName: 'Aarav Patel', courseName: 'Full Stack Web Dev (MERN)', batchCode: 'FS-42' },
-          { enrollmentId: 'CG-STU-0002', studentName: 'Pooja Sharma', courseName: 'Data Science Masterclass', batchCode: 'DS-18' }
-        ]).map((e, i) => ({
-          'Student ID': e.enrollmentId || `CG-STU-000${i+1}`,
-          'Student Name': e.studentName || 'Student',
-          'Course': e.courseName || 'Full Stack Web Dev',
-          'Batch Code': e.batchCode || 'FS-42',
-          'Total Classes': 48,
-          'Classes Attended': i === 0 ? 46 : 44,
-          'Attendance %': i === 0 ? '95.8%' : '91.6%',
-          'Status': 'Healthy (>75%)'
-        }));
-        break;
-
-      case 5: // 6. Course-wise Enrollment Report
-        dataRows = (coursesList.length > 0 ? coursesList : [
-          { title: 'Full Stack Web Development (MERN)', category: 'coding', duration: '6 Months', price: '₹35,000' },
-          { title: 'Data Science & AI Masterclass', category: 'coding', duration: '6 Months', price: '₹40,000' },
-          { title: 'Python & Django Bootcamp', category: 'coding', duration: '4 Months', price: '₹25,000' }
-        ]).map((c, i) => {
-          const count = enrollmentsList.filter(e => (e.courseName || '').toLowerCase().includes(c.title.toLowerCase().split(' ')[0])).length || (i === 0 ? 18 : 8);
-          return {
-            'Course Title': c.title,
-            'Category': c.category || 'Coding',
-            'Duration': c.duration || '6 Months',
-            'Course Fee': c.price || '₹35,000',
-            'Enrolled Students': count,
-            'Total Revenue': `₹${(count * 35000).toLocaleString('en-IN')}`,
-            'Completion Rate': '95%'
-          };
-        });
-        break;
-
-      case 6: // 7. Batch Occupancy & Schedule Report
-        dataRows = [
-          { 'Batch ID': 'FS-42', 'Course Track': 'Full Stack Web Dev (MERN)', 'Start Date': '15 Aug 2026', 'End Date': '15 Dec 2026', 'Timing': '09:00 AM - 11:00 AM', 'Mentor': 'Vikrant Shinde', 'Seats Filled': 22, 'Max Capacity': 25, 'Occupancy': '88%', 'Status': 'Ongoing' },
-          { 'Batch ID': 'DS-18', 'Course Track': 'Data Science & AI Masterclass', 'Start Date': '01 Sep 2026', 'End Date': '01 Jan 2027', 'Timing': '11:30 AM - 01:30 PM', 'Mentor': 'Anjali Saxena', 'Seats Filled': 18, 'Max Capacity': 20, 'Occupancy': '90%', 'Status': 'Ongoing' },
-          { 'Batch ID': 'WD-05', 'Course Track': 'Frontend React & Next.js', 'Start Date': '20 Sep 2026', 'End Date': '20 Nov 2026', 'Timing': '02:00 PM - 04:00 PM', 'Mentor': 'Aman Gupta', 'Seats Filled': 15, 'Max Capacity': 20, 'Occupancy': '75%', 'Status': 'Enrolling' }
-        ];
-        break;
-
-      case 7: // 8. Counselor Performance Leaderboard
-        dataRows = [
-          { 'Counselor Name': 'Super Admin', 'Assigned Leads': leadsList.length || 26, 'Calls Placed': (leadsList.length || 26) * 3, 'Follow-ups Done': 24, 'Admissions Converted': leadsList.filter(l => l.status === 'Enrolled').length || 7, 'Conversion Rate': '27.0%' },
-          { 'Counselor Name': 'Aarav Sharma', 'Assigned Leads': 15, 'Calls Placed': 45, 'Follow-ups Done': 14, 'Admissions Converted': 4, 'Conversion Rate': '26.6%' },
-          { 'Counselor Name': 'Priya Singh', 'Assigned Leads': 12, 'Calls Placed': 36, 'Follow-ups Done': 11, 'Admissions Converted': 3, 'Conversion Rate': '25.0%' }
-        ];
-        break;
-
-      case 8: // 9. City-wise Lead & Admission Report
-        const cityMap = {};
-        (leadsList.length > 0 ? leadsList : [
-          { location: 'Ayodhya, UP' }, { location: 'Ayodhya, UP' }, { location: 'Lucknow, UP' }, { location: 'Kanpur, UP' }, { location: 'Noida, UP' }
-        ]).forEach(l => {
-          const city = l.location || l.city || 'Ayodhya, UP';
-          cityMap[city] = (cityMap[city] || 0) + 1;
-        });
-        dataRows = Object.keys(cityMap).map(city => ({
-          'City / Region': city,
-          'Total Inquiries': cityMap[city],
-          'Converted Admissions': Math.ceil(cityMap[city] * 0.25),
-          'Pending Inquiries': Math.floor(cityMap[city] * 0.75),
-          'Regional Share': `${Math.round((cityMap[city] / (leadsList.length || 5)) * 100)}%`
-        }));
-        break;
-
-      case 9: // 10. Monthly Business Growth Report
-        dataRows = [
-          { 'Month': 'August 2026', 'Lead Inquiries': 18, 'New Admissions': 5, 'Monthly Collection': '₹1,75,000', 'Outstanding Pending': '₹20,000', 'MoM Growth': '+12%' },
-          { 'Month': 'September 2026', 'Lead Inquiries': 22, 'New Admissions': 6, 'Monthly Collection': '₹2,10,000', 'Outstanding Pending': '₹15,000', 'MoM Growth': '+20%' },
-          { 'Month': 'October 2026', 'Lead Inquiries': leadsList.length || 26, 'New Admissions': leadsList.filter(l => l.status === 'Enrolled').length || 7, 'Monthly Collection': '₹2,45,000', 'Outstanding Pending': '₹10,000', 'MoM Growth': '+16%' }
-        ];
-        break;
-
-      case 10: // 11. Lead Conversion Funnel Report
-        const total = leadsList.length || 26;
-        const newL = leadsList.filter(l => l.status === 'New' || !l.status).length || 17;
-        const contL = leadsList.filter(l => l.status === 'Contacted').length || 1;
-        const progL = leadsList.filter(l => l.status === 'In Progress').length || 1;
-        const enrL = leadsList.filter(l => l.status === 'Enrolled').length || 7;
-        dataRows = [
-          { 'Pipeline Stage': '1. New Inquiries', 'Volume': newL, 'Conversion %': `${Math.round((newL/total)*100)}%`, 'Status': 'Initial Touch' },
-          { 'Pipeline Stage': '2. Contacted / Call', 'Volume': contL, 'Conversion %': `${Math.round((contL/total)*100)}%`, 'Status': 'Active Follow-up' },
-          { 'Pipeline Stage': '3. Counseling In Progress', 'Volume': progL, 'Conversion %': `${Math.round((progL/total)*100)}%`, 'Status': 'Course Demo' },
-          { 'Pipeline Stage': '4. Enrolled Student', 'Volume': enrL, 'Conversion %': `${Math.round((enrL/total)*100)}%`, 'Status': 'Admission Confirmed' }
-        ];
-        break;
-
-      default:
-        dataRows = [{ 'Report': reportTitle, 'Status': 'Generated', 'Date': new Date().toISOString() }];
-    }
-
-    return dataRows;
+function useOverview(months) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const load = async () => {
+    setLoading(true);
+    setError('');
+    try { setData(await getJson(`/admin/analytics/overview?months=${months}`)); } catch (e) { setError(e.message); }
+    setLoading(false);
   };
+  useEffect(() => { load(); }, [months]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { data, error, loading, reload: load };
+}
 
-  // Direct CSV Export Handler
-  const handleExportReport = async (reportIndex, reportTitle) => {
-    setExportingIndex(reportIndex);
+// ---------------------------------------------------------------------------
+// building blocks
+// ---------------------------------------------------------------------------
+const SERIES = [
+  { bar: 'bg-[#E0503A] dark:bg-[#F06A50]', dot: 'bg-[#E0503A] dark:bg-[#F06A50]' },
+  { bar: 'bg-[#009180] dark:bg-[#2BB3A0]', dot: 'bg-[#009180] dark:bg-[#2BB3A0]' }
+];
 
-    try {
-      const sanitizedTitle = reportTitle.split('. ')[1] || reportTitle;
-      const filename = sanitizedTitle.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
-      
-      const dataRows = await generateReportRows(reportIndex, reportTitle);
-      exportToCsv(filename, dataRows);
-      
-      setSuccessToast(`Downloaded ${filename} successfully!`);
-      setTimeout(() => setSuccessToast(''), 4000);
-    } catch (err) {
-      console.error('Error generating report:', err);
-    } finally {
-      setExportingIndex(null);
-    }
-  };
-
-  // Open Interactive Preview Modal
-  const handlePreviewReport = async (reportIndex, reportTitle, reportCategory) => {
-    setExportingIndex(reportIndex);
-    try {
-      const sanitizedTitle = reportTitle.split('. ')[1] || reportTitle;
-      const filename = sanitizedTitle.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
-      
-      const rows = await generateReportRows(reportIndex, reportTitle);
-      setPreviewModal({
-        title: reportTitle,
-        category: reportCategory,
-        filename,
-        rows
-      });
-      setModalSearch('');
-    } catch (err) {
-      console.error('Error previewing report:', err);
-    } finally {
-      setExportingIndex(null);
-    }
-  };
-
-  // Filtered reports list
-  const filteredReports = reportsList.filter(r => {
-    const matchesCat = selectedCategory === 'ALL' || r.category.toUpperCase() === selectedCategory.toUpperCase();
-    const matchesSearch = !searchQuery || r.title.toLowerCase().includes(searchQuery.toLowerCase()) || r.desc.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCat && matchesSearch;
-  });
-
-  // Filter rows inside preview modal
-  const modalRows = (previewModal?.rows || []).filter(row => {
-    if (!modalSearch) return true;
-    const term = modalSearch.toLowerCase();
-    return Object.values(row).some(val => String(val).toLowerCase().includes(term));
-  });
-
+function Header({ icon: Icon, title, sub, months, setMonths, onReload, loading }) {
   return (
-    <div className="space-y-6">
-      {/* HEADER BANNER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[11px] font-extrabold border border-blue-100 mb-2">
-            <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
-            11 Enterprise Reports • Live Database Connected
-          </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            Dedicated Reports & Analytics Hub
-          </h1>
-          <p className="text-xs font-semibold text-slate-500 mt-0.5">
-            View live interactive reports on screen or export verified CSV & Excel spreadsheets
-          </p>
-        </div>
-
-        {/* TOAST SUCCESS NOTIFICATION */}
-        {successToast && (
-          <div className="bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-2xl shadow-lg flex items-center gap-2 animate-fade-in shrink-0">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>{successToast}</span>
-          </div>
-        )}
+    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+      <div>
+        <h1 className="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2"><Icon className="w-5 h-5 text-blue-600" /> {title}</h1>
+        <p className="text-xs font-semibold text-slate-500">{sub}</p>
       </div>
-
-      {/* SEARCH & CATEGORY FILTER BAR */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs">
-        {/* Category Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-          {['ALL', 'CRM', 'Admissions', 'Finance', 'Academic', 'Courses', 'Sales', 'Growth'].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                selectedCategory === cat 
-                  ? 'bg-blue-600 text-white shadow-xs font-extrabold' 
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-              }`}
-            >
-              {cat === 'ALL' ? 'All (11)' : cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Search Input */}
-        <div className="relative min-w-[240px]">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search report by name..."
-            className="w-full px-3.5 py-1.5 pl-9 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:border-blue-500"
-          />
-          <Filter className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-        </div>
-      </div>
-
-      {/* 11 REPORTS CARDS GRID */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredReports.map((r) => {
-          const isExporting = exportingIndex === r.id;
-
-          return (
-            <div 
-              key={r.id} 
-              className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-2xs space-y-4 hover:border-blue-300 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 uppercase border border-blue-100">
-                    {r.category}
-                  </span>
-                  <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Live Sync
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-600 transition-colors">
-                    {r.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 font-medium mt-1 leading-relaxed">
-                    {r.desc}
-                  </p>
-                </div>
-              </div>
-
-              {/* ACTION BUTTONS: PREVIEW & EXPORT */}
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
-                {/* 1. Preview on Screen */}
-                <button
-                  onClick={() => handlePreviewReport(r.id, r.title, r.category)}
-                  disabled={isExporting}
-                  className="py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-600 text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  title="View data table on screen"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5" />
-                  <span>Preview Data</span>
-                </button>
-
-                {/* 2. Download CSV / Excel */}
-                <button
-                  onClick={() => handleExportReport(r.id, r.title)}
-                  disabled={isExporting}
-                  className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  title="Download CSV spreadsheet"
-                >
-                  {isExporting ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Exporting...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Export CSV</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* ========================================================= */}
-      {/* INTERACTIVE REPORT PREVIEW MODAL                         */}
-      {/* ========================================================= */}
-      {previewModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-modal-slide-up">
-            {/* Modal Header */}
-            <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 uppercase">
-                    {previewModal.category}
-                  </span>
-                  <span className="text-xs font-bold text-slate-400">
-                    {previewModal.rows.length} Total Records
-                  </span>
-                </div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 mt-1">
-                  {previewModal.title}
-                </h2>
-              </div>
-
-              {/* Modal Actions */}
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => {
-                    exportToCsv(previewModal.filename, previewModal.rows);
-                    setSuccessToast(`Downloaded ${previewModal.filename}!`);
-                    setTimeout(() => setSuccessToast(''), 4000);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-blue-600 text-white font-extrabold text-xs hover:bg-blue-700 transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download CSV / Excel</span>
-                </button>
-                <button
-                  onClick={() => setPreviewModal(null)}
-                  className="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-300 transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-
-            {/* Modal Filter Sub-bar */}
-            <div className="px-5 sm:px-6 py-2.5 bg-white border-b border-slate-100 flex items-center justify-between gap-3">
-              <input
-                type="text"
-                value={modalSearch}
-                onChange={(e) => setModalSearch(e.target.value)}
-                placeholder="Search within this report table..."
-                className="w-full max-w-sm px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:border-blue-500"
-              />
-              <span className="text-xs font-bold text-slate-400 shrink-0">
-                Showing {modalRows.length} of {previewModal.rows.length} rows
-              </span>
-            </div>
-
-            {/* Modal Scrollable Table */}
-            <div className="flex-1 overflow-auto p-4 sm:p-6 scrollbar-thin">
-              {modalRows.length > 0 ? (
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-slate-100 text-[11px] font-extrabold text-slate-600 uppercase border-b border-slate-200 sticky top-0">
-                      {Object.keys(modalRows[0]).map((colKey, cIdx) => (
-                        <th key={cIdx} className="py-2.5 px-3 whitespace-nowrap">
-                          {colKey}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs font-medium">
-                    {modalRows.map((row, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-slate-50/80 transition-colors">
-                        {Object.values(row).map((val, cellIdx) => (
-                          <td key={cellIdx} className="py-2.5 px-3 text-slate-800 whitespace-nowrap">
-                            {String(val)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <div className="py-12 text-center text-slate-400 font-semibold text-xs">
-                  No records match your search query.
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-semibold px-6">
-              <span>Format: Standard CSV / Microsoft Excel Compatible (UTF-8 BOM)</span>
-              <span className="text-slate-400">CodeGuru Enterprise Reporting Engine</span>
-            </div>
+      {setMonths && (
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+            {[6, 12, 24].map((m) => (
+              <button key={m} onClick={() => setMonths(m)}
+                className={`px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer ${months === m ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs' : 'text-slate-500'}`}>
+                {m} months
+              </button>
+            ))}
           </div>
+          <button onClick={onReload} className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer" title="Refresh">
+            <RefreshCw className={`w-4 h-4 text-slate-600 ${loading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       )}
     </div>
   );
 }
 
+function Stat({ label, value, sub, tone = 'text-slate-900 dark:text-slate-100' }) {
+  return (
+    <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+      <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">{label}</div>
+      <div className={`text-2xl font-black mt-1 ${tone}`}>{value}</div>
+      {sub && <div className="text-[11px] font-semibold text-slate-500 mt-0.5">{sub}</div>}
+    </div>
+  );
+}
+
+function Panel({ title, sub, children, right }) {
+  return (
+    <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-black text-slate-900 dark:text-slate-100">{title}</h3>
+          {sub && <p className="text-[11px] font-semibold text-slate-500">{sub}</p>}
+        </div>
+        {right}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Vertical bars per month, one or two series on one axis (same unit).
+ * Hover shows the month's values; "Table" shows the same numbers as a table.
+ */
+function ColumnChart({ rows, series, format = num, height = 180 }) {
+  const [hover, setHover] = useState(null);
+  const [asTable, setAsTable] = useState(false);
+  const max = Math.max(1, ...rows.flatMap((r) => series.map((s) => Number(r[s.key]) || 0)));
+  const ticks = [max, max / 2, 0];
+  const empty = rows.every((r) => series.every((s) => !Number(r[s.key])));
+  const step = rows.length > 12 ? 2 : 1;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        {series.length > 1 ? (
+          <div className="flex items-center gap-4 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+            {series.map((s, i) => (
+              <span key={s.key} className="flex items-center gap-1.5"><span className={`w-2.5 h-2.5 rounded-sm ${SERIES[i].dot}`} />{s.name}</span>
+            ))}
+          </div>
+        ) : <span />}
+        <button onClick={() => setAsTable((v) => !v)} className="text-[11px] font-bold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 flex items-center gap-1 cursor-pointer">
+          {asTable ? <><BarChart3 className="w-3.5 h-3.5" /> Chart</> : <><Table2 className="w-3.5 h-3.5" /> Table</>}
+        </button>
+      </div>
+
+      {asTable ? (
+        <div className="overflow-x-auto max-h-72">
+          <table className="w-full text-xs">
+            <thead><tr className="text-left text-[11px] font-extrabold text-slate-500 border-b border-slate-200 dark:border-slate-700">
+              <th className="py-1.5 pr-3">Month</th>{series.map((s) => <th key={s.key} className="py-1.5 pr-3 text-right">{s.name}</th>)}
+            </tr></thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {rows.map((r) => (
+                <tr key={r.month}><td className="py-1.5 pr-3 font-semibold text-slate-700 dark:text-slate-300">{monthLabel(r.month)}</td>
+                  {series.map((s) => <td key={s.key} className="py-1.5 pr-3 text-right font-bold text-slate-900 dark:text-slate-100">{format(r[s.key])}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="relative pl-12">
+          {/* recessive grid + axis labels */}
+          {ticks.map((t, i) => (
+            <div key={i} className="absolute left-0 right-0 flex items-center" style={{ top: `${(i / 2) * height}px` }}>
+              <span className="w-11 text-right pr-1.5 text-[10px] font-semibold text-slate-400 -translate-y-1/2">{format(t)}</span>
+              <div className={`flex-1 border-t ${i === 2 ? 'border-slate-300 dark:border-slate-600' : 'border-dashed border-slate-100 dark:border-slate-800'}`} />
+            </div>
+          ))}
+          <div className="relative flex items-end gap-[2px]" style={{ height }}>
+            {rows.map((r, idx) => (
+              <div key={r.month} className="relative flex-1 h-full flex items-end justify-center gap-[2px] cursor-default"
+                onMouseEnter={() => setHover(idx)} onMouseLeave={() => setHover(null)}>
+                {hover === idx && <div className="absolute inset-y-0 -inset-x-px bg-slate-100/70 dark:bg-slate-800/60 rounded" />}
+                {series.map((s, i) => {
+                  const v = Number(r[s.key]) || 0;
+                  return (
+                    <div key={s.key} className={`relative w-full max-w-[22px] rounded-t-[4px] ${SERIES[i].bar}`}
+                      style={{ height: v ? `${Math.max(2, (v / max) * height)}px` : 0 }} />
+                  );
+                })}
+                {hover === idx && (
+                  <div className={`absolute bottom-full mb-2 z-20 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold shadow-lg whitespace-nowrap pointer-events-none ${idx > rows.length / 2 ? 'right-0' : 'left-0'}`}>
+                    <div className="font-black mb-0.5">{monthLabel(r.month)}</div>
+                    {series.map((s, i) => (
+                      <div key={s.key} className="flex items-center gap-1.5"><span className={`w-2 h-2 rounded-sm ${SERIES[i].dot}`} />{s.name}: {format(r[s.key])}</div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-[2px] mt-1.5">
+            {rows.map((r, idx) => (
+              <div key={r.month} className="flex-1 text-center text-[10px] font-semibold text-slate-400 truncate">{idx % step === 0 ? monthLabel(r.month) : ''}</div>
+            ))}
+          </div>
+          {empty && <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-slate-400 pl-12">No records in this period</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Horizontal bars for a ranked breakdown (single hue). */
+function HBars({ rows, format = num, empty = 'No records in this period' }) {
+  const [hover, setHover] = useState(null);
+  const max = Math.max(1, ...rows.map((r) => Number(r.value) || 0));
+  if (!rows.length) return <div className="text-xs font-semibold text-slate-400 py-4 text-center">{empty}</div>;
+  return (
+    <div className="space-y-2.5">
+      {rows.map((r, i) => (
+        <div key={`${r.label}-${i}`} className="text-xs" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+          <div className="flex items-center justify-between gap-3 mb-1">
+            <span className="font-bold text-slate-700 dark:text-slate-300 truncate">{r.label}</span>
+            <span className="font-black text-slate-900 dark:text-slate-100 shrink-0">{format(r.value)}{r.sub ? <span className="text-slate-400 font-semibold"> · {r.sub}</span> : null}</span>
+          </div>
+          <div className={`h-2 rounded-full ${hover === i ? 'bg-slate-200 dark:bg-slate-700' : 'bg-slate-100 dark:bg-slate-800'}`}>
+            <div className={`h-2 rounded-full ${SERIES[0].bar}`} style={{ width: `${Math.max(2, (Number(r.value) / max) * 100)}%` }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SimpleTable({ columns, rows, empty = 'No records in this period' }) {
+  if (!rows.length) return <div className="text-xs font-semibold text-slate-400 py-4 text-center">{empty}</div>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs">
+        <thead><tr className="text-left text-[11px] font-extrabold text-slate-500 border-b border-slate-200 dark:border-slate-700">
+          {columns.map((c) => <th key={c.key} className={`py-2 pr-3 ${c.right ? 'text-right' : ''}`}>{c.label}</th>)}
+        </tr></thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          {rows.map((r, i) => (
+            <tr key={i}>{columns.map((c) => (
+              <td key={c.key} className={`py-2 pr-3 ${c.right ? 'text-right font-bold text-slate-900 dark:text-slate-100' : 'font-semibold text-slate-700 dark:text-slate-300'}`}>
+                {c.format ? c.format(r[c.key], r) : r[c.key]}
+              </td>
+            ))}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Shell({ icon, title, sub, block, blockName, render }) {
+  const [months, setMonths] = useState(12);
+  const { data, error, loading, reload } = useOverview(months);
+  const b = data?.[block];
+  return (
+    <div className="space-y-6">
+      <Header icon={icon} title={title} sub={sub} months={months} setMonths={setMonths} onReload={reload} loading={loading} />
+      {error && <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {error}</div>}
+      {!data && !error && <div className="p-10 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-slate-400">Loading…</div>}
+      {data && !b && <div className="p-10 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-slate-500">Your role cannot see {blockName}.</div>}
+      {data && b && render(b, data)}
+    </div>
+  );
+}
+
+const MODE_LABEL = { cash: 'Cash', upi: 'UPI', bank: 'Bank transfer', card: 'Card', cheque: 'Cheque' };
+
 // ==========================================
-// 2. REVENUE ANALYTICS VIEW
+// REVENUE
 // ==========================================
 export function RevenueAnalyticsView() {
-  const [enrollments, setEnrollments] = useState([]);
-
-  useEffect(() => {
-    enrollmentModel.getEnrollments().then(data => {
-      setEnrollments(Array.isArray(data) ? data : []);
-    }).catch(() => setEnrollments([]));
-  }, []);
-
-  let totalCollected = 0;
-  enrollments.forEach(item => {
-    const paid = parseInt((item.paidAmount || item.fee || '0').toString().replace(/[^0-9]/g, ''), 10) || 0;
-    totalCollected += paid;
-  });
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-black text-slate-900 tracking-tight">Revenue & Collection Analytics</h1>
-          <p className="text-xs font-semibold text-slate-500">Track month-over-month collection growth, course contribution & pending fee trends</p>
-        </div>
-        <div className="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-2xl text-right shrink-0">
-          <span className="text-[10px] font-extrabold text-emerald-800 uppercase block">Total Collection</span>
-          <span className="text-xl font-black text-emerald-600">₹{totalCollected.toLocaleString('en-IN')}</span>
-        </div>
-      </div>
-
-      <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs space-y-4">
-        <h3 className="text-base font-black text-slate-900">Real-time Revenue Summary</h3>
-        {enrollments.length > 0 ? (
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-            <span className="font-extrabold text-slate-800 text-xs">Total Payments Recorded ({enrollments.length} enrollments)</span>
-            <span className="font-black text-emerald-600 text-sm">₹{totalCollected.toLocaleString('en-IN')}</span>
+    <Shell icon={IndianRupee} title="Revenue & collection" sub="Fee receipts, expenses and dues of your branch, from the finance records." block="revenue" blockName="finance numbers"
+      render={(r) => (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <Stat label="Collected" value={inr(r.collected)} sub={`${num(r.receipts)} receipts`} />
+            <Stat label="Expenses" value={inr(r.expenses)} sub="incl. salary paid" />
+            <Stat label="Net" value={inr(r.net)} tone={r.net < 0 ? 'text-rose-600' : 'text-emerald-600'} sub="collected − expenses" />
+            <Stat label="Pending fees" value={inr(r.outstanding)} sub={`${num(r.outstandingCount)} students · ${inr(r.overdue)} overdue`} tone={r.overdue ? 'text-rose-600' : undefined} />
           </div>
-        ) : (
-          <div className="p-8 rounded-2xl bg-slate-50 text-center text-slate-500 text-xs font-bold">
-            No revenue transaction records in database yet. Add student enrollments to populate revenue analytics.
+          <Panel title="Collected and spent, month by month" sub="Hover a month for exact amounts">
+            <ColumnChart rows={r.monthly} series={[{ key: 'collected', name: 'Collected' }, { key: 'expenses', name: 'Expenses' }]} format={inr} />
+          </Panel>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <Panel title="By payment mode">
+              <HBars rows={r.byMode.map((m) => ({ label: MODE_LABEL[m.mode] || m.mode, value: m.amount, sub: `${m.count}` }))} format={inr} />
+            </Panel>
+            <Panel title="By course (top 10)">
+              <HBars rows={r.byCourse.map((c) => ({ label: c.course, value: c.amount }))} format={inr} />
+            </Panel>
+            <Panel title="Expenses by category">
+              <HBars rows={r.expenseByCategory.map((c) => ({ label: c.category, value: c.amount }))} format={inr} empty="No expenses in this period" />
+            </Panel>
           </div>
-        )}
-      </div>
-    </div>
+        </>
+      )} />
   );
 }
 
 // ==========================================
-// 3. ADMISSION ANALYTICS VIEW
+// ADMISSIONS & LEADS
 // ==========================================
 export function AdmissionAnalyticsView() {
-  const [leads, setLeads] = useState([]);
-
-  useEffect(() => {
-    leadModel.getLeads().then(data => {
-      setLeads(Array.isArray(data) ? data : []);
-    }).catch(() => setLeads([]));
-  }, []);
-
-  const totalLeads = leads.length;
-  const enrolledCount = leads.filter(l => l.status === 'Enrolled').length;
-
   return (
-    <div className="space-y-6">
-      <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs">
-        <h1 className="text-xl font-black text-slate-900 tracking-tight">Admission & Lead Conversion Funnel</h1>
-        <p className="text-xs font-semibold text-slate-500">Track lead source efficacy, campaign ROI & conversion percentages</p>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs text-center space-y-2">
-          <span className="text-xs font-bold text-slate-400 uppercase">Total Leads Received</span>
-          <div className="text-3xl font-black text-slate-900">{totalLeads}</div>
-        </div>
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs text-center space-y-2">
-          <span className="text-xs font-bold text-slate-400 uppercase">Total Enrolled</span>
-          <div className="text-3xl font-black text-emerald-600">{enrolledCount}</div>
-        </div>
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs text-center space-y-2">
-          <span className="text-xs font-bold text-slate-400 uppercase">Conversion Rate</span>
-          <div className="text-3xl font-black text-blue-600">
-            {totalLeads > 0 ? ((enrolledCount / totalLeads) * 100).toFixed(1) + '%' : '0%'}
-          </div>
-        </div>
-      </div>
-    </div>
+    <Shell icon={TrendingUp} title="Admissions & lead conversion" sub="Admission forms and inquiries of your branch, month by month." block="admissions" blockName="admissions"
+      render={(a, all) => {
+        const l = all.leads;
+        return (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <Stat label="Admission forms" value={num(a.total)} sub={`${num(a.status.approved + a.status.completed)} approved`} />
+              <Stat label="Waiting approval" value={num(a.status.pending)} tone={a.status.pending ? 'text-amber-600' : undefined} />
+              {l ? <Stat label="Leads" value={num(l.total)} sub={`${num(l.status.Enrolled)} enrolled`} /> : <Stat label="Rejected / cancelled" value={num(a.status.rejected + a.status.cancelled)} />}
+              {l ? <Stat label="Lead conversion" value={`${l.conversion}%`} sub="enrolled ÷ leads" tone="text-blue-600" /> : <Stat label="Completed" value={num(a.status.completed)} />}
+            </div>
+            <Panel title="Admission forms per month" sub="All forms vs approved">
+              <ColumnChart rows={a.monthly} series={[{ key: 'total', name: 'Forms' }, { key: 'approved', name: 'Approved' }]} />
+            </Panel>
+            {l && (
+              <Panel title="New leads per month">
+                <ColumnChart rows={l.monthly} series={[{ key: 'leads', name: 'Leads' }]} />
+              </Panel>
+            )}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <Panel title="Approved admissions by course">
+                <SimpleTable rows={a.byCourse} columns={[
+                  { key: 'course', label: 'Course' },
+                  { key: 'count', label: 'Admissions', right: true, format: num },
+                  { key: 'fee', label: 'Fee booked', right: true, format: inr },
+                  { key: 'discount', label: 'Discount', right: true, format: inr }
+                ]} />
+              </Panel>
+              <Panel title="By counsellor" sub="Forms filled and approved">
+                <SimpleTable rows={a.byCounsellor} columns={[
+                  { key: 'name', label: 'Counsellor' },
+                  { key: 'total', label: 'Forms', right: true, format: num },
+                  { key: 'approved', label: 'Approved', right: true, format: num },
+                  { key: 'fee', label: 'Fee booked', right: true, format: inr }
+                ]} />
+              </Panel>
+            </div>
+            {l && (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <Panel title="Lead status">
+                  <HBars rows={Object.entries(l.status).map(([k, v]) => ({ label: k, value: v }))} />
+                </Panel>
+                <Panel title="Top cities">
+                  <HBars rows={l.byCity.map((c) => ({ label: c.city, value: c.count }))} />
+                </Panel>
+                <Panel title="Lead owners" sub="Leads · enrolled · calls">
+                  <SimpleTable rows={l.byOwner} columns={[
+                    { key: 'name', label: 'Counsellor' },
+                    { key: 'leads', label: 'Leads', right: true, format: num },
+                    { key: 'enrolled', label: 'Enrolled', right: true, format: num },
+                    { key: 'calls', label: 'Calls', right: true, format: num }
+                  ]} />
+                </Panel>
+              </div>
+            )}
+          </>
+        );
+      }} />
   );
 }
 
 // ==========================================
-// 4. STUDENT ANALYTICS VIEW
+// COUNSELOR PERFORMANCE
 // ==========================================
-export function StudentAnalyticsView() {
-  const [enrollments, setEnrollments] = useState([]);
-
-  useEffect(() => {
-    enrollmentModel.getEnrollments().then(data => {
-      setEnrollments(Array.isArray(data) ? data : []);
-    }).catch(() => setEnrollments([]));
-  }, []);
-
-  return (
-    <div className="space-y-6">
-      <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs">
-        <h1 className="text-xl font-black text-slate-900 tracking-tight">Student Academic & Demographic Analytics</h1>
-        <p className="text-xs font-semibold text-slate-500">Overview of active student population, retention, attendance & completion metrics</p>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs space-y-2 text-center">
-          <span className="text-xs font-bold text-slate-400 uppercase">Active Enrolled Students</span>
-          <div className="text-3xl font-black text-blue-600">{enrollments.length}</div>
-          <p className="text-xs text-slate-500 font-medium">Real-time MongoDB Atlas count</p>
-        </div>
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs space-y-2 text-center">
-          <span className="text-xs font-bold text-slate-400 uppercase">Attendance Tracking</span>
-          <div className="text-3xl font-black text-emerald-600">{enrollments.length > 0 ? '100%' : '0%'}</div>
-          <p className="text-xs text-slate-500 font-medium">Active Enrolled Students</p>
-        </div>
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs space-y-2 text-center">
-          <span className="text-xs font-bold text-slate-400 uppercase">Database Status</span>
-          <div className="text-3xl font-black text-indigo-600">Connected</div>
-          <p className="text-xs text-slate-500 font-medium">MongoDB Atlas Live Sync</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ==========================================
-// 5. COUNSELOR PERFORMANCE VIEW
-// ==========================================
+/** Leaderboard merging the leads block's byOwner (leads/calls/enrolled) with the
+ * admissions block's byCounsellor (forms/approved/fee) on counsellor name — both
+ * blocks already come from the same /admin/analytics/overview response. */
 export function CounselorPerformanceView() {
-  const [leads, setLeads] = useState([]);
+  return (
+    <Shell icon={UserCheck2} title="Counselor performance" sub="Leads worked, calls made and admissions closed, per counsellor." block="leads" blockName="leads"
+      render={(l, all) => {
+        const a = all.admissions;
+        const merged = new Map();
+        (l.byOwner || []).forEach((o) => merged.set(o.name, { name: o.name, leads: o.leads, enrolled: o.enrolled, calls: o.calls, forms: 0, approved: 0, fee: 0 }));
+        (a?.byCounsellor || []).forEach((c) => {
+          const row = merged.get(c.name) || { name: c.name, leads: 0, enrolled: 0, calls: 0 };
+          row.forms = c.total;
+          row.approved = c.approved;
+          row.fee = c.fee;
+          merged.set(c.name, row);
+        });
+        const rows = [...merged.values()]
+          .map((r) => ({ ...r, conversion: r.leads ? Math.round((r.enrolled / r.leads) * 1000) / 10 : 0 }))
+          .sort((x, y) => (y.enrolled - x.enrolled) || (y.leads - x.leads));
+        const totalCalls = rows.reduce((s, r) => s + (r.calls || 0), 0);
+        const totalEnrolled = rows.reduce((s, r) => s + (r.enrolled || 0), 0);
 
-  useEffect(() => {
-    leadModel.getLeads().then(data => {
-      setLeads(Array.isArray(data) ? data : []);
-    }).catch(() => setLeads([]));
-  }, []);
+        return (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <Stat label="Counsellors" value={num(rows.length)} />
+              <Stat label="Leads worked" value={num(l.total)} />
+              <Stat label="Calls logged" value={num(totalCalls)} />
+              <Stat label="Enrolled" value={num(totalEnrolled)} sub={`${l.conversion}% conversion`} tone="text-emerald-600" />
+            </div>
+            <Panel title="By counsellor" sub="Sorted by students enrolled">
+              <SimpleTable rows={rows} columns={[
+                { key: 'name', label: 'Counsellor' },
+                { key: 'leads', label: 'Leads', right: true, format: num },
+                { key: 'calls', label: 'Calls', right: true, format: num },
+                { key: 'enrolled', label: 'Enrolled', right: true, format: num },
+                { key: 'conversion', label: 'Conversion', right: true, format: (v) => `${v}%` },
+                { key: 'forms', label: 'Admission forms', right: true, format: num },
+                { key: 'approved', label: 'Approved', right: true, format: num },
+                { key: 'fee', label: 'Fee booked', right: true, format: inr }
+              ]} empty="No counsellor activity in this period" />
+            </Panel>
+            <Panel title="Top by enrollments">
+              <HBars rows={rows.filter((r) => r.enrolled > 0).map((r) => ({ label: r.name, value: r.enrolled }))} />
+            </Panel>
+          </>
+        );
+      }} />
+  );
+}
+
+// ==========================================
+// STUDENTS
+// ==========================================
+const STATUS_NAME = { registered: 'Registered only', admitted: 'Admitted', active: 'Active', completed: 'Completed', dropped: 'Dropped' };
+
+export function StudentAnalyticsView() {
+  return (
+    <Shell icon={GraduationCap} title="Students" sub="Student records, attendance, certificates and placements of your branch." block="students" blockName="student numbers"
+      render={(s) => (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <Stat label="Students" value={num(s.total)} sub={`${num(s.byStatus.active || 0)} active · ${num(s.byStatus.admitted || 0)} admitted`} />
+            <Stat label="Attendance (30 days)" value={s.attendance?.rate30 != null ? `${s.attendance.rate30}%` : '—'}
+              sub={s.attendance ? `${num(s.attendance.below75)} of ${num(s.attendance.students)} below 75%` : 'No attendance access'}
+              tone={s.attendance?.below75 ? 'text-amber-600' : undefined} />
+            <Stat label="Certificates issued" value={s.certificates == null ? '—' : num(s.certificates)} sub="in this period" />
+            <Stat label="Jobs / internships" value={s.placements ? `${num(s.placements.jobsSelected)} / ${num(s.placements.internships)}` : '—'}
+              sub={s.placements?.bestPackageLpa ? `best ${s.placements.bestPackageLpa} LPA` : 'selected or joined'} />
+          </div>
+          <Panel title="New students per month" sub="Registered on the portal">
+            <ColumnChart rows={s.monthly} series={[{ key: 'joined', name: 'Students' }]} />
+          </Panel>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <Panel title="By status">
+              <HBars rows={Object.entries(s.byStatus).map(([k, v]) => ({ label: STATUS_NAME[k] || k, value: v }))} empty="No students" />
+            </Panel>
+            <Panel title="By branch">
+              <HBars rows={s.byBranch.map((b) => ({ label: b.branch, value: b.count }))} empty="No students" />
+            </Panel>
+          </div>
+        </>
+      )} />
+  );
+}
+
+// ==========================================
+// REPORTS CENTRE
+// ==========================================
+const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const yearAgo = () => { const d = new Date(Date.now() + 5.5 * 3600e3); d.setUTCMonth(d.getUTCMonth() - 11, 1); return d.toISOString().slice(0, 10); };
+
+function ReportModal({ report, onClose }) {
+  const [from, setFrom] = useState(yearAgo());
+  const [to, setTo] = useState(today());
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [q, setQ] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const qs = report.noPeriod ? '' : `?from=${from}&to=${to}`;
+      setData(await getJson(`/admin/reports/${report.key}${qs}`));
+    } catch (e) { setError(e.message); setData(null); }
+    setLoading(false);
+  };
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const rows = useMemo(() => {
+    const all = data?.rows || [];
+    const rx = q.trim().toLowerCase();
+    return rx ? all.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(rx))) : all;
+  }, [data, q]);
+  const shown = rows.slice(0, 300);
+  const file = `${report.key}${data?.from ? `_${data.from}_to_${data.to}` : `_${today()}`}.csv`;
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs">
-        <h1 className="text-xl font-black text-slate-900 tracking-tight">Counselor Performance & Sales Leaderboard</h1>
-        <p className="text-xs font-semibold text-slate-500">Track counselor call volumes, lead response times & admission conversion efficiency</p>
-      </div>
-
-      <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-2xs text-center py-8">
-        {leads.length > 0 ? (
-          <div className="space-y-2">
-            <h3 className="text-sm font-extrabold text-slate-900">Total System Leads: {leads.length}</h3>
-            <p className="text-xs text-slate-500 font-medium">Assign counselors to leads to track individual counselor conversion statistics.</p>
+    <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-3" onClick={onClose}>
+      <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-black text-slate-900 dark:text-slate-100">{report.title}</h2>
+              <p className="text-[11px] font-semibold text-slate-500">{report.desc}</p>
+            </div>
+            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Close"><X className="w-4 h-4" /></button>
           </div>
-        ) : (
-          <p className="text-xs text-slate-500 font-medium">No leads currently assigned to counselors in database.</p>
+          <div className="flex flex-wrap items-end gap-2 text-xs">
+            {!report.noPeriod && (
+              <>
+                <label className="font-bold text-slate-600">From<input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="block mt-0.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800" /></label>
+                <label className="font-bold text-slate-600">To<input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="block mt-0.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800" /></label>
+                <button onClick={load} className="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">Apply</button>
+              </>
+            )}
+            <div className="relative ml-auto">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search in report…" className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 w-56" />
+            </div>
+            <button onClick={() => exportToCsv(file, data.columns, rows)} disabled={!rows.length}
+              className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold flex items-center gap-1.5 cursor-pointer">
+              <Download className="w-4 h-4" /> CSV ({num(rows.length)})
+            </button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-auto">
+          {loading && <div className="p-10 text-center text-xs font-bold text-slate-400 flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Building report…</div>}
+          {error && <div className="m-5 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">{error}</div>}
+          {!loading && data && rows.length === 0 && <div className="p-10 text-center text-xs font-bold text-slate-400">No records{report.noPeriod ? '' : ' in this period'}.</div>}
+          {!loading && data && rows.length > 0 && (
+            <table className="w-full text-xs">
+              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800">
+                <tr>{data.columns.map((c) => <th key={c} className="text-left px-3 py-2 text-[11px] font-extrabold text-slate-600 dark:text-slate-300 whitespace-nowrap">{c}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {shown.map((r, i) => (
+                  <tr key={i} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
+                    {data.columns.map((c) => <td key={c} className="px-3 py-2 whitespace-nowrap text-slate-700 dark:text-slate-300">{String(r[c] ?? '')}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        {data && rows.length > shown.length && (
+          <div className="px-5 py-2.5 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-500">
+            Showing first {shown.length} of {num(rows.length)} rows. The CSV has all of them.{data.truncated ? ' The report stops at 5,000 rows; pick a shorter period for more.' : ''}
+          </div>
         )}
       </div>
     </div>
   );
 }
 
+export function ReportsView() {
+  const [list, setList] = useState(null);
+  const [error, setError] = useState('');
+  const [open, setOpen] = useState(null);
 
+  useEffect(() => {
+    getJson('/admin/reports').then(setList).catch((e) => setError(e.message));
+  }, []);
+
+  const groups = useMemo(() => {
+    const m = new Map();
+    for (const r of list || []) { if (!m.has(r.group)) m.set(r.group, []); m.get(r.group).push(r); }
+    return [...m.entries()];
+  }, [list]);
+
+  return (
+    <div className="space-y-6">
+      <Header icon={FileSpreadsheet} title="Reports" sub="Open a report to preview it, pick dates, search, and download it as CSV (opens in Excel)." />
+      {error && <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {error}</div>}
+      {!list && !error && <div className="p-10 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-slate-400">Loading…</div>}
+      {list && list.length === 0 && <div className="p-10 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-slate-500">Your role has no reports.</div>}
+      {groups.map(([group, items]) => (
+        <div key={group} className="space-y-3">
+          <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 px-1">{group}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {items.map((r) => (
+              <button key={r.key} onClick={() => setOpen(r)}
+                className="text-left bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:border-blue-300 hover:shadow-md transition-all cursor-pointer flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-600 flex items-center justify-center"><FileSpreadsheet className="w-4 h-4" /></div>
+                  <div className="text-sm font-black text-slate-900 dark:text-slate-100">{r.title}</div>
+                </div>
+                <div className="text-[11px] font-semibold text-slate-500 flex-1">{r.desc}</div>
+                <div className="text-[11px] font-black text-blue-600 flex items-center gap-1">Preview & download <Download className="w-3.5 h-3.5" /></div>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      {open && <ReportModal report={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}

@@ -11,6 +11,9 @@ node_modules/
 **/.env.*
 !**/.env.example
 !**/.env.production
+# backend production secrets stay on the server only
+backend/.env.production
+!**/.env.production.example
 
 # Production Build Outputs
 dist/

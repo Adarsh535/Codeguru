@@ -31,7 +31,7 @@ export default function BottomBarOtpSheet({
   const [email, setEmail] = useState('');
   const [isRegistered, setIsRegistered] = useState(false);
   const [resendIn, setResendIn] = useState(0);
-  const [devOtp, setDevOtp] = useState(''); // local testing only (backend OTP_DEV_ECHO)
+  const [screenOtp, setScreenOtp] = useState(''); // temporary: OTP shown on screen (backend OTP_MODE=screen)
   const [student, setStudent] = useState(null);
   const [isNewStudent, setIsNewStudent] = useState(false);
   const leadIdRef = useRef(null);
@@ -129,7 +129,7 @@ export default function BottomBarOtpSheet({
     }
     setIsRegistered(Boolean(res.isRegistered));
     setResendIn(res.resendAfterSec || 60);
-    setDevOtp(res.devOtp || '');
+    setScreenOtp(res.screenOtp || '');
     return true;
   };
 
@@ -439,20 +439,21 @@ export default function BottomBarOtpSheet({
                   {isRegistered ? 'Welcome back!' : 'Verify & Create Account'}
                 </h2>
                 <p className="text-xs sm:text-[13px] font-medium text-slate-500 mt-0.5">
-                  Enter the 6-digit OTP sent to your WhatsApp
+                  {screenOtp ? 'Enter the 6-digit OTP shown below' : 'Enter the 6-digit OTP sent to your WhatsApp'}
                 </p>
               </div>
 
               {errorBox}
 
-              {devOtp && (
-                <div className="mb-3 rounded-xl border border-dashed border-amber-400 bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-800">
-                  Local test mode · OTP: <span className="font-mono text-sm tracking-widest">{devOtp}</span>
+              {screenOtp && (
+                <div className="mb-3 rounded-xl border border-dashed border-orange-300 bg-orange-50 px-3 py-2 text-center">
+                  <span className="block text-[10.5px] font-bold uppercase tracking-wide text-orange-700">Your OTP</span>
+                  <span className="font-mono text-xl font-bold tracking-[0.35em] text-slate-900">{screenOtp}</span>
                 </div>
               )}
 
               <div className="flex flex-col gap-1 mb-3">
-                <label className="text-[10.5px] font-bold text-slate-500 pl-1">WhatsApp OTP</label>
+                <label className="text-[10.5px] font-bold text-slate-500 pl-1">{screenOtp ? 'OTP' : 'WhatsApp OTP'}</label>
                 <div className={inputCard}>
                   <OtpIcon className="!w-4 !h-4 text-slate-400 shrink-0" />
                   <input

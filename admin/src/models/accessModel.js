@@ -31,6 +31,8 @@ export const accessModel = {
   staff: async () => (await send('GET', '/admin/staff')).data || [],
   createStaff: (data) => send('POST', '/admin/staff', data),
   updateStaff: (id, data) => send('PUT', `/admin/staff/${id}`, data),
+  deleteStaff: (id) => send('DELETE', `/admin/staff/${id}`),
+  staffLogin: async (id) => (await send('GET', `/admin/staff/${id}/password`)).data,
 
   auditLogs: ({ action = '', q = '', page = 1 } = {}) => {
     const p = new URLSearchParams({ page: String(page), limit: '50' });

@@ -13,13 +13,13 @@ export const authModel = {
    * @route   POST /api/auth/login
    * @returns {Promise<Object>} { success: boolean, user?: Object, token?: string, message?: string }
    */
-  login: async (email, password) => {
+  login: async (email, password, code) => {
     try {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email, password, ...(code ? { code } : {}) })
       });
       const data = await res.json();
       return data;

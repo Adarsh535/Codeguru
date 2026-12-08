@@ -11,6 +11,8 @@ import { OtpCode } from '../models/OtpCode.js';
 import { Role } from '../models/Role.js';
 import { Admin } from '../models/Admin.js';
 import { ensureSystemRoles } from '../services/accessService.js';
+import { Certificate, Expense } from '../models/Academic.js';
+import { syncSalaryExpenses } from '../services/salaryExpenseService.js';
 
 // Windows DNS fix ONLY for local development
 if (process.platform === 'win32' && process.env.NODE_ENV !== 'production') {
@@ -63,6 +65,9 @@ export const connectDB = async () => {
     try {
       await Promise.all([Role.syncIndexes(), Branch.syncIndexes(), Admin.syncIndexes()]);
       await ensureSystemRoles();
+      await Certificate.createIndexes();
+      await Expense.createIndexes();
+      await syncSalaryExpenses().catch((e) => console.error('Salary → expenses sync failed:', e.message));
     } catch (roleErr) {
       console.warn('Role setup warning (non-fatal):', roleErr.message);
     }
@@ -145,6 +150,9 @@ export const connectDB = async () => {
       console.error('FATAL: Database connection failed in production. Refusing to start.');
       process.exit(1);
     }
+    // Local: a short network drop at startup should not leave the server without a database
+    console.warn('Retrying the MongoDB connection in 10 seconds…');
+    setTimeout(() => { connectDB(); }, 10000).unref?.();
     return false;
   }
 };

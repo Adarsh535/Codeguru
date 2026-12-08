@@ -33,7 +33,8 @@ if (process.env.NODE_ENV === 'production' && fs.existsSync(prodEnvPath)) {
 
 import { validateEnv } from './config/env.js';
 import { connectDB } from './config/db.js';
-import { globalLimiter, apiMinuteLimiter } from './middleware/rateLimiter.js';
+import { startAutoFeeReminders } from './api/controllers/messagingController.js';
+import { startTelegramPolling } from './services/telegramService.js';
 import { requireAdmin } from './middleware/authMiddleware.js';
 import adminRoutes from './api/routes/adminRoutes.js';
 import apiRouter from './api/index.js';
@@ -46,6 +47,10 @@ const PORT = process.env.PORT || 5000;
 
 // Connect to MongoDB Cloud Atlas
 connectDB();
+// Opt-in daily WhatsApp fee reminders (does nothing unless WA_AUTO_FEE_REMINDERS=true + template + production)
+startAutoFeeReminders();
+// Telegram "Follow karunga" button listener (no-op unless TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID are set)
+startTelegramPolling();
 
 // 1. Trust proxy for rate-limiters and secure cookies behind Render / reverse proxies
 app.set('trust proxy', 1);
@@ -139,6 +144,8 @@ app.use(cors({
 }));
 
 // 5. Strict Body Size Limits
+// Chat messages may carry one shrunk photo (300 KB max, checked in chatPhotoService)
+app.use(['/api/chat/me', '/api/chat/threads'], express.json({ limit: '450kb' }));
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
@@ -181,8 +188,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// 8. API Minute Rate Limiter (100 requests per minute per IP)
-app.use('/api', apiMinuteLimiter);
+// 8. No general rate limit (only login / OTP / enquiry-form guards in production, see middleware/rateLimiter.js)
 
 // 9. Unified API Router Mount
 app.use('/api', apiRouter);

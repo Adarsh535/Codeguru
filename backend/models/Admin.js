@@ -18,6 +18,10 @@ const adminSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   phone: { type: String, default: '' },
   password: { type: String, required: true },
+  // Encrypted copy of the password the owner / manager gave this staff member (owner can view it).
+  // Cleared when the staff member changes their own password.
+  loginPasswordEnc: { type: String, default: '', select: false },
+  passwordSetBy: { type: String, enum: ['', 'admin', 'self'], default: '' },
   role: { type: String, enum: ADMIN_ROLES, default: 'Admin' },
   roleId: { type: mongoose.Schema.Types.ObjectId, ref: 'Role', default: null },
   // Branch code (AYD, LKO). Empty = not tied to a branch (owner / all-branch roles)
@@ -29,7 +33,14 @@ const adminSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true },
   failedLoginAttempts: { type: Number, default: 0 },
   lockUntil: { type: Date, default: null },
-  lastLoginAt: { type: Date, default: null }
+  lastLoginAt: { type: Date, default: null },
+  // Two-factor login (authenticator app). Secrets are sealed (utils/secretBox.js), never sent to the client.
+  twoFactorEnabled: { type: Boolean, default: false },
+  twoFactorEnabledAt: { type: Date, default: null },
+  twoFactorSecret: { type: String, default: '', select: false },
+  twoFactorPending: { type: String, default: '', select: false },   // during setup, until the first code is confirmed
+  twoFactorBackupCodes: { type: [String], default: [], select: false }, // SHA-256 hashes, one-time
+  twoFactorLastStep: { type: Number, default: -1, select: false }    // refuses re-use of the same code
 }, {
   timestamps: true
 });

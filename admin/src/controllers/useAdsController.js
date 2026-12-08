@@ -49,7 +49,7 @@ export function useAdsController() {
       if (typeof document !== 'undefined' && !document.hidden) {
         loadAds();
       }
-    }, 4000);
+    }, 60000); // realtime events refresh it at once; this is only a fallback
 
     return () => {
       clearInterval(interval);

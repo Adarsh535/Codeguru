@@ -13,9 +13,11 @@ import { Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { leadModel } from '../models/leadModel';
+import ThemeDots from './glass/ThemeDots';
 
 export default function Topbar({ onToggleSidebar, searchQuery, setSearchQuery, todayLeadsCount, onRefresh }) {
-  const { user, logout } = useAuth();
+  const { user, logout, can } = useAuth();
+  const canSeeLeads = can ? can('leads', 'view') : true;
   const { theme, toggleTheme } = useTheme();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [notifFilter, setNotifFilter] = useState('all'); // all, visitor, lead
@@ -26,6 +28,7 @@ export default function Topbar({ onToggleSidebar, searchQuery, setSearchQuery, t
 
   useEffect(() => {
     let isMounted = true;
+    if (!canSeeLeads) { setNotifications([]); return () => { isMounted = false; }; }
     const fetchRealData = async () => {
       try {
         const leadsData = await leadModel.getLeads();
@@ -47,7 +50,7 @@ export default function Topbar({ onToggleSidebar, searchQuery, setSearchQuery, t
     };
     fetchRealData();
     return () => { isMounted = false; };
-  }, []);
+  }, [canSeeLeads]);
 
   const handleRefreshClick = async () => {
     if (isRefreshing) return;
@@ -122,7 +125,7 @@ export default function Topbar({ onToggleSidebar, searchQuery, setSearchQuery, t
   });
 
   return (
-    <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-2xs transition-colors duration-200">
+    <header className="h-16 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 rounded-t-[32px] bg-white/20 dark:bg-black/10 backdrop-blur-xl border-b border-white/40 dark:border-white/10 transition-colors duration-200">
       
       {/* LEFT: HAMBURGER & SEARCH INPUT */}
       <div className="flex items-center gap-3 flex-1 max-w-md">
@@ -141,13 +144,16 @@ export default function Topbar({ onToggleSidebar, searchQuery, setSearchQuery, t
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search leads, student names, courses..."
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-2xs"
+            className="w-full pl-9 pr-4 py-2.5 bg-white/55 dark:bg-white/10 border border-white/60 dark:border-white/10 rounded-full text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:bg-white/80 dark:focus:bg-white/15 transition-all shadow-2xs"
           />
         </div>
       </div>
 
       {/* RIGHT: ACTION ICONS & USER PROFILE */}
       <div className="flex items-center gap-2 sm:gap-3">
+
+        {/* Colour theme (whole admin flows to the picked colour) */}
+        <ThemeDots className="hidden md:flex" />
 
         {/* Live Realtime Sync Status Badge */}
         <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/90 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 text-[11px] font-black shadow-2xs select-none">
@@ -197,7 +203,7 @@ export default function Topbar({ onToggleSidebar, searchQuery, setSearchQuery, t
 
         {/* Admin User Info Badge & Quick Logout */}
         <div className="flex items-center gap-2 pl-1">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black text-xs flex items-center justify-center shadow-xs">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 via-rose-400 to-blue-500 text-white font-black text-xs flex items-center justify-center shadow-xs">
             {user?.name?.[0] || 'A'}
           </div>
           
@@ -212,7 +218,7 @@ export default function Topbar({ onToggleSidebar, searchQuery, setSearchQuery, t
 
           <button
             onClick={logout}
-            className="ml-1 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-bold transition-all shadow-xs hover:shadow flex items-center gap-1.5 cursor-pointer active:scale-95"
+            className="ml-1 px-3.5 py-1.5 rounded-full bg-[#1d1714] hover:bg-red-600 active:bg-red-800 text-white text-xs font-bold transition-all shadow-xs hover:shadow flex items-center gap-1.5 cursor-pointer active:scale-95"
             title="Logout"
           >
             <LogoutIcon className="!w-3.5 !h-3.5 text-white" />

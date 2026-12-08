@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import ContactsIcon from '@mui/icons-material/Contacts';
 import PhoneIcon from '@mui/icons-material/Phone';
@@ -13,11 +13,97 @@ import CloseIcon from '@mui/icons-material/Close';
 import EmailIcon from '@mui/icons-material/Email';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import CourseDropdown from './components/CourseDropdown';
+import StatusDropdown from './components/StatusDropdown';
+import { useAuth } from '../context/AuthContext';
+import { admissionModel } from '../models/admissionModel';
+import { leadModel } from '../models/leadModel';
+import { ADMISSION_PREFILL_KEY } from './AdmissionViews';
 
-export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onDeleteLead, onAddLead }) {
+// Telegram's paper-plane mark, drawn inline so it renders without a brand-icon font.
+function TelegramIcon({ className }) {
+  return (
+    <svg viewBox="0 0 240 240" className={className} fill="none">
+      <circle cx="120" cy="120" r="120" fill="#229ED9" />
+      <path
+        fill="#fff"
+        d="M54.6 118.2l95-36.6c4.4-1.7 8.2 1 6.8 7.6l-16.2 76.4c-1.2 5.6-4.6 7-9.3 4.4l-25.7-19-12.4 12c-1.4 1.4-2.5 2.5-5.1 2.5l1.8-25.9 47.1-42.6c2-1.9.5-3-1.6-1.1l-58.2 36.7-25.1-7.9c-5.5-1.7-5.6-5.5 1.1-8.2z"
+      />
+    </svg>
+  );
+}
+
+// Shows the lead's own photo once they've registered and added one on "My
+// Batch"; falls back to the initial-letter circle until then (or if none).
+function LeadAvatar({ lead }) {
+  const [url, setUrl] = useState(undefined);
+  useEffect(() => {
+    let alive = true;
+    const id = lead.leadId || lead.id;
+    leadModel.photo(id).then((u) => { if (alive) setUrl(u); }).catch(() => { if (alive) setUrl(null); });
+    return () => { alive = false; if (url) URL.revokeObjectURL(url); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lead.leadId, lead.id]);
+
+  if (url) return <img src={url} alt={lead.name || 'Lead'} className="w-8 h-8 rounded-full object-cover shrink-0" />;
+  return (
+    <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-black text-xs flex items-center justify-center shrink-0 uppercase">
+      {lead.name ? lead.name[0].toUpperCase() : 'L'}
+    </div>
+  );
+}
+
+export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onDeleteLead, onAddLead, onNavigate }) {
+  // Role-based: buttons show only for what this staff member's role allows
+  const { can } = useAuth();
+  const canAdd = can('leads', 'add');
+  const canEdit = can('leads', 'edit');
+  const canDelete = can('leads', 'delete');
+  const canAdmit = can('admissions', 'add') && typeof onNavigate === 'function';
+  const [admitting, setAdmitting] = useState('');
+  const [admitError, setAdmitError] = useState('');
+
+  // Lead → admission: find or create the student from the lead, then open the
+  // admission form with the student, course and lead ID already filled.
+  const startAdmission = async (lead) => {
+    setAdmitError('');
+    setAdmitting(lead.id);
+    try {
+      const res = await admissionModel.addStudent({ leadRef: lead.leadId || lead.id });
+      sessionStorage.setItem(ADMISSION_PREFILL_KEY, JSON.stringify({
+        student: res.data,
+        courseName: res.lead?.course || lead.course || '',
+        leadId: res.lead?.leadId || lead.leadId || ''
+      }));
+      onNavigate('crm-admissions');
+    } catch (e) {
+      setAdmitError(`${lead.name}: ${e.message}`);
+    } finally {
+      setAdmitting('');
+    }
+  };
   const [showAddModal, setShowAddModal] = useState(false);
   const [isTodayOnly, setIsTodayOnly] = useState(false);
   const [newLeadData, setNewLeadData] = useState({ name: '', phone: '', email: '', location: 'Ayodhya, UP', course: 'Full Stack Web Development', notes: '' });
+
+  // Telegram alerts: status pill + "send test" in the header icon
+  const [telegramConfigured, setTelegramConfigured] = useState(null); // null = checking
+  const [telegramSending, setTelegramSending] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    leadModel.telegramStatus().then((r) => { if (alive) setTelegramConfigured(r.configured); });
+    return () => { alive = false; };
+  }, []);
+  const sendTelegramTest = async () => {
+    setTelegramSending(true);
+    try {
+      await leadModel.telegramTest();
+      window.alert('Test message sent — check your Telegram chat.');
+    } catch (e) {
+      window.alert(e.message);
+    } finally {
+      setTelegramSending(false);
+    }
+  };
 
   const isToday = (dateString) => {
     if (!dateString) return false;
@@ -204,16 +290,6 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
     printWindow.document.close();
   };
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'New': return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'Contacted': return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'In Progress': return 'bg-indigo-50 text-indigo-700 border-indigo-200';
-      case 'Enrolled': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      default: return 'bg-slate-50 text-slate-700 border-slate-200';
-    }
-  };
-
   const renderLeadNotes = (lead) => {
     const notes = (lead.notes || '').trim();
     if (!notes) return <span className="text-slate-400 italic text-[11px] font-normal">—</span>;
@@ -303,6 +379,25 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
         {/* ACTION BUTTONS */}
         <div className="flex items-center gap-2 flex-wrap">
           <button
+            onClick={sendTelegramTest}
+            disabled={telegramSending}
+            className="relative px-3.5 py-2 rounded-xl bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-wait"
+            title={
+              telegramConfigured === false
+                ? 'Telegram not configured on the server (add TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID). Click to test.'
+                : 'New leads are sent to Telegram instantly. Click to send a test message.'
+            }
+          >
+            <TelegramIcon className="w-4 h-4" />
+            <span>Telegram</span>
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                telegramConfigured === null ? 'bg-slate-300' : telegramConfigured ? 'bg-emerald-500' : 'bg-rose-500'
+              }`}
+            />
+          </button>
+
+          <button
             onClick={exportCSV}
             className="px-3.5 py-2 rounded-xl bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 font-bold text-xs shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
             title="Download CSV Spreadsheet"
@@ -320,13 +415,13 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
             <span>Export PDF</span>
           </button>
 
-          <button
+          {canAdd && <button
             onClick={() => setShowAddModal(true)}
             className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-xs shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
           >
             <AddIcon className="!w-4 !h-4" />
             <span>Add Manual Lead</span>
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -393,6 +488,13 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
         )}
       </div>
 
+      {admitError && (
+        <div role="alert" className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+          <span>Could not start the admission. {admitError}</span>
+          <button type="button" onClick={() => setAdmitError('')} className="p-1 rounded-lg hover:bg-rose-100 cursor-pointer" aria-label="Close"><CloseIcon className="!w-4 !h-4" /></button>
+        </div>
+      )}
+
       {/* LEADS TABLE */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-metoxi overflow-hidden flex flex-col">
         <div className="overflow-x-auto">
@@ -439,9 +541,7 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
                 <tr key={lead.id} className="hover:bg-slate-50/80 transition-colors">
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-black text-xs flex items-center justify-center shrink-0 uppercase">
-                        {lead.name ? lead.name[0].toUpperCase() : 'L'}
-                      </div>
+                      <LeadAvatar lead={lead} />
                       <div className="flex flex-col">
                         <div className="flex items-center gap-1.5">
                           <span className="font-bold text-slate-900 whitespace-nowrap">{lead.name}</span>
@@ -451,7 +551,7 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap">{lead.id}</span>
+                        <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap">{lead.leadId || lead.id}</span>
                       </div>
                     </div>
                   </td>
@@ -533,16 +633,12 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
                   </td>
 
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <select
+                    <StatusDropdown
                       value={lead.status}
-                      onChange={(e) => onUpdateStatus(lead.id, e.target.value)}
-                      className={`px-2.5 py-1 rounded-full text-xs font-black border outline-none cursor-pointer whitespace-nowrap ${getStatusBadge(lead.status)}`}
-                    >
-                      <option value="New">● New</option>
-                      <option value="Contacted">● Contacted</option>
-                      <option value="In Progress">● In Progress</option>
-                      <option value="Enrolled">● Enrolled</option>
-                    </select>
+                      disabled={!canEdit}
+                      title={canEdit ? '' : 'Your role cannot change lead status'}
+                      onChange={(next) => onUpdateStatus(lead.id, next)}
+                    />
                   </td>
 
                   <td className="py-3.5 px-4 min-w-[260px] max-w-md text-slate-600 font-medium select-text" title={lead.notes}>
@@ -550,7 +646,17 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
                   </td>
 
                   <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                    <button
+                    {canAdmit && lead.status !== 'Enrolled' && <button
+                      type="button"
+                      onClick={() => startAdmission(lead)}
+                      disabled={admitting === lead.id}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 mr-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all duration-150 cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-wait"
+                      title="Make an admission from this lead"
+                    >
+                      <SchoolIcon className="!w-4 !h-4" />
+                      <span>{admitting === lead.id ? 'Opening…' : 'Admission'}</span>
+                    </button>}
+                    {canDelete && <button
                       type="button"
                       onClick={() => onDeleteLead(lead.id, lead)}
                       className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-xs shadow-xs hover:shadow-md transition-all duration-150 cursor-pointer active:scale-95 group"
@@ -558,7 +664,7 @@ export default function LeadsView({ leads = [], searchQuery, onUpdateStatus, onD
                     >
                       <DeleteOutlineIcon className="!w-4 !h-4 text-white group-hover:scale-110 transition-transform" />
                       <span>Delete</span>
-                    </button>
+                    </button>}
                   </td>
                 </tr>
               )))}
