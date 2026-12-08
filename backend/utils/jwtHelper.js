@@ -54,11 +54,11 @@ export const generateAdminToken = ({ sub, id, _id, role, tokenVersion = 0, email
 
 /**
  * Generate Student JWT token.
- * Students stay logged in until they press Logout: the token lasts a year and
- * requireStudent renews it once a day while they keep using the site.
+ * Students stay logged in while they keep using the site: requireStudent renews the
+ * token once a day. A token left unused (or stolen) for 30 days expires.
  * payload: { sub, phone, email, tv }
  */
-export const STUDENT_SESSION_DAYS = 365;
+export const STUDENT_SESSION_DAYS = 30;
 export const STUDENT_SESSION_MS = STUDENT_SESSION_DAYS * 24 * 60 * 60 * 1000;
 
 export const generateStudentToken = ({ sub, id, _id, phone, email, tokenVersion = 0 }) => {

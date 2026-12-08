@@ -11,6 +11,7 @@
  * 5. CSRF / Clickjacking: Form submit sends CSRF token; response sets X-Frame-Options & CSP frame-ancestors 'none'.
  */
 
+import 'dotenv/config';
 import { escapeHtml, sanitizeInput, containsXss } from '../../frontend/src/utils/sanitize.js';
 
 let passedTests = 0;
@@ -214,15 +215,22 @@ async function runFrontendSecuritySuite() {
   // ---------------------------------------------------------------------------
   console.log('\n📋 [PILLAR 4] Zero Sensitive Data Leakage in Page Source & Bundles:');
 
+  // Never hardcode real secrets here: build the patterns from the local env at runtime.
+  const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const envSecret = (label, key) => {
+    const v = process.env[key];
+    return v && v.length >= 8 ? { label, pattern: new RegExp(escapeRe(v)) } : null;
+  };
   const criticalSecretsToScan = [
     { label: 'MongoDB Connection URI', pattern: /mongodb(?:\+srv)?:\/\/[^\s"'<>]+/i },
-    { label: 'Database Credentials', pattern: /cgukvk_db_user|JdSCwMQTjDTqjDwF/i },
-    { label: 'Master JWT Secret Key', pattern: /codeguru_super_secret_jwt_key_2026/i },
-    { label: 'Cloudinary API Secret', pattern: /-_5Jou2e3ZlSWRaxC5rHfnz_sZs/i },
-    { label: 'Twilio Auth Token', pattern: /3ba69eb11a31bc26f1e5dbab24266074/i },
-    { label: 'Backend API Secret Key', pattern: /cg_app_secret_369_2026/i },
+    envSecret('Master JWT Secret Key', 'JWT_SECRET'),
+    envSecret('Cloudinary API Secret', 'CLOUDINARY_API_SECRET'),
+    envSecret('Twilio Auth Token', 'TWILIO_AUTH_TOKEN'),
+    envSecret('WhatsApp Token', 'WA_TOKEN'),
+    envSecret('Telegram Bot Token', 'TELEGRAM_BOT_TOKEN'),
+    envSecret('Backend API Secret Key', 'API_SECRET_KEY'),
     { label: 'Bcrypt Password Hash', pattern: /\$2[ab]\$\d{2}\$[A-Za-z0-9./]{53}/ }
-  ];
+  ].filter(Boolean);
 
   const endpointsToAudit = [
     `${FRONTEND_URL}/`,

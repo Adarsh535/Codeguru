@@ -87,6 +87,22 @@ export const otpVerifyLimiter = rateLimit({
 });
 
 /**
+ * Global API limiter: a flood guard, not a tight limit. 1000 requests per minute per IP,
+ * high enough for a whole branch of students on one Wi-Fi. Live streams are not counted.
+ */
+export const globalApiLimiter = rateLimit({
+  skip: (req) => notProduction() || req.path.endsWith('/stream') || req.path === '/health',
+  windowMs: 60 * 1000,
+  max: 1000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many requests from this network. Please wait a minute and try again.'
+  }
+});
+
+/**
  * Public Lead Form Limiter: 60 submissions per hour per IP
  */
 export const leadLimiter = rateLimit({

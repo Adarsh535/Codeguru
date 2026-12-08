@@ -190,10 +190,7 @@ export const requireAdminOrTicket = async (req, res, next) => {
       return next();
     }
   }
-  if (req.query?.token) {
-    req.headers['authorization'] = `Bearer ${req.query.token}`;
-    req.headers['x-admin-token'] = req.query.token;
-  }
+  // A ?token= query param is deliberately NOT accepted: admin JWTs in URLs leak into server/proxy logs.
   return requireAdmin(req, res, next);
 };
 

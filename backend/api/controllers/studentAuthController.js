@@ -36,7 +36,10 @@ const maxSendsPerDay = () => {
 //   screen   → no WhatsApp; the code is sent back and shown in the sign-up sheet (temporary, until WhatsApp is ready)
 //   whatsapp → sent on WhatsApp only (never shown on screen)
 //   not set  → screen when running locally without a WhatsApp OTP template, otherwise whatsapp
+// Production never shows the code on screen, whatever OTP_MODE says: anyone who knows a
+// phone number could otherwise log in as that student.
 const otpOnScreen = () => {
+  if (process.env.NODE_ENV === 'production') return false;
   const mode = String(process.env.OTP_MODE || '').toLowerCase().trim();
   if (mode === 'screen') return true;
   if (mode === 'whatsapp') return false;

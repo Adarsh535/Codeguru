@@ -34,11 +34,10 @@ export const getUserById = async (req, res) => {
     }
 
     const callerId = req.user.sub.toString();
-    const callerRole = req.user.role;
-    const isAdmin = callerRole === 'Master Admin' || callerRole === 'Admin' || req.user.type === 'admin';
 
-    // Strict IDOR Check: Caller can only access their own profile unless they are an Admin
-    if (!isAdmin && callerId !== targetUserId) {
+    // Strict IDOR Check: callers only ever get their own profile here. Staff read students through
+    // /api/admin/students/:id, which checks the "students" permission and branch scope.
+    if (callerId !== targetUserId) {
       return res.status(403).json({
         success: false,
         message: 'Forbidden: You do not have permission to access another user\'s profile'

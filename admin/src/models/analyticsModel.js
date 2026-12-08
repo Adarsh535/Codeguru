@@ -182,13 +182,12 @@ export const analyticsModel = {
       if (!isSubscribed) return;
 
       try {
+        // Only the short-lived one-time ticket goes in the URL; the admin token never does (URLs end up in logs).
         const ticket = await getRealtimeTicket();
-        const token = getAdminAuthToken();
         const params = new URLSearchParams();
         if (ticket) params.set('ticket', ticket);
-        if (token) params.set('token', token);
 
-        if (!ticket && !token) {
+        if (!ticket) {
           reconnectTimer = setTimeout(connect, 3000);
           return;
         }

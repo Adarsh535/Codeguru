@@ -36,6 +36,7 @@ import { connectDB } from './config/db.js';
 import { startAutoFeeReminders } from './api/controllers/messagingController.js';
 import { startTelegramPolling } from './services/telegramService.js';
 import { requireAdmin } from './middleware/authMiddleware.js';
+import { globalApiLimiter } from './middleware/rateLimiter.js';
 import adminRoutes from './api/routes/adminRoutes.js';
 import apiRouter from './api/index.js';
 
@@ -73,18 +74,17 @@ app.use(helmet({
 app.use(cookieParser());
 
 // 4. Production-Ready CORS with Dynamic Allowlist & Subdomain Support
+const isProd = process.env.NODE_ENV === 'production';
 const getCORSOrigins = () => {
-  if (process.env.CORS_ORIGINS) {
-    return process.env.CORS_ORIGINS.split(',').map(s => s.trim()).filter(Boolean);
-  }
   const origins = [
+    ...(process.env.CORS_ORIGINS || '').split(','),
     process.env.FRONTEND_URL,
     process.env.ADMIN_URL,
     'https://codegurru.in',
     'https://www.codegurru.in',
     'https://369.codegurru.in'
   ];
-  if (process.env.NODE_ENV !== 'production') {
+  if (!isProd) {
     origins.push(
       'http://localhost:3000',
       'http://localhost:5173',
@@ -94,29 +94,21 @@ const getCORSOrigins = () => {
       'http://127.0.0.1:5174'
     );
   }
-  return origins.filter(Boolean);
+  return [...new Set(origins.map(o => (o || '').trim().replace(/\/+$/, '')).filter(Boolean))];
 };
 
 const allowedOrigins = getCORSOrigins();
 
+// Credentials are sent cross-site (SameSite=None cookies), so only exact, trusted origins may pass.
+// Production: the list above + https://*.codegurru.in. Never any *.vercel.app site (anyone can host one).
 const isOriginAllowed = (origin) => {
-  if (!origin) return true; // Allow non-browser requests (mobile apps, server-to-server, curl)
+  if (!origin) return true; // Non-browser requests (server-to-server, curl) carry no Origin
   if (allowedOrigins.includes(origin)) return true;
-  try {
-    const url = new URL(origin);
-    const host = url.hostname.toLowerCase();
-    if (
-      host === 'codegurru.in' ||
-      host.endsWith('.codegurru.in') ||
-      host.endsWith('.vercel.app') ||
-      host === 'localhost' ||
-      host === '127.0.0.1'
-    ) {
-      return true;
-    }
-  } catch (e) {
-    if (origin.endsWith('.vercel.app') || origin.includes('codegurru.in')) return true;
-  }
+  let url;
+  try { url = new URL(origin); } catch { return false; }
+  const host = url.hostname.toLowerCase();
+  if (url.protocol === 'https:' && (host === 'codegurru.in' || host.endsWith('.codegurru.in'))) return true;
+  if (!isProd && (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.vercel.app'))) return true;
   return false;
 };
 
@@ -188,7 +180,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// 8. No general rate limit (only login / OTP / enquiry-form guards in production, see middleware/rateLimiter.js)
+// 8. Global flood guard (production only; tighter login / OTP / enquiry-form limits live in middleware/rateLimiter.js)
+app.use('/api', globalApiLimiter);
 
 // 9. Unified API Router Mount
 app.use('/api', apiRouter);
