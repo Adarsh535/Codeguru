@@ -158,11 +158,22 @@ const paymentSchema = new mongoose.Schema({
   status: { type: String, enum: ['valid', 'cancelled'], default: 'valid' },
   cancelReason: { type: String, default: '' },
   collectedBy: { type: ObjectId, ref: 'Admin', default: null },
-  collectedByName: { type: String, default: '' }
+  collectedByName: { type: String, default: '' },
+  source: { type: String, enum: ['staff', 'online'], default: 'staff' }, // 'online' = via Razorpay checkout
+  // Set only when the cancelled receipt's money was actually paid back to the student
+  refunded: { type: Boolean, default: false },
+  refundAmount: { type: Number, default: 0 },
+  refundMode: { type: String, enum: ['', 'cash', 'upi', 'bank', 'card', 'cheque'], default: '' },
+  refundReference: { type: String, default: '' },
+  refundedAt: { type: Date, default: null },
+  refundedBy: { type: ObjectId, ref: 'Admin', default: null },
+  refundedByName: { type: String, default: '' }
 }, opts);
 paymentSchema.index({ branchCode: 1, paidOn: -1 });
 paymentSchema.index({ studentRef: 1 });
 paymentSchema.index({ admissionId: 1 });
+// One receipt per Razorpay payment id, even if two verify calls race each other
+paymentSchema.index({ reference: 1 }, { unique: true, partialFilterExpression: { source: 'online' } });
 
 const expenseSchema = new mongoose.Schema({
   branchCode: { type: String, required: true, uppercase: true },

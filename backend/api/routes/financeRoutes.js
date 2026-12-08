@@ -21,7 +21,11 @@ import {
   deleteExpense,
   financeSummary,
   myFinance,
-  myReceipt
+  myReceipt,
+  exportDues,
+  myPaymentConfig,
+  createOnlinePaymentOrder,
+  verifyOnlinePayment
 } from '../controllers/financeController.js';
 
 const router = express.Router();
@@ -29,10 +33,14 @@ const router = express.Router();
 // Student (registered before any /:id route)
 router.get('/me', requireStudent, myFinance);
 router.get('/me/receipts/:id', requireStudent, myReceipt);
+router.get('/me/pay/config', requireStudent, myPaymentConfig);
+router.post('/me/pay/order', requireStudent, createOnlinePaymentOrder);
+router.post('/me/pay/verify', requireStudent, verifyOnlinePayment);
 
 // Staff
 router.get('/summary', ...adminCan('finance', 'view'), financeSummary);
 router.get('/dues', ...adminCan('finance', 'view'), listDues);
+router.get('/dues/export', ...adminCan('finance', 'view'), exportDues);
 router.get('/student/:studentRef', ...adminCan('finance', 'view'), studentFinance);
 router.get('/gst-report', ...adminCan('finance', 'view'), gstReport);
 

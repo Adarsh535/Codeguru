@@ -19,6 +19,8 @@
 import { Admission, Payment, Expense } from '../../models/Academic.js';
 import { Enrollment } from '../../models/Enrollment.js';
 import { Student } from '../../models/Student.js';
+import { Settings } from '../../models/Settings.js';
+import { isRazorpayConfigured, razorpayPublicKey, createOrder, verifyPaymentSignature, fetchPayment, fetchOrder } from '../../services/razorpayService.js';
 import { recordAuditLog } from '../../services/auditService.js';
 import { sendFeeReceiptEmail } from '../../services/emailService.js';
 import { broadcastRealtimeEvent } from '../../services/realtimeService.js';
@@ -47,6 +49,12 @@ const monthStartKey = (key = istToday()) => `${key.slice(0, 7)}-01`;
 const round2 = (n) => Math.round(n * 100) / 100;
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const allBranches = (req) => Boolean(req.access?.isOwner || req.access?.branchScope === 'all');
+
+/** The one global late-fee rule (System Settings → Fees). Missing doc = off. */
+const getLateFeeConfig = async () => {
+  const s = await Settings.findOne().select('lateFee').lean();
+  return s?.lateFee || { enabled: false, graceDays: 0, mode: 'flat', amount: 0, maxPerInstallment: 0 };
+};
 
 /** from/to (YYYY-MM-DD, IST) → { $gte, $lt } on a date field, or null */
 const dateRange = (from, to) => {
@@ -126,10 +134,11 @@ export const amountInWords = (amount) => {
  * @param admission lean Admission
  * @param paid      sum of valid payments for it
  * @param today     YYYY-MM-DD (IST)
+ * @param lateFee   { enabled, graceDays, mode, amount, maxPerInstallment } — see getLateFeeConfig()
  */
-export const feeState = (admission, paid, today = istToday()) => {
+export const feeState = (admission, paid, today = istToday(), lateFee = null) => {
   const fee = admission.isFree ? 0 : Number(admission.feeFinal || 0);
-  const balance = Math.max(0, fee - paid);
+  const principalBalance = Math.max(0, fee - paid);
   const installments = [...(admission.installments || [])]
     .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate) || a.no - b.no);
   let cumulative = 0;
@@ -143,25 +152,46 @@ export const feeState = (admission, paid, today = istToday()) => {
     const covered = Math.max(0, Math.min(Number(i.amount || 0), paid - before));
     const remaining = Number(i.amount || 0) - covered;
     if (!next && remaining > 0) next = { no: i.no, dueDate: i.dueDate, amount: remaining };
+    const daysOverdue = dueKey < today ? Math.round((istStart(today) - istStart(dueKey)) / 86400000) : 0;
     return {
       no: i.no,
       dueDate: i.dueDate,
       amount: Number(i.amount || 0),
       paid: covered,
       remaining,
-      status: remaining <= 0 ? 'paid' : (dueKey < today ? 'overdue' : (dueKey === today ? 'due' : 'upcoming'))
+      status: remaining <= 0 ? 'paid' : (dueKey < today ? 'overdue' : (dueKey === today ? 'due' : 'upcoming')),
+      daysOverdue
     };
   });
   // Plan shorter than the fee (or no plan): the rest is the "next" amount, without a date
-  if (!next && balance > 0) next = { no: null, dueDate: null, amount: balance };
-  const overdue = admission.isFree ? 0 : Math.min(balance, Math.max(0, dueTillToday - paid));
+  if (!next && principalBalance > 0) next = { no: null, dueDate: null, amount: principalBalance };
+
+  // Late fee: a flat charge, or a % of what's still owed, per installment overdue past the grace period
+  let lateFeeAmount = 0;
+  if (!admission.isFree && lateFee?.enabled) {
+    const grace = Number(lateFee.graceDays || 0);
+    const rate = Number(lateFee.amount || 0);
+    const cap = Number(lateFee.maxPerInstallment || 0);
+    for (const inst of plan) {
+      if (inst.remaining <= 0 || inst.daysOverdue <= grace) continue;
+      let f = lateFee.mode === 'percent' ? (inst.remaining * rate) / 100 : rate;
+      if (cap > 0) f = Math.min(f, cap);
+      lateFeeAmount += Math.max(0, f);
+    }
+    lateFeeAmount = Math.round(lateFeeAmount);
+  }
+
+  const balance = principalBalance + lateFeeAmount;
+  const overdueCore = admission.isFree ? 0 : Math.min(principalBalance, Math.max(0, dueTillToday - paid));
+  const overdue = overdueCore + lateFeeAmount;
   return {
     fee,
     paid,
     balance,
     overdue,
-    nextDueDate: admission.isFree || balance <= 0 ? null : next?.dueDate || null,
-    nextDueAmount: admission.isFree || balance <= 0 ? 0 : Math.min(balance, next?.amount || 0),
+    lateFee: lateFeeAmount,
+    nextDueDate: admission.isFree || principalBalance <= 0 ? null : next?.dueDate || null,
+    nextDueAmount: admission.isFree || principalBalance <= 0 ? 0 : Math.min(principalBalance, next?.amount || 0),
     installments: plan
   };
 };
@@ -176,9 +206,9 @@ const paidByAdmission = async (admissionIds) => {
   return new Map(rows.map((r) => [String(r._id), r]));
 };
 
-const duesRow = (a, paidMap, today) => {
+const duesRow = (a, paidMap, today, lateFee) => {
   const p = paidMap.get(String(a._id));
-  const st = feeState(a, p?.paid || 0, today);
+  const st = feeState(a, p?.paid || 0, today, lateFee);
   return {
     admissionId: a._id,
     admissionNo: a.admissionNo,
@@ -205,18 +235,20 @@ export const loadDues = async (req, { branch, q } = {}) => {
   const admissions = await Admission.find(filter).sort({ approvedAt: -1, createdAt: -1 }).lean();
   const paidMap = await paidByAdmission(admissions.map((a) => a._id));
   const today = istToday();
-  return admissions.map((a) => duesRow(a, paidMap, today));
+  const lateFee = await getLateFeeConfig();
+  return admissions.map((a) => duesRow(a, paidMap, today, lateFee));
 };
 
 /** Keep the student's "My Batch" record (Enrollment) in step with real payments */
-const syncEnrollment = async (admission) => {
+export const syncEnrollment = async (admission) => {
   try {
     if (!admission?.enrollmentId) return;
     const enrollment = await Enrollment.findOne({ enrollmentId: admission.enrollmentId });
     if (!enrollment) return;
     const paidMap = await paidByAdmission([admission._id]);
     const paid = paidMap.get(String(admission._id))?.paid || 0;
-    const st = feeState(admission, paid);
+    const lateFee = await getLateFeeConfig();
+    const st = feeState(admission, paid, istToday(), lateFee);
     enrollment.fee = inr(st.fee);
     enrollment.feeInPaise = st.fee * 100;
     enrollment.paidAmount = inr(st.paid);
@@ -287,7 +319,8 @@ export const studentFinance = async (req, res) => {
     }
     const paidMap = await paidByAdmission(admissions.map((a) => a._id));
     const today = istToday();
-    const rows = admissions.map((a) => ({ ...duesRow(a, paidMap, today), status: a.status }));
+    const lateFee = await getLateFeeConfig();
+    const rows = admissions.map((a) => ({ ...duesRow(a, paidMap, today, lateFee), status: a.status }));
     const payments = await Payment.find({ ...scope(req), studentRef }).sort({ paidOn: -1, createdAt: -1 }).lean();
     return res.json({
       success: true,
@@ -341,7 +374,8 @@ export const createPayment = async (req, res) => {
     }
 
     const paidMap = await paidByAdmission([admission._id]);
-    const st = feeState(admission, paidMap.get(String(admission._id))?.paid || 0);
+    const lateFee = await getLateFeeConfig();
+    const st = feeState(admission, paidMap.get(String(admission._id))?.paid || 0, istToday(), lateFee);
     if (st.balance <= 0) return fail(res, 400, 'Fee is already fully paid.');
     if (amount > st.balance) {
       return fail(res, 400, `Amount is more than the balance due (${inr(st.balance)}).`, { balance: st.balance });
@@ -403,7 +437,9 @@ export const createPayment = async (req, res) => {
   }
 };
 
-/** POST /api/finance/payments/:id/cancel { reason } */
+const REFUND_MODES = ['cash', 'upi', 'bank', 'card', 'cheque'];
+
+/** POST /api/finance/payments/:id/cancel { reason, refunded, refundMode, refundReference, refundAmount } */
 export const cancelPayment = async (req, res) => {
   try {
     if (!isId(req.params.id)) return fail(res, 400, 'Invalid receipt.');
@@ -412,8 +448,32 @@ export const cancelPayment = async (req, res) => {
     const payment = await Payment.findById(req.params.id);
     if (!payment || !canSeeBranch(req, payment.branchCode)) return fail(res, 404, 'Receipt not found in your branch.');
     if (payment.status === 'cancelled') return fail(res, 400, 'This receipt is already cancelled.');
+
+    const refunded = Boolean(req.body?.refunded);
+    let refundMode = '';
+    let refundAmount = 0;
+    let refundReference = '';
+    if (refunded) {
+      refundMode = String(req.body?.refundMode || '').toLowerCase();
+      if (!REFUND_MODES.includes(refundMode)) return fail(res, 400, 'Choose how the refund was paid back.');
+      refundAmount = toRupees(Number(String(req.body?.refundAmount ?? payment.amount).replace(/[^0-9.]/g, '')));
+      if (!Number.isFinite(refundAmount) || refundAmount < 1) return fail(res, 400, 'Enter the amount refunded (₹1 or more).');
+      if (refundAmount > payment.amount) return fail(res, 400, `Refund cannot exceed the receipt amount (${inr(payment.amount)}).`);
+      refundReference = cleanText(String(req.body?.refundReference || '')).slice(0, 80);
+      if (refundMode === 'cheque' && !refundReference) return fail(res, 400, 'Enter the cheque number.');
+    }
+
     payment.status = 'cancelled';
     payment.cancelReason = reason;
+    payment.refunded = refunded;
+    if (refunded) {
+      payment.refundAmount = refundAmount;
+      payment.refundMode = refundMode;
+      payment.refundReference = refundReference;
+      payment.refundedAt = new Date();
+      payment.refundedBy = req.admin?._id || null;
+      payment.refundedByName = staffName(req);
+    }
     await payment.save();
     if (payment.admissionId) {
       const admission = await Admission.findById(payment.admissionId).lean();
@@ -424,11 +484,14 @@ export const cancelPayment = async (req, res) => {
       admin: req.admin,
       targetType: 'Payment',
       targetId: payment._id,
-      details: { receiptNo: payment.receiptNo, amount: payment.amount, reason, branchCode: payment.branchCode },
+      details: {
+        receiptNo: payment.receiptNo, amount: payment.amount, reason, branchCode: payment.branchCode,
+        refunded, ...(refunded ? { refundAmount, refundMode, refundReference } : {})
+      },
       req
     });
     broadcastRealtimeEvent('finance_updated');
-    return res.json({ success: true, message: `Receipt ${payment.receiptNo} cancelled.`, data: payment });
+    return res.json({ success: true, message: `Receipt ${payment.receiptNo} cancelled${refunded ? ` and ${inr(refundAmount)} refund recorded` : ''}.`, data: payment });
   } catch (error) {
     console.error('[cancelPayment Error]:', error.message);
     return fail(res, 500, 'Could not cancel the receipt.');
@@ -816,8 +879,9 @@ export const myFinance = async (req, res) => {
       .sort({ createdAt: -1 }).lean();
     const paidMap = await paidByAdmission(admissions.map((a) => a._id));
     const today = istToday();
+    const lateFee = await getLateFeeConfig();
     const courses = admissions.map((a) => {
-      const st = feeState(a, paidMap.get(String(a._id))?.paid || 0, today);
+      const st = feeState(a, paidMap.get(String(a._id))?.paid || 0, today, lateFee);
       return {
         admissionId: a._id,
         admissionNo: a.admissionNo,
@@ -862,6 +926,179 @@ export const myReceipt = async (req, res) => {
   } catch (error) {
     console.error('[myReceipt Error]:', error.message);
     return fail(res, 500, 'Could not load the receipt.');
+  }
+};
+
+// ---------------------------------------------------------------------------
+// EXPORT
+// ---------------------------------------------------------------------------
+
+const csvCell = (v) => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+const csvRow = (cells) => cells.map(csvCell).join(',') + '\r\n';
+
+/** GET /api/finance/dues/export?q&branch&onlyDue=1&overdue=1 → CSV of the dues list */
+export const exportDues = async (req, res) => {
+  try {
+    let rows = await loadDues(req, { branch: req.query.branch, q: req.query.q });
+    const onlyDue = ['1', 'true'].includes(String(req.query.onlyDue));
+    const onlyOverdue = ['1', 'true'].includes(String(req.query.overdue));
+    if (onlyDue) rows = rows.filter((r) => r.balance > 0);
+    if (onlyOverdue) rows = rows.filter((r) => r.overdue > 0);
+    rows.sort((a, b) => (b.overdue > 0) - (a.overdue > 0)
+      || (a.nextDueDate ? new Date(a.nextDueDate) : Infinity) - (b.nextDueDate ? new Date(b.nextDueDate) : Infinity));
+
+    const headers = [
+      'Admission No', 'Student ID', 'Student Name', 'Phone', 'Branch', 'Course',
+      'Fee', 'Paid', 'Balance', 'Late Fee', 'Overdue', 'Next Due Date', 'Next Due Amount', 'Last Paid On'
+    ];
+    let csv = csvRow(headers);
+    for (const r of rows) {
+      csv += csvRow([
+        r.admissionNo, r.studentId, r.studentName, r.phone, r.branchCode, r.courseName,
+        r.fee, r.paid, r.balance, r.lateFee || 0, r.overdue,
+        r.nextDueDate ? istKey(r.nextDueDate) : '', r.nextDueAmount || 0,
+        r.lastPaidOn ? istKey(r.lastPaidOn) : ''
+      ]);
+    }
+
+    await recordAuditLog({
+      action: 'FINANCE_DUES_EXPORT', admin: req.admin, targetType: 'Finance', targetId: null,
+      details: { rows: rows.length }, req
+    }).catch(() => {});
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="fee-dues-${istToday()}.csv"`);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).send('﻿' + csv);
+  } catch (error) {
+    console.error('[exportDues Error]:', error.message);
+    return fail(res, 500, 'Could not export the dues list.');
+  }
+};
+
+// ---------------------------------------------------------------------------
+// ONLINE PAYMENT (Razorpay) — inert until RAZORPAY_KEY_ID/SECRET are configured
+// ---------------------------------------------------------------------------
+
+/** GET /api/finance/me/pay/config → whether online payment is available, and the public key if so */
+export const myPaymentConfig = async (req, res) => {
+  return res.json({ success: true, data: { enabled: isRazorpayConfigured(), keyId: razorpayPublicKey() } });
+};
+
+/** POST /api/finance/me/pay/order { admissionId, amount } → Razorpay order for the student's own balance */
+export const createOnlinePaymentOrder = async (req, res) => {
+  try {
+    if (!isRazorpayConfigured()) return fail(res, 503, 'Online payment is not set up yet. Please pay at the branch.');
+    const { admissionId } = req.body || {};
+    if (!isId(admissionId)) return fail(res, 400, 'Select the admission to pay for.');
+    const admission = await Admission.findOne({ _id: admissionId, studentRef: req.student._id, status: 'approved' }).lean();
+    if (!admission) return fail(res, 404, 'Admission not found.');
+    if (admission.isFree) return fail(res, 400, 'This is a free / scholarship admission. No fee is due.');
+
+    const paidMap = await paidByAdmission([admission._id]);
+    const lateFee = await getLateFeeConfig();
+    const st = feeState(admission, paidMap.get(String(admission._id))?.paid || 0, istToday(), lateFee);
+    if (st.balance <= 0) return fail(res, 400, 'Fee is already fully paid.');
+
+    const rawAmount = Number(String(req.body?.amount ?? st.balance).replace(/[^0-9.]/g, ''));
+    const amount = toRupees(rawAmount || st.balance);
+    if (!Number.isFinite(amount) || amount < 1) return fail(res, 400, 'Enter a valid amount.');
+    if (amount > st.balance) return fail(res, 400, `Amount is more than the balance due (${inr(st.balance)}).`);
+
+    const order = await createOrder(amount, admission.admissionNo);
+    return res.json({
+      success: true,
+      data: { orderId: order.id, amount: order.amount, currency: order.currency, keyId: razorpayPublicKey(), admissionId: admission._id }
+    });
+  } catch (error) {
+    console.error('[createOnlinePaymentOrder Error]:', error.message);
+    return fail(res, 500, 'Could not start the online payment.');
+  }
+};
+
+/** POST /api/finance/me/pay/verify { admissionId, orderId, paymentId, signature } → record a verified online payment */
+export const verifyOnlinePayment = async (req, res) => {
+  try {
+    if (!isRazorpayConfigured()) return fail(res, 503, 'Online payment is not set up yet.');
+    const { admissionId, orderId, paymentId, signature } = req.body || {};
+    if (!isId(admissionId) || !orderId || !paymentId || !signature) return fail(res, 400, 'Missing payment details.');
+    if (!verifyPaymentSignature({ orderId, paymentId, signature })) return fail(res, 400, 'Payment verification failed.');
+
+    const existing = await Payment.findOne({ reference: paymentId, source: 'online' }).lean();
+    if (existing) return res.json({ success: true, message: 'Payment already recorded.', data: existing });
+
+    const admission = await Admission.findOne({ _id: admissionId, studentRef: req.student._id, status: 'approved' }).lean();
+    if (!admission) return fail(res, 404, 'Admission not found.');
+
+    const captured = await fetchPayment(paymentId);
+    if (!captured || captured.status !== 'captured' || captured.orderId !== orderId) {
+      return fail(res, 400, 'Payment could not be confirmed with Razorpay.');
+    }
+    // The order must have been created for this admission (createOrder puts the admissionNo in its receipt)
+    const order = await fetchOrder(orderId);
+    if (!order || order.receipt !== String(admission.admissionNo || '').slice(0, 40)) {
+      return fail(res, 400, 'This payment does not belong to this admission.');
+    }
+
+    const paidMap = await paidByAdmission([admission._id]);
+    const lateFee = await getLateFeeConfig();
+    const st = feeState(admission, paidMap.get(String(admission._id))?.paid || 0, istToday(), lateFee);
+    if (st.balance <= 0) return fail(res, 400, 'Fee is already fully paid.');
+
+    // The actual captured amount from Razorpay, never a client-supplied figure
+    const amount = toRupees(Math.min(captured.amountRupees, st.balance));
+
+    const branch = await getBranch(admission.branchCode);
+    const code = branch?.code || admission.branchCode;
+    const series = branch?.billSeries || `${code}/RCP/`;
+    const seq = await nextSeq(`receipt:${code}`);
+    const receiptNo = `${series}${pad(seq, 5)}`;
+    const gstNo = branch?.gstNo || '';
+    const split = gstSplit(amount, gstNo ? GST_RATE : 0);
+
+    const payment = await Payment.create({
+      receiptNo,
+      branchCode: admission.branchCode,
+      studentRef: admission.studentRef,
+      studentId: admission.studentId,
+      studentName: admission.studentName,
+      admissionId: admission._id,
+      courseName: admission.courseName,
+      amount,
+      mode: 'upi',
+      reference: paymentId,
+      paidOn: new Date(),
+      ...split,
+      gstNo,
+      note: `Online payment via Razorpay (order ${orderId})`,
+      status: 'valid',
+      source: 'online'
+    });
+
+    await syncEnrollment(admission);
+    await recordAuditLog({
+      action: 'PAYMENT_CREATE', admin: null, targetType: 'Payment', targetId: payment._id,
+      details: { receiptNo, admissionNo: admission.admissionNo, studentId: admission.studentId, amount, mode: 'online', source: 'online' },
+      req
+    }).catch(() => {});
+    broadcastRealtimeEvent('finance_updated');
+
+    Student.findById(admission.studentRef).select('name email phone studentId').lean()
+      .then((student) => sendFeeReceiptEmail({ payment, student, admission, by: null }))
+      .catch((e) => console.error('[fee receipt email Error]:', e.message));
+
+    return res.status(201).json({ success: true, message: `Payment of ${inr(amount)} received. Receipt ${receiptNo}.`, data: payment });
+  } catch (error) {
+    // A parallel verify call already recorded this payment (unique index on online references)
+    if (error?.code === 11000 && error?.keyPattern?.reference) {
+      const recorded = await Payment.findOne({ reference: req.body?.paymentId, source: 'online' }).lean().catch(() => null);
+      if (recorded) return res.json({ success: true, message: 'Payment already recorded.', data: recorded });
+    }
+    console.error('[verifyOnlinePayment Error]:', error.message);
+    return fail(res, 500, 'Could not record the online payment.');
   }
 };
 

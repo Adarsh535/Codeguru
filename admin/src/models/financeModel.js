@@ -58,9 +58,24 @@ export const financeModel = {
   dues: (params) => send('GET', `/finance/dues${qs(params)}`),
   student: (studentRef) => send('GET', `/finance/student/${studentRef}`),
 
+  /** Downloads the dues list as a CSV file straight from the server */
+  exportDues: async (params) => {
+    const res = await apiFetch(`/finance/dues/export${qs(params)}`);
+    if (!res.ok) throw new Error(`Export failed (${res.status})`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fee-dues-${istToday()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
   payments: (params) => send('GET', `/finance/payments${qs(params)}`),
   collect: (data) => send('POST', '/finance/payments', data),
-  cancel: (id, reason) => send('POST', `/finance/payments/${id}/cancel`, { reason }),
+  cancel: (id, reason, refund) => send('POST', `/finance/payments/${id}/cancel`, { reason, ...(refund || {}) }),
   receipt: (id) => send('GET', `/finance/payments/${id}/receipt`).then((r) => r.data),
   gstReport: (params) => send('GET', `/finance/gst-report${qs(params)}`).then((r) => r.data || []),
 

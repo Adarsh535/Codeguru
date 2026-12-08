@@ -194,7 +194,7 @@ function StudentPicker({ value, onChange, q = '' }) {
 // ---------------------------------------------------------------------------
 // ADMISSION FORM (new + edit while pending)
 // ---------------------------------------------------------------------------
-function AdmissionForm({ existing, prefill, onClose, onSaved }) {
+function AdmissionForm({ existing, prefill, onClose, onSaved, feeOnly }) {
   const { can } = useAuth();
   const [student, setStudent] = useState(existing ? {
     id: existing.studentRef, name: existing.studentName, studentId: existing.studentId, phone: existing.phone, branchCode: existing.branchCode, status: existing.student?.status || ''
@@ -256,28 +256,35 @@ function AdmissionForm({ existing, prefill, onClose, onSaved }) {
   const submit = async (e) => {
     e.preventDefault();
     setMsg(null);
-    if (!student) return setMsg({ type: 'error', text: 'Please pick a student' });
-    if (form.courseName.trim().length < 2) return setMsg({ type: 'error', text: 'Course name is required' });
+    if (!feeOnly) {
+      if (!student) return setMsg({ type: 'error', text: 'Please pick a student' });
+      if (form.courseName.trim().length < 2) return setMsg({ type: 'error', text: 'Course name is required' });
+    }
     if (discountTooBig) return setMsg({ type: 'error', text: 'Discount cannot be more than the total fee' });
     if (mismatch) return setMsg({ type: 'error', text: `Installments add up to ${rupees(rowsTotal)} but the final fee is ${rupees(feeFinal)}` });
     if (rows.some((r) => !r.dueDate || num(r.amount) <= 0)) return setMsg({ type: 'error', text: 'Every installment needs a due date and an amount' });
 
-    const payload = {
-      courseName: form.courseName.trim(),
-      batchId: form.batchId || null,
-      durationMonths: Math.max(0, Math.round((parseFloat(form.durationMonths) || 0) * 2) / 2),
+    const feePlan = {
       feeTotal: num(form.feeTotal),
       discount: num(form.discount),
       isFree: form.isFree,
       scholarshipNote: form.scholarshipNote,
-      installments: form.isFree ? [] : rows.map((r) => ({ dueDate: r.dueDate, amount: num(r.amount) })),
+      installments: form.isFree ? [] : rows.map((r) => ({ dueDate: r.dueDate, amount: num(r.amount) }))
+    };
+    const payload = feeOnly ? feePlan : {
+      ...feePlan,
+      courseName: form.courseName.trim(),
+      batchId: form.batchId || null,
+      durationMonths: Math.max(0, Math.round((parseFloat(form.durationMonths) || 0) * 2) / 2),
       notes: form.notes
     };
     setSaving(true);
     try {
-      const res = existing
-        ? await admissionModel.update(existing.id, payload)
-        : await admissionModel.create({ ...payload, studentRef: student.id, ...(leadId ? { leadId } : {}) });
+      const res = feeOnly
+        ? await admissionModel.adjustFee(existing.id, payload)
+        : existing
+          ? await admissionModel.update(existing.id, payload)
+          : await admissionModel.create({ ...payload, studentRef: student.id, ...(leadId ? { leadId } : {}) });
       onSaved(res.message || 'Saved');
       onClose();
     } catch (err) {
@@ -289,7 +296,7 @@ function AdmissionForm({ existing, prefill, onClose, onSaved }) {
 
   return (
     <Modal
-      title={existing ? `Edit ${existing.admissionNo}` : 'New admission (counselling form)'}
+      title={feeOnly ? `Adjust fee plan — ${existing.admissionNo}` : existing ? `Edit ${existing.admissionNo}` : 'New admission (counselling form)'}
       onClose={onClose}
       wide
       headerSlot={existing ? null : (
@@ -311,36 +318,47 @@ function AdmissionForm({ existing, prefill, onClose, onSaved }) {
             From lead {leadId}. When this admission is approved, the lead is marked Enrolled.
           </div>
         )}
-        <Field label="Student" hint={existing ? 'Student cannot be changed. Cancel this admission and create a new one instead.' : 'Upar search bar mein naam, Student ID ya mobile likhein. Sirf aapki branch ke students dikhte hain.'}>
-          {existing ? (
-            <div className="mt-1 px-3 py-2 rounded-xl bg-slate-50 text-xs font-bold text-slate-800">{student?.name} · {student?.studentId}</div>
-          ) : (
-            <StudentPicker value={student} q={studentQ} onChange={(s) => { setStudent(s); set('batchId', ''); if (!s) setStudentQ(''); }} />
-          )}
-        </Field>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="sm:col-span-2">
-            <div className="block">
-              <span className="text-[11px] font-bold text-slate-500">Course</span>
-              <CoursePicker value={form.courseName} onChange={(title, course) => setForm((f) => ({ ...f, courseName: title, durationMonths: course?.months ? String(course.months) : f.durationMonths }))} inputCls={inputCls} placeholder="Select a course" required />
-            </div>
+        {feeOnly && (
+          <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-100 text-[11px] font-bold text-amber-700">
+            {student?.name} · {student?.studentId} · {form.courseName}. This admission is already approved — only the fee plan changes here. It can never be set below what's already paid.
           </div>
-          <Field label="Duration (months)">
-            <input type="number" min="0" max="60" step="0.5" value={form.durationMonths} onChange={(e) => set('durationMonths', e.target.value)} className={inputCls} />
+        )}
+        {!feeOnly && (
+          <Field label="Student" hint={existing ? 'Student cannot be changed. Cancel this admission and create a new one instead.' : 'Upar search bar mein naam, Student ID ya mobile likhein. Sirf aapki branch ke students dikhte hain.'}>
+            {existing ? (
+              <div className="mt-1 px-3 py-2 rounded-xl bg-slate-50 text-xs font-bold text-slate-800">{student?.name} · {student?.studentId}</div>
+            ) : (
+              <StudentPicker value={student} q={studentQ} onChange={(s) => { setStudent(s); set('batchId', ''); if (!s) setStudentQ(''); }} />
+            )}
           </Field>
-        </div>
+        )}
 
-        <Field label="Batch (optional)" hint={batchMsg}>
-          <select value={form.batchId || ''} onChange={(e) => set('batchId', e.target.value)} className={inputCls} disabled={!student || !batches.length}>
-            <option value="">— Assign later —</option>
-            {batches.map((b) => (
-              <option key={b.id} value={b.id} disabled={b.studentCount >= b.capacity && b.id !== existing?.batchId}>
-                {b.code} · {b.name} ({b.courseName}) · {b.days.join(', ')} {b.startTime}–{b.endTime} · {b.studentCount}/{b.capacity}{b.studentCount >= b.capacity ? ' FULL' : ''}
-              </option>
-            ))}
-          </select>
-        </Field>
+        {!feeOnly && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <div className="block">
+                <span className="text-[11px] font-bold text-slate-500">Course</span>
+                <CoursePicker value={form.courseName} onChange={(title, course) => setForm((f) => ({ ...f, courseName: title, durationMonths: course?.months ? String(course.months) : f.durationMonths }))} inputCls={inputCls} placeholder="Select a course" required />
+              </div>
+            </div>
+            <Field label="Duration (months)">
+              <input type="number" min="0" max="60" step="0.5" value={form.durationMonths} onChange={(e) => set('durationMonths', e.target.value)} className={inputCls} />
+            </Field>
+          </div>
+        )}
+
+        {!feeOnly && (
+          <Field label="Batch (optional)" hint={batchMsg}>
+            <select value={form.batchId || ''} onChange={(e) => set('batchId', e.target.value)} className={inputCls} disabled={!student || !batches.length}>
+              <option value="">— Assign later —</option>
+              {batches.map((b) => (
+                <option key={b.id} value={b.id} disabled={b.studentCount >= b.capacity && b.id !== existing?.batchId}>
+                  {b.code} · {b.name} ({b.courseName}) · {b.days.join(', ')} {b.startTime}–{b.endTime} · {b.studentCount}/{b.capacity}{b.studentCount >= b.capacity ? ' FULL' : ''}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
 
         <div className={`${card} p-4 space-y-3`}>
           <div className="flex items-center justify-between">
@@ -400,15 +418,17 @@ function AdmissionForm({ existing, prefill, onClose, onSaved }) {
           )}
         </div>
 
-        <Field label="Counselling notes">
-          <textarea rows={3} value={form.notes} onChange={(e) => set('notes', e.target.value)} className={inputCls} placeholder="Background, preferred timing, documents pending…" />
-        </Field>
+        {!feeOnly && (
+          <Field label="Counselling notes">
+            <textarea rows={3} value={form.notes} onChange={(e) => set('notes', e.target.value)} className={inputCls} placeholder="Background, preferred timing, documents pending…" />
+          </Field>
+        )}
 
         <Notice msg={msg} />
         <div className="flex justify-end gap-2">
           <button type="button" className={btnGhost} onClick={onClose}>Cancel</button>
           <button type="submit" className={btnPrimary} disabled={saving || mismatch || discountTooBig}>
-            <Save className="w-3.5 h-3.5" /> {saving ? 'Saving…' : existing ? 'Save changes' : 'Send for approval'}
+            <Save className="w-3.5 h-3.5" /> {saving ? 'Saving…' : feeOnly ? 'Save fee plan' : existing ? 'Save changes' : 'Send for approval'}
           </button>
         </div>
       </form>
@@ -428,6 +448,7 @@ function AdmissionDrawer({ id, onClose, onChanged }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [editing, setEditing] = useState(false);
+  const [adjustingFee, setAdjustingFee] = useState(false);
 
   const load = useCallback(async () => {
     setError('');
@@ -545,6 +566,7 @@ function AdmissionDrawer({ id, onClose, onChanged }) {
             {canEdit && a.status === 'approved' && (
               <div className="pt-2 border-t border-slate-100 flex flex-wrap items-start gap-2">
                 <WelcomeButton admissionId={a.id} />
+                <button className={btnGhost} disabled={busy} onClick={() => setAdjustingFee(true)}><IndianRupee className="w-3.5 h-3.5" /> Adjust fee plan</button>
                 <button className={btnGhost} disabled={busy} onClick={() => {
                   const r = window.prompt('Cancel this approved admission? The student leaves the batch and the enrollment is cancelled. Reason:');
                   if (r !== null) act(() => admissionModel.cancel(a.id, r), 'Cancelled');
@@ -555,6 +577,7 @@ function AdmissionDrawer({ id, onClose, onChanged }) {
         )}
         {/* Inside the panel so clicks in the modal never reach the backdrop (React events bubble through portals) */}
         {editing && a && <AdmissionForm existing={a} onClose={() => setEditing(false)} onSaved={(t) => { setMsg({ type: 'ok', text: t }); load(); onChanged(); }} />}
+        {adjustingFee && a && <AdmissionForm existing={a} feeOnly onClose={() => setAdjustingFee(false)} onSaved={(t) => { setMsg({ type: 'ok', text: t }); load(); onChanged(); }} />}
       </div>
     </div>,
     document.body

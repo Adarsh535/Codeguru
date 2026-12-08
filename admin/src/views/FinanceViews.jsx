@@ -21,6 +21,7 @@ import {
   financeModel, PAYMENT_MODES, EXPENSE_CATEGORIES, modeLabel, rupees, istToday, monthStart, monthEnd
 } from '../models/financeModel';
 import { accessModel } from '../models/accessModel';
+import { systemModel } from '../models/systemModel';
 import { useAuth } from '../context/AuthContext';
 import { FeeRemindersButton } from './MessagingViews';
 import { realtimeAdminService } from '../services/realtimeAdminService';
@@ -415,6 +416,74 @@ function CollectModal({ row, onClose, onDone }) {
 // 1. FEES & PAYMENTS (dues)
 // ---------------------------------------------------------------------------
 
+function LateFeeSettingsModal({ onClose, onSaved }) {
+  const [form, setForm] = useState({ enabled: false, graceDays: 3, mode: 'flat', amount: 0, maxPerInstallment: 0 });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  useEffect(() => {
+    systemModel.getSettings().then((data) => {
+      if (data?.lateFee) setForm((f) => ({ ...f, ...data.lateFee }));
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, []);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setMsg(null);
+    try {
+      await systemModel.updateSettings({ lateFee: form });
+      onSaved();
+    } catch (err) {
+      setMsg({ type: 'error', text: err.message });
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title="Late fee rule" onClose={onClose}>
+      {loading ? <div className="text-xs font-semibold text-slate-400 py-4 text-center">Loading...</div> : (
+        <form onSubmit={submit} className="space-y-3">
+          <p className="text-xs font-semibold text-slate-500">A charge applied to any installment still unpaid past its grace period. Applies to every branch.</p>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} className="w-4 h-4" />
+            <span className="text-xs font-bold text-slate-700">Enable late fee</span>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Grace days">
+              <input type="number" min={0} max={90} className={inputCls} value={form.graceDays}
+                onChange={(e) => setForm({ ...form, graceDays: Number(e.target.value) })} />
+            </Field>
+            <Field label="Mode">
+              <select className={inputCls} value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })}>
+                <option value="flat">Flat ₹ per installment</option>
+                <option value="percent">% of installment</option>
+              </select>
+            </Field>
+            <Field label={form.mode === 'percent' ? 'Percent (%)' : 'Amount (₹)'}>
+              <input type="number" min={0} className={inputCls} value={form.amount}
+                onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })} />
+            </Field>
+            {form.mode === 'percent' && (
+              <Field label="Cap per installment (₹, 0 = none)">
+                <input type="number" min={0} className={inputCls} value={form.maxPerInstallment}
+                  onChange={(e) => setForm({ ...form, maxPerInstallment: Number(e.target.value) })} />
+              </Field>
+            )}
+          </div>
+          <Notice msg={msg} />
+          <div className="flex justify-end gap-2">
+            <button type="button" className={btnGhost} onClick={onClose}>Cancel</button>
+            <button type="submit" className={btnPrimary} disabled={saving}>{saving ? 'Saving...' : 'Save rule'}</button>
+          </div>
+        </form>
+      )}
+    </Modal>
+  );
+}
+
 export function FeesPaymentsView() {
   const { can } = useAuth();
   const canAdd = can('finance', 'add');
@@ -433,6 +502,8 @@ export function FeesPaymentsView() {
   const [collectRow, setCollectRow] = useState(null);
   const [receiptId, setReceiptId] = useState(null);
   const [msg, setMsg] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [showLateFee, setShowLateFee] = useState(false);
   const LIMIT = 50;
 
   const load = useCallback(async () => {
@@ -465,10 +536,23 @@ export function FeesPaymentsView() {
     load();
   };
 
+  const onExport = async () => {
+    setExporting(true);
+    try {
+      await financeModel.exportDues({ q, branch, onlyDue: filter === 'due', overdue: filter === 'overdue' });
+    } catch (err) {
+      setMsg({ type: 'error', text: err.message });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <Header title="Fees & Payments" subtitle="Fee dues of every approved admission. Collect a fee to issue a numbered receipt (GST invoice when the branch has a GST number)." onRefresh={load}>
         <BranchFilter multi={multi} branches={branches} value={branch} onChange={setBranch} />
+        {canAdd && <button className={btnGhost} onClick={() => setShowLateFee(true)}><AlertTriangle className="w-3.5 h-3.5" /> Late fee rule</button>}
+        <button className={btnGhost} onClick={onExport} disabled={exporting}><Download className="w-3.5 h-3.5" /> {exporting ? 'Exporting...' : 'Export CSV'}</button>
         {canAdd && <FeeRemindersButton />}
       </Header>
 
@@ -532,7 +616,10 @@ export function FeesPaymentsView() {
                       </>
                     ) : '—'}
                   </td>
-                  <td className={`${td} text-right`}>{r.overdue > 0 ? <span className="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 font-black">{rupees(r.overdue)}</span> : '—'}</td>
+                  <td className={`${td} text-right`}>
+                    {r.overdue > 0 ? <span className="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 font-black">{rupees(r.overdue)}</span> : '—'}
+                    {r.lateFee > 0 && <div className="text-[10px] text-rose-500 font-bold mt-0.5">incl. {rupees(r.lateFee)} late fee</div>}
+                  </td>
                   <td className={`${td} text-right`}>
                     {canAdd && r.balance > 0 && (
                       <button className={btnPrimary} onClick={() => setCollectRow(r)}><IndianRupee className="w-3.5 h-3.5" /> Collect</button>
@@ -561,6 +648,12 @@ export function FeesPaymentsView() {
 
       {collectRow && <CollectModal row={collectRow} onClose={() => setCollectRow(null)} onDone={onCollected} />}
       {receiptId && <ReceiptModal paymentId={receiptId} onClose={() => setReceiptId(null)} />}
+      {showLateFee && (
+        <LateFeeSettingsModal
+          onClose={() => setShowLateFee(false)}
+          onSaved={() => { setShowLateFee(false); setMsg({ type: 'ok', text: 'Late fee rule saved.' }); load(); }}
+        />
+      )}
     </div>
   );
 }
@@ -571,15 +664,20 @@ export function FeesPaymentsView() {
 
 function CancelModal({ payment, onClose, onDone }) {
   const [reason, setReason] = useState('');
+  const [refunded, setRefunded] = useState(false);
+  const [refundMode, setRefundMode] = useState('cash');
+  const [refundAmount, setRefundAmount] = useState(payment.amount);
+  const [refundReference, setRefundReference] = useState('');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
   const submit = async (e) => {
     e.preventDefault();
     if (reason.trim().length < 3) return setMsg({ type: 'error', text: 'Write why this receipt is being cancelled.' });
+    if (refunded && refundMode === 'cheque' && !refundReference.trim()) return setMsg({ type: 'error', text: 'Enter the cheque number.' });
     setSaving(true);
     try {
-      await financeModel.cancel(payment._id, reason.trim());
-      onDone(`Receipt ${payment.receiptNo} cancelled. The amount is back in the student's balance.`);
+      await financeModel.cancel(payment._id, reason.trim(), refunded ? { refunded: true, refundMode, refundAmount, refundReference: refundReference.trim() } : { refunded: false });
+      onDone(`Receipt ${payment.receiptNo} cancelled.${refunded ? ` ${rupees(refundAmount)} refund recorded.` : " The amount is back in the student's balance."}`);
     } catch (err) {
       setMsg({ type: 'error', text: err.message });
       setSaving(false);
@@ -594,6 +692,27 @@ function CancelModal({ payment, onClose, onDone }) {
         <Field label="Reason">
           <textarea className={inputCls} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} required />
         </Field>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={refunded} onChange={(e) => setRefunded(e.target.checked)} className="w-4 h-4" />
+          <span className="text-xs font-bold text-slate-700">Money was actually paid back to the student</span>
+        </label>
+        {refunded && (
+          <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50">
+            <Field label="Refund amount (₹)">
+              <input type="number" min={1} max={payment.amount} className={inputCls} value={refundAmount} onChange={(e) => setRefundAmount(Number(e.target.value))} />
+            </Field>
+            <Field label="Refunded via">
+              <select className={inputCls} value={refundMode} onChange={(e) => setRefundMode(e.target.value)}>
+                {PAYMENT_MODES.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+              </select>
+            </Field>
+            <div className="col-span-2">
+              <Field label={refundMode === 'cheque' ? 'Cheque number' : 'Reference (optional)'}>
+                <input className={inputCls} value={refundReference} onChange={(e) => setRefundReference(e.target.value)} maxLength={80} />
+              </Field>
+            </div>
+          </div>
+        )}
         <Notice msg={msg} />
         <div className="flex justify-end gap-2">
           <button type="button" className={btnGhost} onClick={onClose}>Keep receipt</button>

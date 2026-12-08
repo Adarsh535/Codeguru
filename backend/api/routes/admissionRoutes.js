@@ -9,7 +9,7 @@ import express from 'express';
 import { adminCan } from '../../middleware/authMiddleware.js';
 import {
   searchStudents, addStudentForAdmission, listAdmissions, getAdmission, createAdmission, updateAdmission,
-  approveAdmission, rejectAdmission, cancelAdmission
+  approveAdmission, rejectAdmission, cancelAdmission, adjustAdmissionFee
 } from '../controllers/admissionController.js';
 
 const router = express.Router();
@@ -24,5 +24,6 @@ router.put('/:id', ...adminCan('admissions', 'edit'), updateAdmission);
 router.post('/:id/approve', ...adminCan('admissions', 'edit'), approveAdmission);
 router.post('/:id/reject', ...adminCan('admissions', 'edit'), rejectAdmission);
 router.post('/:id/cancel', ...adminCan('admissions', 'edit'), cancelAdmission);
+router.post('/:id/adjust-fee', ...adminCan('admissions', 'edit'), adjustAdmissionFee);
 
 export default router;

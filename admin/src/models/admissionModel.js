@@ -32,6 +32,8 @@ export const admissionModel = {
   approve: (id) => send('POST', `/admissions/${id}/approve`, {}),
   reject: (id, reason) => send('POST', `/admissions/${id}/reject`, { reason }),
   cancel: (id, reason = '') => send('POST', `/admissions/${id}/cancel`, { reason }),
+  /** Change an APPROVED admission's fee plan (discount/scholarship/installments) */
+  adjustFee: (id, feePlan) => send('POST', `/admissions/${id}/adjust-fee`, feePlan),
 
   /** Branch-scoped student search for the counselling form (top 20) */
   searchStudents: async (q = '', branch = '') => (await send('GET', `/admissions/meta/students${qs({ q, branch })}`)).data || [],

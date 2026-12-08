@@ -14,13 +14,14 @@
  * the Enrollment record the student's website "My Batch" page reads.
  */
 
-import { Admission, Batch } from '../../models/Academic.js';
+import { Admission, Batch, Payment } from '../../models/Academic.js';
 import { Student } from '../../models/Student.js';
 import { Lead } from '../../models/Lead.js';
 import { ensureStudentId, finalizeStudentId } from '../../services/studentIdService.js';
 import { branchFilter } from '../../services/accessService.js';
 import { Enrollment } from '../../models/Enrollment.js';
 import { recordAuditLog } from '../../services/auditService.js';
+import { syncEnrollment } from './financeController.js';
 import { broadcastRealtimeEvent } from '../../services/realtimeService.js';
 import { cleanText } from '../../utils/sanitizeInput.js';
 import { sendWelcome } from '../../services/messagingService.js';
@@ -622,5 +623,62 @@ export const cancelAdmission = async (req, res) => {
   } catch (error) {
     console.error('[cancelAdmission Error]:', error.message);
     return fail(res, 500, 'Failed to cancel admission');
+  }
+};
+
+/**
+ * POST /api/admissions/:id/adjust-fee
+ * Change an APPROVED admission's fee plan (discount, scholarship, re-split installments).
+ * Only on an approved admission — a pending one is edited via PUT /api/admissions/:id instead.
+ * The new final fee can never be set below what the student has already paid.
+ */
+export const adjustAdmissionFee = async (req, res) => {
+  try {
+    const admission = await findAdmission(req, req.params.id);
+    if (!admission) return fail(res, 404, 'Admission not found');
+    if (admission.status !== 'approved') return fail(res, 409, 'Only an approved admission\'s fee plan can be adjusted here.');
+
+    const { fee, error } = readFeePlan(req.body || {}, admission);
+    if (error) return fail(res, 400, error);
+
+    const paidAgg = await Payment.aggregate([
+      { $match: { admissionId: admission._id, status: 'valid' } },
+      { $group: { _id: null, paid: { $sum: '$amount' } } }
+    ]);
+    const paid = paidAgg[0]?.paid || 0;
+    if (!fee.isFree && fee.feeFinal < paid) {
+      return fail(res, 400, `New final fee (${rupees(fee.feeFinal)}) cannot be less than what's already paid (${rupees(paid)}). Record a refund first if the fee is genuinely going down.`);
+    }
+    if (fee.isFree && paid > 0) {
+      return fail(res, 400, `This admission has ${rupees(paid)} already paid — it cannot be marked free/scholarship. Adjust the fee instead.`);
+    }
+
+    const before = {
+      feeTotal: admission.feeTotal, discount: admission.discount, feeFinal: admission.feeFinal,
+      isFree: admission.isFree, scholarshipNote: admission.scholarshipNote,
+      installments: (admission.installments || []).map((i) => ({ no: i.no, dueDate: i.dueDate, amount: i.amount }))
+    };
+
+    admission.feeTotal = fee.feeTotal;
+    admission.discount = fee.discount;
+    admission.feeFinal = fee.feeFinal;
+    admission.isFree = fee.isFree;
+    admission.scholarshipNote = fee.scholarshipNote;
+    admission.installments = fee.installments;
+    await admission.save();
+
+    await syncEnrollment(admission.toObject());
+
+    await recordAuditLog({
+      action: 'ADMISSION_FEE_ADJUST', admin: req.admin, targetType: 'Admission', targetId: admission.admissionNo,
+      details: { studentId: admission.studentId, before, after: fee }, req
+    });
+    broadcastRealtimeEvent('admissions_updated');
+    broadcastRealtimeEvent('enrollments_updated');
+    broadcastRealtimeEvent('finance_updated');
+    return res.json({ success: true, message: `Fee plan for ${admission.admissionNo} updated`, data: publicAdmission(admission) });
+  } catch (error) {
+    console.error('[adjustAdmissionFee Error]:', error.message);
+    return fail(res, 500, 'Failed to adjust the fee plan');
   }
 };

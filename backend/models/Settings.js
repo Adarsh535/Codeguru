@@ -15,6 +15,15 @@ const settingsSchema = new mongoose.Schema({
   autoWhatsappRedirect: { type: Boolean, default: true },
   showMyBatchNav: { type: Boolean, default: true },
 
+  // Extra charge added to an installment once it has been overdue past graceDays
+  lateFee: {
+    enabled: { type: Boolean, default: false },
+    graceDays: { type: Number, default: 3, min: 0, max: 90 },
+    mode: { type: String, enum: ['flat', 'percent'], default: 'flat' },
+    amount: { type: Number, default: 0, min: 0 }, // flat: rupees per overdue installment; percent: % of that installment
+    maxPerInstallment: { type: Number, default: 0, min: 0 } // percent mode cap, rupees (0 = no cap)
+  },
+
   // Top bar shown on every public page (empty text = hidden)
   announcement: {
     enabled: { type: Boolean, default: false },

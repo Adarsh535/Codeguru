@@ -62,6 +62,32 @@ const verificationToken = (v) => {
   return /^[A-Za-z0-9_-]{10,100}$/.test(s) ? s : null;
 };
 
+function readLateFee(body) {
+  const l = body || {};
+  const out = {};
+  if (l.enabled !== undefined) out.enabled = Boolean(l.enabled);
+  if (l.graceDays !== undefined) {
+    const n = Math.round(Number(l.graceDays));
+    if (!Number.isFinite(n) || n < 0 || n > 90) return { error: 'Grace days must be between 0 and 90' };
+    out.graceDays = n;
+  }
+  if (l.mode !== undefined) {
+    if (!['flat', 'percent'].includes(l.mode)) return { error: 'Late fee mode must be flat or percent' };
+    out.mode = l.mode;
+  }
+  if (l.amount !== undefined) {
+    const n = Number(l.amount);
+    if (!Number.isFinite(n) || n < 0) return { error: 'Late fee amount cannot be negative' };
+    out.amount = Math.round(n * 100) / 100;
+  }
+  if (l.maxPerInstallment !== undefined) {
+    const n = Number(l.maxPerInstallment);
+    if (!Number.isFinite(n) || n < 0) return { error: 'Late fee cap cannot be negative' };
+    out.maxPerInstallment = Math.round(n * 100) / 100;
+  }
+  return { value: out };
+}
+
 function readAnnouncement(body) {
   const a = body || {};
   const out = {};
@@ -110,6 +136,12 @@ export const updateSettings = async (req, res) => {
   try {
     let announcementPatch = null;
     let seoPatch = null;
+    let lateFeePatch = null;
+    if (req.body.lateFee !== undefined) {
+      const r = readLateFee(req.body.lateFee);
+      if (r.error) return res.status(400).json({ success: false, message: r.error });
+      lateFeePatch = r.value;
+    }
     if (req.body.announcement !== undefined) {
       const r = readAnnouncement(req.body.announcement);
       if (r.error) return res.status(400).json({ success: false, message: r.error });
@@ -134,6 +166,7 @@ export const updateSettings = async (req, res) => {
     if (whatsappNotificationEnabled !== undefined) settings.whatsappNotificationEnabled = whatsappNotificationEnabled;
     if (autoWhatsappRedirect !== undefined) settings.autoWhatsappRedirect = autoWhatsappRedirect;
     if (showMyBatchNav !== undefined) settings.showMyBatchNav = Boolean(showMyBatchNav);
+    if (lateFeePatch) for (const [k, v] of Object.entries(lateFeePatch)) settings.set('lateFee.' + k, v);
     if (announcementPatch) {
       for (const [k, v] of Object.entries(announcementPatch)) settings.set('announcement.' + k, v);
       if (settings.announcement?.enabled && !settings.announcement?.text) {
