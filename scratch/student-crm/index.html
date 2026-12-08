@@ -1,0 +1,397 @@
+<title>Student CRM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a coaching institute's daily register, used by the front desk and teachers
+   IDEA the institute's green attendance register and fee ledger, made live and shared
+   PICTURE overview: six-month fee collection columns beside the pending-dues ledger
+   COLOUR white ground, deep register green #00463c band, lime-white, coral for dues
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop: green header with tabs, KPI row, chart+batches left, dues right; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1412);--ink:light-dark(#0f1a17,#e6eeea);--mut:light-dark(#5a6a65,#93a39d);--line:light-dark(#e1e8e5,#23312c);--soft:light-dark(#f2f7f4,#141f1b);--g:light-dark(#00463c,#06302a);--lime:#e6f5c8;--acc:light-dark(#00463c,#a6deb0);--accInk:light-dark(#ffffff,#06302a);--bar:light-dark(#c9dcd5,#2b4a41);--warn:light-dark(#c2361f,#ff8a77);--warnBg:light-dark(#fff0ec,#2c1814);--ok:light-dark(#1d7a48,#7ad19a);--okBg:light-dark(#e8f6ee,#13281d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3,.big{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.top{background:var(--g);color:var(--lime);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
+.top .row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px}
+.top h1{font-size:clamp(28px,4vw,40px);color:#fff}
+#inst{background:none;border:0;color:var(--lime);font:inherit;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px;opacity:.9}
+#sync{font-size:13px;opacity:.8}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:18px;scrollbar-width:none}
+.tabs a{color:var(--lime);text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:500;white-space:nowrap;opacity:.85}
+.tabs a.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
+main{padding-block:24px 64px}
+.muted{color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .big{font-size:clamp(26px,3vw,34px);margin-top:4px;white-space:nowrap}
+.kpi.w .big{color:var(--warn)}
+.kpi small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.cols{display:grid;gap:20px}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.panel+.panel{margin-top:20px}
+.panel h2{font-size:20px;margin-bottom:12px}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ph h2{margin:0}
+.chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:220px;padding-top:24px;border-bottom:1px solid var(--line)}
+.chart .c{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.chart .v{font-size:12px;color:var(--mut);white-space:nowrap}
+.chart .b{width:100%;max-width:64px;background:var(--bar);border-radius:6px 6px 0 0;min-height:2px}
+.chart .c.cur .b{background:var(--acc)}
+.chart .c.cur .v{color:var(--ink);font-weight:600}
+.xl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;text-align:center;font-size:13px;color:var(--mut);padding-top:6px}
+.br{display:grid;grid-template-columns:minmax(90px,1.1fr) 2fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.br .t{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.br .t i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.list{list-style:none;margin:0;padding:0}
+.li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.li .n{flex:1 1 140px}
+.li .n b{display:block;font-weight:600}
+.li .n span{font-size:13px;color:var(--mut)}
+.due{color:var(--warn);font-weight:600;white-space:nowrap}
+.btn{font:600 14px Inter,sans-serif;border-radius:10px;padding:10px 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:42px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.btn.p{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.btn.s{padding:6px 12px;min-height:34px;font-size:13px}
+.btn.wa{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.btn.d{color:var(--warn)}
+.btn.d.armed{background:var(--warn);color:#fff;border-color:var(--warn)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.bar .grow{flex:1 1 200px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--mut) 55%,transparent);border-radius:10px;padding:9px 12px;min-height:42px;width:100%}
+textarea{min-height:70px}
+.bar select{width:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--soft)}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.chip.ok{background:var(--okBg);color:var(--ok)}
+.chip.w{background:var(--warnBg);color:var(--warn)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.card h3{font-size:20px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0;font-size:14px}
+.card dt{color:var(--mut)}
+.card dd{margin:0}
+.card.add{align-items:center;justify-content:center;border-style:dashed;min-height:160px;cursor:pointer;color:var(--acc);font-weight:600;background:none;font:600 15px Inter,sans-serif}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:clamp(20px,4vw,40px);display:grid;gap:14px;max-width:720px}
+.empty ol{margin:0;padding-left:20px;line-height:1.9}
+.att{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:600 14px Inter,sans-serif;border:0;background:var(--bg);color:var(--mut);width:48px;min-height:42px;cursor:pointer}
+.seg button.onP{background:var(--ok);color:#fff}
+.seg button.onA{background:var(--warn);color:#fff}
+.ov{position:fixed;inset:0;background:rgba(5,20,16,.5);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));z-index:20}
+.sheet{background:var(--bg);border-radius:16px;width:min(560px,100%);max-height:100%;overflow:auto;padding:22px}
+.sheet h2{font-size:24px;margin-bottom:14px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fg .full{grid-column:1/-1}
+.fg label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:18px}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.mini div{background:var(--soft);border-radius:10px;padding:10px}
+.mini b{display:block;font-family:"Inter Tight",sans-serif;font-size:18px;white-space:nowrap}
+.mini span{font-size:12px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:500;z-index:30;max-width:90vw}
+#toast.err{background:var(--warn);color:#fff}
+body.ro .w-only{display:none!important}
+@media(max-width:600px){.fg{grid-template-columns:1fr}.mini{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut)}.chart{height:180px;gap:6px}.xl{gap:6px}}
+@media(prefers-reduced-motion:no-preference){.chart .b,.br .t i{transition:height .4s,width .4s}}
+</style>
+
+<header class="top band">
+  <div class="wrap">
+    <div class="row">
+      <div><h1>Student CRM</h1><button id="inst" class="w-only-click" data-act="inst">Apna institute</button></div>
+      <span id="sync">Connecting…</span>
+    </div>
+    <nav class="tabs">
+      <a href="#overview" data-v="overview">Overview</a>
+      <a href="#students" data-v="students">Students</a>
+      <a href="#batches" data-v="batches">Batches</a>
+      <a href="#fees" data-v="fees">Fees</a>
+      <a href="#attendance" data-v="attendance">Attendance</a>
+    </nav>
+  </div>
+</header>
+<main class="band"><div class="wrap" id="view"><p class="muted">Loading…</p></div></main>
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+const iso=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+const TODAY=iso(Date.now());
+const MIN_ATT=iso(Date.now()-60*864e5);
+const fdate=d=>d?new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—';
+const S={batches:[],students:[],payments:[],att:[],settings:{},loaded:{}};
+const ui={q:'',fb:'',fs:'Active',attBatch:'',attDate:TODAY,draft:{},draftKey:'',dirty:false};
+let db=null,canWrite=true,downloads=null;
+let view=(location.hash.slice(1)||'overview');
+const VIEWS=['overview','students','batches','fees','attendance'];
+if(!VIEWS.includes(view))view='overview';
+
+const byId=(a,id)=>a.find(x=>x.id===id);
+const bName=id=>byId(S.batches,id)?.name||'Bina batch';
+const paidOf=sid=>S.payments.reduce((a,p)=>p.studentId===sid?a+(+p.amount||0):a,0);
+const dueOf=s=>(+s.totalFee||0)-paidOf(s.id);
+const active=()=>S.students.filter(s=>(s.status||'Active')==='Active');
+const sortN=a=>[...a].sort((x,y)=>String(x.name).localeCompare(String(y.name)));
+function attOf(s){let t=0,p=0;for(const d of S.att){if(d.batchId!==s.batchId)continue;const v=d.present?.[s.id];if(v===undefined)continue;t++;if(v)p++}return t?Math.round(p*100/t):null}
+const pct=v=>v===null?'<span class="muted">—</span>':`<span class="chip ${v>=75?'ok':v<60?'w':''}">${v}%</span>`;
+function waLink(phone,text){let d=String(phone||'').replace(/\D/g,'');if(d.length===10)d='91'+d;return d.length>=11?'https://wa.me/'+d+'?text='+encodeURIComponent(text):''}
+const inst=()=>S.settings.name||'Institute';
+const remindTxt=s=>`Namaste ${s.parentName||s.name}, ${s.name} ki ${inr(dueOf(s))} fees pending hai. Kripya jaldi jama karein. Dhanyavaad - ${inst()}`;
+
+function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':'';t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
+async function write(fn,msg){
+  if(!db){toast('Database connect nahi hai',true);return false}
+  try{await fn();if(msg)toast(msg);return true}
+  catch(e){if(e?.code==='invalid_argument'&&!canWrite)toast('Aapke paas edit access nahi hai',true);else if(e?.code==='quota_exceeded')toast('Storage limit full ho gayi',true);else toast('Save nahi hua ('+(e?.code||'error')+')',true);return false}
+}
+
+/* ---------- views ---------- */
+function emptyState(){return `<div class="empty"><h2 style="font-size:28px">Shuru karte hain</h2>
+<ol><li>Pehle ek <b>batch</b> banao (course, timing, fees)</li><li>Usme <b>students</b> add karo</li><li>Phir roz <b>attendance</b> lagao aur <b>fees</b> entry karo</li></ol>
+<div class="w-only"><button class="btn p" data-act="batch-new">+ Pehla batch banao</button></div></div>`}
+
+function duesRows(limit){
+  const d=active().map(s=>({s,d:dueOf(s)})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
+  if(!d.length)return '<p class="muted">Koi fees pending nahi hai.</p>';
+  return '<ul class="list">'+d.slice(0,limit).map(({s,d})=>{const l=waLink(s.parentPhone||s.phone,remindTxt(s));
+    return `<li class="li"><div class="n"><b>${esc(s.name)}</b><span>${esc(bName(s.batchId))} · paid ${inr(paidOf(s.id))} / ${inr(s.totalFee)}</span></div>
+    <span class="due">${inr(d)}</span>${l?`<a class="btn s wa" href="${esc(l)}" target="_blank" rel="noopener">WhatsApp</a>`:''}
+    <button class="btn s w-only" data-act="pay-new" data-sid="${esc(s.id)}">+ Fees</button></li>`}).join('')+'</ul>'+(d.length>limit?`<p class="muted" style="margin:10px 0 0">+${d.length-limit} aur — <a href="#fees">sab dekho</a></p>`:'');
+}
+
+function rOverview(){
+  if(!S.batches.length&&!S.students.length)return emptyState();
+  const A=active(),month=TODAY.slice(0,7);
+  const coll=S.payments.filter(p=>String(p.date).startsWith(month)).reduce((a,p)=>a+(+p.amount||0),0);
+  const totalDue=A.reduce((a,s)=>a+Math.max(0,dueOf(s)),0);
+  const dueCount=A.filter(s=>dueOf(s)>0).length;
+  const td=S.att.filter(d=>d.date===TODAY);let tp=0,tt=0;td.forEach(d=>Object.values(d.present||{}).forEach(v=>{tt++;if(v)tp++}));
+  const months=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const k=iso(d).slice(0,7);months.push({k,l:d.toLocaleDateString('en-IN',{month:'short'}),v:S.payments.filter(p=>String(p.date).startsWith(k)).reduce((a,p)=>a+(+p.amount||0),0)})}
+  const mx=Math.max(1,...months.map(m=>m.v));
+  const bs=S.batches.map(b=>{const st=A.filter(s=>s.batchId===b.id);const at=st.map(attOf).filter(v=>v!==null);return{b,n:st.length,a:at.length?Math.round(at.reduce((x,y)=>x+y,0)/at.length):null,marked:td.some(d=>d.batchId===b.id)}});
+  const bmx=Math.max(1,...bs.map(x=>x.n));
+  return `<div class="kpis">
+  <div class="kpi"><span class="muted">Active students</span><div class="big">${A.length}</div><small>${S.batches.length} batches</small></div>
+  <div class="kpi"><span class="muted">Is mahine fees</span><div class="big">${inr(coll)}</div><small>${new Date().toLocaleDateString('en-IN',{month:'long'})} me jama</small></div>
+  <div class="kpi w"><span class="muted">Pending fees</span><div class="big">${inr(totalDue)}</div><small>${dueCount} students ki</small></div>
+  <div class="kpi"><span class="muted">Aaj attendance</span><div class="big">${tt?Math.round(tp*100/tt)+'%':'—'}</div><small>${tt?`${tp} / ${tt} present`:'Abhi nahi lagi'}</small></div></div>
+  <div class="cols"><div>
+   <section class="panel"><div class="ph"><h2>Fees collection, last 6 mahine</h2><span class="muted">${inr(months.reduce((a,m)=>a+m.v,0))} total</span></div>
+    <div class="chart">${months.map((m,i)=>`<div class="c${i===5?' cur':''}"><span class="v">${m.v?inr(m.v):''}</span><div class="b" style="height:${(m.v/mx*85).toFixed(1)}%"></div></div>`).join('')}</div>
+    <div class="xl">${months.map(m=>`<span>${m.l}</span>`).join('')}</div></section>
+   <section class="panel"><div class="ph"><h2>Batches</h2><a href="#batches" class="muted">Manage</a></div>
+    ${bs.length?bs.map(x=>`<div class="br"><span><b>${esc(x.b.name)}</b><br><span class="muted" style="font-size:13px">${esc(x.b.timing||'')}</span></span><div class="t"><i style="width:${x.n/bmx*100}%"></i></div><span style="text-align:right;white-space:nowrap">${x.n} students ${pct(x.a)}<br>${x.marked?'<span class="chip ok">Aaj ✓</span>':'<span class="chip">Aaj pending</span>'}</span></div>`).join(''):'<p class="muted">Koi batch nahi.</p>'}
+   </section></div>
+   <section class="panel"><div class="ph"><h2>Fees pending</h2><span class="due">${inr(totalDue)}</span></div>${duesRows(8)}</section>
+  </div>`;
+}
+
+function rStudents(){
+  if(!S.batches.length&&!S.students.length)return emptyState();
+  return `<div class="bar"><input class="grow" id="q" type="search" placeholder="Naam ya phone se search…" value="${esc(ui.q)}">
+  <select id="fb"><option value="">Sab batches</option>${S.batches.map(b=>`<option value="${esc(b.id)}"${ui.fb===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select>
+  <select id="fs">${['Active','Completed','Left',''].map(v=>`<option value="${v}"${ui.fs===v?' selected':''}>${v||'Sab status'}</option>`).join('')}</select>
+  <button class="btn" data-act="csv">Export CSV</button><button class="btn p w-only" data-act="st-new">+ Student</button></div><div id="stbl"></div>`;
+}
+function stTable(){
+  const q=ui.q.trim().toLowerCase();
+  const rows=sortN(S.students).filter(s=>(!ui.fb||s.batchId===ui.fb)&&(!ui.fs||(s.status||'Active')===ui.fs)&&(!q||String(s.name).toLowerCase().includes(q)||String(s.phone||'').includes(q)||String(s.parentPhone||'').includes(q)));
+  $('#stbl').innerHTML=rows.length?`<p class="muted" style="margin:0 0 6px">${rows.length} students</p><div class="scroll"><table class="stack"><thead><tr><th>Naam</th><th>Batch</th><th>Phone</th><th class="num">Fees paid</th><th class="num">Due</th><th class="num">Attendance</th></tr></thead><tbody>${rows.map(s=>{const d=dueOf(s);return `<tr class="click" data-act="st-open" data-sid="${esc(s.id)}"><td data-l="Naam"><b>${esc(s.name)}</b>${(s.status||'Active')!=='Active'?` <span class="chip">${esc(s.status)}</span>`:''}</td><td data-l="Batch">${esc(bName(s.batchId))}</td><td data-l="Phone">${esc(s.phone||'—')}</td><td class="num" data-l="Fees paid">${inr(paidOf(s.id))} / ${inr(s.totalFee)}</td><td class="num" data-l="Due">${d>0?`<span class="due">${inr(d)}</span>`:'<span class="chip ok">Clear</span>'}</td><td class="num" data-l="Attendance">${pct(attOf(s))}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">Koi student nahi mila.</p>';
+}
+
+function rBatches(){
+  return `<div class="cards">${S.batches.map(b=>{const st=active().filter(s=>s.batchId===b.id);const at=st.map(attOf).filter(v=>v!==null);
+  return `<div class="card"><h3>${esc(b.name)}</h3><dl><dt>Course</dt><dd>${esc(b.course||'—')}</dd><dt>Timing</dt><dd>${esc(b.timing||'—')}</dd><dt>Teacher</dt><dd>${esc(b.teacher||'—')}</dd><dt>Fees</dt><dd>${b.fee?inr(b.fee):'—'}</dd><dt>Students</dt><dd>${st.length} active</dd><dt>Attendance</dt><dd>${pct(at.length?Math.round(at.reduce((x,y)=>x+y,0)/at.length):null)}</dd></dl>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto"><a class="btn s" href="#students" data-act="filter-batch" data-bid="${esc(b.id)}">Students</a><button class="btn s w-only" data-act="batch-edit" data-bid="${esc(b.id)}">Edit</button></div></div>`}).join('')}
+  <button class="card add w-only" data-act="batch-new">+ Naya batch</button></div>${S.batches.length?'':'<p class="muted" style="margin-top:16px">Abhi koi batch nahi hai.</p>'}`;
+}
+
+function rFees(){
+  const A=active(),month=TODAY.slice(0,7);
+  const coll=S.payments.filter(p=>String(p.date).startsWith(month)).reduce((a,p)=>a+(+p.amount||0),0);
+  const all=S.payments.reduce((a,p)=>a+(+p.amount||0),0);
+  const totalDue=A.reduce((a,s)=>a+Math.max(0,dueOf(s)),0);
+  const pays=[...S.payments].sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.createdAt||0)-(a.createdAt||0)).slice(0,60);
+  return `<div class="kpis"><div class="kpi"><span class="muted">Is mahine jama</span><div class="big">${inr(coll)}</div></div><div class="kpi"><span class="muted">Ab tak total jama</span><div class="big">${inr(all)}</div></div><div class="kpi w"><span class="muted">Pending</span><div class="big">${inr(totalDue)}</div></div></div>
+  <div class="cols"><section class="panel"><div class="ph"><h2>Recent payments</h2><button class="btn p s w-only" data-act="pay-new">+ Fees entry</button></div>
+  ${pays.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Student</th><th>Mode</th><th class="num">Amount</th><th class="w-only"></th></tr></thead><tbody>${pays.map(p=>{const s=byId(S.students,p.studentId);return `<tr><td data-l="Date">${fdate(p.date)}</td><td data-l="Student">${esc(s?.name||'(deleted)')}${p.note?`<br><span class="muted" style="font-size:12px">${esc(p.note)}</span>`:''}</td><td data-l="Mode">${esc(p.mode||'')}</td><td class="num" data-l="Amount"><b>${inr(p.amount)}</b></td><td class="w-only" data-l=""><button class="btn s d" data-act="pay-del" data-pid="${esc(p.id)}">Delete</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">Abhi koi payment entry nahi.</p>'}
+  </section><section class="panel"><div class="ph"><h2>Fees pending</h2><span class="due">${inr(totalDue)}</span></div>${duesRows(50)}</section></div>`;
+}
+
+function rAttendance(){
+  if(!S.batches.length)return emptyState();
+  if(!byId(S.batches,ui.attBatch))ui.attBatch=S.batches[0].id;
+  return `<div class="bar"><select id="ab">${S.batches.map(b=>`<option value="${esc(b.id)}"${ui.attBatch===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select>
+  <input id="ad" type="date" style="width:auto" min="${MIN_ATT}" max="${TODAY}" value="${ui.attDate}">
+  <span class="grow"></span><button class="btn w-only" data-act="all-p">Sab present</button><button class="btn p w-only" data-act="att-save">Save attendance</button></div>
+  <div class="panel"><div id="atl"></div></div>`;
+}
+function attList(){
+  const key=ui.attBatch+'_'+ui.attDate,doc=S.att.find(d=>d.id===key);
+  if(ui.draftKey!==key||!ui.dirty){ui.draftKey=key;ui.draft={...(doc?.present||{})};ui.dirty=false}
+  const st=sortN(active().filter(s=>s.batchId===ui.attBatch));
+  if(!st.length){$('#atl').innerHTML='<p class="muted" style="margin:0">Is batch me koi active student nahi hai.</p>';return}
+  const val=s=>ui.draft[s.id]??true;const p=st.filter(val).length;
+  const status=ui.dirty?'<span class="chip w">Save nahi hua</span>':doc?'<span class="chip ok">Saved</span>':'<span class="chip">Abhi lagi nahi</span>';
+  $('#atl').innerHTML=`<div class="ph"><h2>${esc(bName(ui.attBatch))} · ${fdate(ui.attDate)}</h2><span>${p} present · ${st.length-p} absent ${status}</span></div>
+  <p class="muted" style="margin:0 0 8px;font-size:13px">Default sab present hai, absent wale ko A dabao. Right side me pichhle 60 din ka %.</p>
+  ${st.map(s=>{const v=val(s);return `<div class="att"><span><b>${esc(s.name)}</b></span>${pct(attOf(s))}<span class="seg"><button data-act="mark" data-sid="${esc(s.id)}" data-v="1" class="${v?'onP':''}" ${canWrite?'':'disabled'}>P</button><button data-act="mark" data-sid="${esc(s.id)}" data-v="0" class="${v?'':'onA'}" ${canWrite?'':'disabled'}>A</button></span></div>`}).join('')}`;
+}
+
+function render(full){
+  document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+  $('#inst').textContent=S.settings.name||'Institute ka naam set karo';
+  const V=$('#view');
+  if(S.noDb){V.innerHTML='<div class="empty"><h2>Data connect nahi hua</h2><p class="muted">Ye CRM claude.ai par sign in karke kholo — data wahi save hota hai.</p></div>';V.dataset.v='';return}
+  if(!(S.loaded.batches&&S.loaded.students)){V.innerHTML=S.slow?'<p class="muted">Data abhi load nahi ho raha… thodi der me dubara dekho.</p>':'<p class="muted">Loading…</p>';V.dataset.v='';return}
+  if(!full&&V.dataset.v===view){
+    if(view==='students'&&$('#stbl')){stTable();return}
+    if(view==='attendance'&&$('#atl')){attList();return}
+  }
+  V.dataset.v=view;
+  V.innerHTML={overview:rOverview,students:rStudents,batches:rBatches,fees:rFees,attendance:rAttendance}[view]();
+  if(view==='students'&&$('#stbl'))stTable();
+  if(view==='attendance'&&$('#atl'))attList();
+}
+
+/* ---------- modals & forms ---------- */
+const ov=$('#ov'),sheet=$('#sheet');
+function openM(html){sheet.innerHTML=html;ov.hidden=false;sheet.querySelector('input,select')?.focus()}
+function closeM(){ov.hidden=true;sheet.innerHTML=''}
+ov.addEventListener('click',e=>{if(e.target===ov)closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeM()});
+const F=(n,l,v,t='text',x='')=>`<label class="${x}">${l}<input name="${n}" type="${t}" value="${esc(v??'')}"${t==='number'?' min="0" step="1" inputmode="numeric"':''}${l.endsWith('*')?' required':''}></label>`;
+const Sel=(n,l,opts,v,x='')=>`<label class="${x}">${l}<select name="${n}">${opts.map(([k,t])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const acts=(extra='')=>`<div class="acts">${extra}<button type="button" class="btn" data-act="close">Cancel</button><button class="btn p">Save</button></div>`;
+
+function batchForm(b={}){openM(`<form data-form="batch" data-id="${esc(b.id||'')}"><h2>${b.id?'Batch edit':'Naya batch'}</h2><div class="fg">
+${F('name','Batch naam *',b.name,'text','full')}${F('course','Course',b.course)}${F('timing','Timing',b.timing)}${F('teacher','Teacher',b.teacher)}${F('fee','Course fees (₹)',b.fee,'number')}</div>
+${acts(b.id?`<button type="button" class="btn d" data-act="batch-del" data-bid="${esc(b.id)}" style="margin-right:auto">Delete</button>`:'')}</form>`)}
+
+function studentForm(s={}){
+  const bid=s.batchId||ui.fb||S.batches[0]?.id||'';
+  openM(`<form data-form="student" data-id="${esc(s.id||'')}"><h2>${s.id?'Student edit':'Naya student'}</h2><div class="fg">
+${F('name','Student naam *',s.name,'text','full')}${F('phone','Phone',s.phone,'tel')}${F('parentName','Parent naam',s.parentName)}${F('parentPhone','Parent phone',s.parentPhone,'tel')}
+${Sel('batchId','Batch',[['','— Bina batch —'],...S.batches.map(b=>[b.id,b.name])],bid)}${F('joinDate','Joining date',s.joinDate||TODAY,'date')}
+${F('totalFee','Total fees (₹)',s.totalFee??byId(S.batches,bid)?.fee??'','number')}${Sel('status','Status',[['Active','Active'],['Completed','Completed'],['Left','Left']],s.status||'Active')}
+<label class="full">Notes<textarea name="notes">${esc(s.notes||'')}</textarea></label></div>${acts()}</form>`)}
+
+function payForm(sid){
+  const st=sortN(S.students.filter(s=>(s.status||'Active')==='Active'||s.id===sid));
+  if(!st.length){toast('Pehle student add karo',true);return}
+  const s=byId(S.students,sid);
+  openM(`<form data-form="pay"><h2>Fees entry</h2><div class="fg">
+${Sel('studentId','Student',st.map(x=>[x.id,x.name+' · '+bName(x.batchId)]),sid||st[0].id,'full')}
+${F('amount','Amount (₹) *',s&&dueOf(s)>0?dueOf(s):'','number')}${F('date','Date',TODAY,'date')}
+${Sel('mode','Mode',['Cash','UPI','Bank transfer','Cheque','Card'].map(m=>[m,m]),'Cash')}${F('note','Note (installment, receipt no.)','')}</div>
+<p class="muted" id="pinfo" style="margin:10px 0 0;font-size:13px"></p>${acts()}</form>`);
+  payInfo();
+}
+function payInfo(){const el=$('#pinfo'),sel=sheet.querySelector('[name=studentId]');if(!el||!sel)return;const s=byId(S.students,sel.value);if(s)el.textContent=`Total ${inr(s.totalFee)} · paid ${inr(paidOf(s.id))} · due ${inr(dueOf(s))}`}
+
+function studentDetail(id){
+  const s=byId(S.students,id);if(!s)return;
+  const pays=S.payments.filter(p=>p.studentId===id).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const d=dueOf(s),wl=waLink(s.parentPhone||s.phone,remindTxt(s));
+  openM(`<h2>${esc(s.name)}</h2><p class="muted" style="margin:-8px 0 0">${esc(bName(s.batchId))} · ${esc(s.status||'Active')} · joined ${fdate(s.joinDate)}</p>
+<div class="mini"><div><span>Total</span><b>${inr(s.totalFee)}</b></div><div><span>Paid</span><b>${inr(paidOf(id))}</b></div><div><span>Due</span><b style="color:${d>0?'var(--warn)':'var(--ok)'}">${inr(Math.max(0,d))}</b></div><div><span>Attendance</span><b>${attOf(s)??'—'}${attOf(s)===null?'':'%'}</b></div></div>
+<p style="margin:0">📞 ${esc(s.phone||'—')}${s.parentName||s.parentPhone?`<br>Parent: ${esc(s.parentName||'')} ${esc(s.parentPhone||'')}`:''}</p>
+${s.notes?`<p class="muted">${esc(s.notes)}</p>`:''}
+<h3 style="font-size:17px;margin:16px 0 4px">Payments</h3>
+${pays.length?'<ul class="list">'+pays.map(p=>`<li class="li"><span class="n">${fdate(p.date)} · ${esc(p.mode||'')}${p.note?` · ${esc(p.note)}`:''}</span><b>${inr(p.amount)}</b></li>`).join('')+'</ul>':'<p class="muted">Koi payment nahi.</p>'}
+<div class="acts"><button class="btn d w-only" data-act="st-del" data-sid="${esc(id)}" style="margin-right:auto">Delete</button>${d>0&&wl?`<a class="btn wa" href="${esc(wl)}" target="_blank" rel="noopener">WhatsApp reminder</a>`:''}<button class="btn w-only" data-act="st-edit" data-sid="${esc(id)}">Edit</button><button class="btn p w-only" data-act="pay-new" data-sid="${esc(id)}">+ Fees</button></div>`)}
+
+function arm(b){if(b.classList.contains('armed'))return true;b.classList.add('armed');b.textContent='Pakka delete?';setTimeout(()=>{b.classList.remove('armed');b.textContent='Delete'},3500);return false}
+
+document.addEventListener('submit',async e=>{
+  const f=e.target;if(!f.dataset.form)return;e.preventDefault();
+  const o=Object.fromEntries(new FormData(f));for(const k in o)if(typeof o[k]==='string')o[k]=o[k].trim();
+  const btn=f.querySelector('.btn.p');btn.disabled=true;let ok=false;
+  if(f.dataset.form==='batch'){o.fee=o.fee?+o.fee:0;const id=f.dataset.id;
+    ok=await write(()=>id?db.doc('batches/'+id).update(o):db.collection('batches').add({...o,createdAt:Date.now()}),'Batch saved')}
+  if(f.dataset.form==='student'){o.totalFee=o.totalFee?+o.totalFee:0;const id=f.dataset.id;
+    ok=await write(()=>id?db.doc('students/'+id).update(o):db.collection('students').add({...o,createdAt:Date.now()}),'Student saved')}
+  if(f.dataset.form==='pay'){o.amount=+o.amount;if(!(o.amount>0)){toast('Amount sahi daalo',true);btn.disabled=false;return}
+    ok=await write(()=>db.collection('payments').add({...o,createdAt:Date.now()}),inr(o.amount)+' fees saved')}
+  if(f.dataset.form==='inst')ok=await write(()=>db.doc('settings/main').set({name:o.name}),'Saved');
+  if(ok)closeM();else btn.disabled=false;
+});
+
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='fb'){ui.fb=t.value;stTable()}
+  if(t.id==='fs'){ui.fs=t.value;stTable()}
+  if(t.id==='ab'||t.id==='ad'){if(ui.dirty&&!confirmLeave()){t.value=t.id==='ab'?ui.attBatch:ui.attDate;return}ui.dirty=false;if(t.id==='ab')ui.attBatch=t.value;else if(t.value)ui.attDate=t.value;attList()}
+  if(t.name==='batchId'&&t.form?.dataset.form==='student'){const fee=byId(S.batches,t.value)?.fee,inp=t.form.totalFee;if(fee&&!inp.value)inp.value=fee}
+  if(t.name==='studentId'&&t.form?.dataset.form==='pay'){payInfo();const s=byId(S.students,t.value);if(s)t.form.amount.value=dueOf(s)>0?dueOf(s):''}
+});
+function confirmLeave(){if(confirmLeave.armed){confirmLeave.armed=false;return true}confirmLeave.armed=true;toast('Attendance save nahi hui — phir se change karoge to chali jayegi',true);setTimeout(()=>confirmLeave.armed=false,4000);return false}
+document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;stTable()}});
+
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+  if(a==='close')return closeM();
+  if(a==='inst'){if(!canWrite)return;return openM(`<form data-form="inst"><h2>Institute naam</h2><div class="fg">${F('name','Naam *',S.settings.name,'text','full')}</div><p class="muted" style="font-size:13px">WhatsApp reminder me yahi naam jayega.</p>${acts()}</form>`)}
+  if(a==='batch-new')return batchForm();
+  if(a==='batch-edit')return batchForm(byId(S.batches,el.dataset.bid));
+  if(a==='batch-del'){const n=S.students.filter(s=>s.batchId===el.dataset.bid).length;if(n){toast(`Is batch me ${n} students hain — pehle unka batch badlo`,true);return}if(!arm(el))return;if(await write(()=>db.doc('batches/'+el.dataset.bid).delete(),'Batch deleted'))closeM();return}
+  if(a==='filter-batch'){ui.fb=el.dataset.bid;ui.fs='Active';return}
+  if(a==='st-new')return studentForm();
+  if(a==='st-open')return studentDetail(el.dataset.sid);
+  if(a==='st-edit')return studentForm(byId(S.students,el.dataset.sid));
+  if(a==='st-del'){if(!arm(el))return;const id=el.dataset.sid;closeM();
+    await write(async()=>{for(const p of S.payments.filter(p=>p.studentId===id))await db.doc('payments/'+p.id).delete();await db.doc('students/'+id).delete()},'Student deleted');return}
+  if(a==='pay-new')return payForm(el.dataset.sid);
+  if(a==='pay-del'){if(!arm(el))return;await write(()=>db.doc('payments/'+el.dataset.pid).delete(),'Payment deleted');return}
+  if(a==='mark'){ui.draft[el.dataset.sid]=el.dataset.v==='1';ui.dirty=true;attList();return}
+  if(a==='all-p'){active().filter(s=>s.batchId===ui.attBatch).forEach(s=>ui.draft[s.id]=true);ui.dirty=true;attList();return}
+  if(a==='att-save'){const st=active().filter(s=>s.batchId===ui.attBatch);if(!st.length)return;const present={};st.forEach(s=>present[s.id]=ui.draft[s.id]??true);const key=ui.attBatch+'_'+ui.attDate;
+    el.disabled=true;if(await write(()=>db.doc('attendance/'+key).set({batchId:ui.attBatch,date:ui.attDate,present,updatedAt:Date.now()}),'Attendance saved')){ui.dirty=false;ui.draftKey=''}el.disabled=false;attList();return}
+  if(a==='csv'){
+    const rows=[['Name','Phone','Parent','Parent phone','Batch','Status','Joining','Total fee','Paid','Due','Attendance %']].concat(sortN(S.students).map(s=>[s.name,s.phone,s.parentName,s.parentPhone,bName(s.batchId),s.status||'Active',s.joinDate,s.totalFee||0,paidOf(s.id),dueOf(s),attOf(s)??'']));
+    const csv=rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
+    if(!downloads){toast('Download yahan available nahi hai',true);return}
+    try{await downloads.save({filename:'students-'+TODAY+'.csv',data:'﻿'+csv})}catch(err){if(err?.code!=='dismissed'&&err?.code!=='declined')toast('Download nahi hua',true)}
+  }
+});
+
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)){view=v;render(true);scrollTo(0,0)}});
+
+/* ---------- data ---------- */
+render(true);
+(async()=>{
+  const c=window.claude;
+  db=c?.use?await c.use('db'):null;
+  if(!db){S.noDb=true;$('#sync').textContent='Offline';render(true);return}
+  const user=await c.use('user');
+  if(user){const w=await user.can('data.write');if(w===false){canWrite=false;document.body.classList.add('ro');$('#inst').disabled=true}}
+  c.use('downloads').then(d=>downloads=d);
+  const slow=setTimeout(()=>{S.slow=true;$('#sync').textContent='Connection slow…';render()},10000);
+  const sub=(key,q)=>q.onSnapshot(sn=>{S[key]=sn.docs.map(d=>({id:d.id,...d.data()}));S.loaded[key]=true;if(!sn.metadata.fromCache&&S.loaded.batches&&S.loaded.students){clearTimeout(slow);$('#sync').textContent=canWrite?'● Live — team ke saath synced':'● Live (sirf dekh sakte ho)'}render()},err=>{clearTimeout(slow);$('#sync').textContent='Sync error: '+err.code;S.loaded[key]=true;render()});
+  sub('batches',db.collection('batches'));
+  sub('students',db.collection('students'));
+  sub('payments',db.collection('payments'));
+  sub('att',db.collection('attendance').where('date','>=',MIN_ATT));
+  db.doc('settings/main').onSnapshot(d=>{S.settings=d.exists?d.data():{};render()},()=>{});
+})();
+}
+</script>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Gurru · Student ID Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Russo+One&display=swap">
+<!-- real, scannable QR code -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  :root{
+    --navy:#0f1f52; --navy-2:#2a4fb8; --orange:#f97316; --orange-soft:#fdba74;
+    --ink:#0f172a; --muted:#64748b; --page:#e9edf3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap;padding:32px;background:var(--page);font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+
+  /* ===== card base: CR80 ratio (54 x 85.6 mm) ===== */
+  .card{position:relative;width:324px;height:514px;border-radius:16px;overflow:hidden;background:#fff;
+    box-shadow:0 22px 40px -20px rgba(15,23,42,.45),0 2px 6px rgba(15,23,42,.08)}
+  .card img{display:block}
+  .slot{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:52px;height:9px;border-radius:6px;background:var(--page);box-shadow:inset 0 1px 2px rgba(0,0,0,.3);z-index:9}
+  .brand-name{font-family:'Russo One',sans-serif;letter-spacing:.02em}
+  .brand-name em{font-style:normal;color:#fb923c}
+
+  /* ===== FRONT ===== */
+  .front .hd{height:196px;background:radial-gradient(120% 100% at 15% 0%,var(--navy-2),var(--navy) 70%);color:#fff;text-align:center;padding-top:34px;position:relative}
+  .front .hd::before,.front .hd::after{content:"";position:absolute;left:-12%;right:-12%;height:80px;border-radius:50% 50% 0 0/100% 100% 0 0}
+  .front .hd::before{bottom:-35px;background:var(--orange)}
+  .front .hd::after{bottom:-40px;background:#fff}
+  .front .brand{display:inline-flex;align-items:center;gap:10px;text-align:left}
+  .front .brand img{width:56px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+  .front .brand b{display:block;font-size:19px;font-weight:400}
+  .front .brand span{font-size:11px;opacity:.75}
+  .front .label{font:700 10.5px Poppins,sans-serif;letter-spacing:.24em;color:var(--orange-soft);margin-top:14px}
+  .front .photo{position:absolute;top:122px;left:50%;transform:translateX(-50%);width:118px;height:142px;border-radius:18px;border:4px solid #fff;overflow:hidden;z-index:3;background:#dbe3f0;box-shadow:0 12px 24px -8px rgba(15,31,82,.5)}
+  .front .photo img{width:100%;height:100%;object-fit:cover}
+  .front .body{padding:82px 26px 0;text-align:center}
+  .front h3{font:700 22px Poppins,sans-serif;margin:0;color:var(--navy)}
+  .front .id{display:inline-block;margin-top:6px;font:700 12px 'JetBrains Mono',monospace;color:#1d4ed8;background:#eef3ff;border-radius:99px;padding:4px 12px;letter-spacing:.04em}
+  .front dl{display:grid;grid-template-columns:84px 1fr;gap:7px 10px;text-align:left;font-size:12px;margin:16px 0 0}
+  .front dt{color:var(--muted)}
+  .front dd{margin:0;font-weight:600}
+  .ft{position:absolute;bottom:0;left:0;right:0;height:30px;background:var(--navy);color:var(--orange-soft);display:grid;place-items:center;font:600 11px Poppins,sans-serif;letter-spacing:.08em}
+
+  /* ===== BACK ===== */
+  .back{display:flex;flex-direction:column}
+  .back .hd{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:28px 18px 14px}
+  .back .logo-circle{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+  .back .logo-circle img{width:78%}
+  .back .hd b{display:block;font-size:15px;font-weight:400}
+  .back .hd span{font-size:10.5px;opacity:.75}
+  .back .body{flex:1;padding:16px 20px 40px;display:flex;flex-direction:column;gap:14px}
+  .back h6{margin:0 0 6px;font:700 9.5px Poppins,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--orange)}
+  .back ul{margin:0;padding:0;list-style:none;font-size:11px;line-height:1.45}
+  .back li{position:relative;padding-left:14px;margin-bottom:3px}
+  .back li::before{content:"";position:absolute;left:0;top:6px;width:6px;height:6px;border-radius:50%;background:var(--orange)}
+  .back p{margin:0;font-size:11px;color:var(--muted);line-height:1.5}
+  .back p.strong{color:var(--ink);font-weight:600;font-size:12px}
+  .back .verify{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;background:#f1f5f9}
+  .back .qr{width:76px;height:76px;background:#fff;padding:5px;border-radius:8px;flex:none;line-height:0}
+  .back .qr svg,.back .qr img{width:100%;height:100%}
+  .back .verify small{display:block;font-size:9.5px;color:var(--muted);line-height:1.4}
+  .back .verify b{display:block;font:700 13px 'JetBrains Mono',monospace;margin:2px 0}
+  .back .sign{margin-top:auto;align-self:flex-end;text-align:center;width:136px}
+  .back .sign span{display:block;border-top:1px solid var(--muted);padding-top:4px;font-size:9.5px;color:var(--muted)}
+  .back .ft{color:var(--orange)}
+
+  /* ===== print at real card size ===== */
+  @media print{
+    @page{size:A4;margin:12mm}
+    body{background:#fff;padding:0;min-height:0;justify-content:flex-start;align-items:flex-start;gap:6mm}
+    .card{zoom:.63;box-shadow:none;outline:1px dashed #cbd5e1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .slot{background:#fff}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= FRONT ================= -->
+<div class="card front">
+  <i class="slot"></i>
+  <div class="hd">
+    <div class="brand">
+      <img src="assets/emblem.png" alt="Code Gurru logo">
+      <div><b class="brand-name">CODE <em>GURRU</em></b><span>Ayodhya Branch Office</span></div>
+    </div>
+    <div class="label">STUDENT IDENTITY CARD</div>
+  </div>
+
+  <div class="photo"><img src="assets/photo.jpg" alt="Adarsh Verma"></div>
+
+  <div class="body">
+    <h3>Adarsh Verma</h3>
+    <span class="id">CG-AYD-0001</span>
+    <dl>
+      <dt>Course</dt><dd>Full Stack Web Development</dd>
+      <dt>Batch</dt><dd>AYD-B-0001</dd>
+      <dt>Admission</dt><dd>ADM-AYD-0001</dd>
+      <dt>Valid till</dt><dd>03 Dec 2027</dd>
+    </dl>
+  </div>
+  <div class="ft">codegurru.in</div>
+</div>
+
+<!-- ================= BACK ================= -->
+<div class="card back">
+  <i class="slot"></i>
+  <div class="hd">
+    <div class="logo-circle"><img src="assets/emblem.png" alt=""></div>
+    <div><b class="brand-name">CODE <em>GURRU</em></b><span>Ayodhya Branch Office</span></div>
+  </div>
+
+  <div class="body">
+    <div>
+      <h6>Instructions</h6>
+      <ul>
+        <li>Carry this card every day in the institute.</li>
+        <li>This card is not transferable.</li>
+        <li>Show it to staff whenever asked.</li>
+        <li>If found, please return it to the address below.</li>
+      </ul>
+    </div>
+    <div>
+      <h6>Institute</h6>
+      <p class="strong">Ayodhya Branch Office</p>
+      <p>Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh</p>
+      <p>+91 72388 29360 · info@codeguru.com</p>
+    </div>
+    <div class="verify">
+      <div class="qr" id="qr" data-url="https://codegurru.in/verify/CG-AYD-0001"></div>
+      <div>
+        <small>Scan to verify</small>
+        <b>CG-AYD-0001</b>
+        <small>Issued 04 Dec 2026<br>Valid till 03 Dec 2027</small>
+      </div>
+    </div>
+    <div class="sign">
+      <svg viewBox="0 0 120 36" width="104" height="32"><path d="M6 26c7-13 13-19 17-17s-6 20-2 20 10-17 14-17-2 13 2 13 8-9 12-9 0 7 4 7 10-6 16-11M62 22c11 0 30-5 50-3" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Authorised Signatory</span>
+    </div>
+  </div>
+  <div class="ft">codegurru.in</div>
+</div>
+
+<script>
+  // Real QR for the verify link (needs internet for the qrcode-generator script above)
+  const box = document.getElementById('qr');
+  if (window.qrcode) {
+    const q = qrcode(0, 'M');
+    q.addData(box.dataset.url);
+    q.make();
+    box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  }
+</script>
+</body>
+</html>
