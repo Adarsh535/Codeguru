@@ -38,8 +38,6 @@ import teachingRoutes from './routes/teachingRoutes.js';
 import payrollRoutes from './routes/payrollRoutes.js';
 import dailyReportRoutes from './routes/dailyReportRoutes.js';
 import staffAttendanceRoutes from './routes/staffAttendanceRoutes.js';
-// SECURITY: public code-execution route disabled (vm is not a secure sandbox → RCE risk).
-// import codeRoutes from './routes/codeRoutes.js';
 import { validateApiKey, requireAdmin, requireJson } from '../middleware/authMiddleware.js';
 
 const apiRouter = express.Router();
