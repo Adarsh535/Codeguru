@@ -14,6 +14,7 @@
  */
 
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import { Student } from '../../models/Student.js';
 import { OtpCode } from '../../models/OtpCode.js';
 import { Lead } from '../../models/Lead.js';
@@ -21,7 +22,7 @@ import { sendOtpMessage, isOtpTemplateConfigured } from '../../services/whatsapp
 import { ensureStudentId } from '../../services/studentIdService.js';
 import { broadcastRealtimeEvent } from '../../services/realtimeService.js';
 import { cleanText } from '../../utils/sanitizeInput.js';
-import { generateStudentToken, attachAuthCookie, clearAuthCookie, getJwtSecret, STUDENT_SESSION_MS } from '../../utils/jwtHelper.js';
+import { generateStudentToken, attachAuthCookie, clearAuthCookie, getJwtSecret, verifyToken, STUDENT_SESSION_MS } from '../../utils/jwtHelper.js';
 
 const OTP_VALID_MS = 5 * 60 * 1000;      // code valid for 5 minutes
 const RESEND_AFTER_MS = 60 * 1000;       // one send per minute per number
@@ -283,6 +284,17 @@ export const updateStudentProfile = async (req, res) => {
  * Clears only the student cookie (an admin session on the same API domain is untouched).
  */
 export const logoutStudent = async (req, res) => {
+  // Revoke the session on the server too: bumping tokenVersion makes any copy of the
+  // old cookie stop working (the JWT alone is otherwise valid until it expires).
+  try {
+    const token = req.cookies?.cg_token;
+    const decoded = token ? verifyToken(token) : null;
+    if (decoded?.type === 'student' && mongoose.Types.ObjectId.isValid(decoded.sub)) {
+      await Student.updateOne({ _id: decoded.sub }, { $inc: { tokenVersion: 1 } });
+    }
+  } catch (err) {
+    console.warn('[logoutStudent] session revoke skipped:', err.message);
+  }
   clearAuthCookie(res, 'cg_token');
   return res.json({ success: true, message: 'Logged out' });
 };

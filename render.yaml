@@ -39,5 +39,15 @@ services:
         sync: false
       - key: WA_OTP_TEMPLATE_LANG
         value: en
+      - key: WA_OTP_COPY_BUTTON
+        value: true
+      - key: OTP_MODE
+        value: whatsapp
+      - key: OTP_MAX_PER_DAY
+        value: 10
+      - key: FRONTEND_URL
+        sync: false
+      - key: ADMIN_URL
+        sync: false
       - key: DEFAULT_BRANCH_CODE
         value: AYD
