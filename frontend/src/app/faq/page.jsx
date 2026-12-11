@@ -126,7 +126,7 @@ export default function FAQPage() {
         
         {/* HERO BANNER */}
         <div className="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white px-4 pt-12 pb-16 text-center select-none">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs sm:text-xs font-bold mb-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-400/15 border border-orange-400/30 text-orange-300 text-xs sm:text-xs font-bold mb-3">
             <Sparkles className="w-3.5 h-3.5" />
             <span>KNOWLEDGE BASE &amp; HELP DESK</span>
           </div>
@@ -143,10 +143,10 @@ export default function FAQPage() {
           {faqs.map((faq, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm hover:border-amber-400 transition-all"
+              className="bg-white rounded-[22px] border border-slate-200/90 p-5 sm:p-6 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] hover:shadow-[0_24px_50px_-18px_rgba(249,115,22,0.3)] hover:border-orange-200 hover:-translate-y-1 transition-all duration-300"
             >
               <h2 className="text-base sm:text-lg font-bold text-slate-900 font-heading mb-2 flex items-start gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-6 h-6 rounded-full bg-orange-100 text-orange-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                   Q{idx + 1}
                 </span>
                 <span>{faq.question}</span>
@@ -170,7 +170,7 @@ export default function FAQPage() {
             <div className="flex items-center gap-3 shrink-0">
               <a
                 href={`tel:${BUSINESS_CONFIG.contact.primaryPhone.replace(/\s+/g, '')}`}
-                className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition-all"
+                className="bg-gradient-to-b from-orange-400 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-[0_8px_18px_-6px_rgba(249,115,22,0.55)] transition-all"
               >
                 Call +91 72388 29360
               </a>

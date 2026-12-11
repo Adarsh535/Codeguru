@@ -210,7 +210,7 @@ function PunchFlow({ batch, onClose, onDone }) {
               <video ref={videoRef} playsInline muted className="w-full h-full object-cover -scale-x-100" />
               <div className="absolute inset-x-0 bottom-2 text-center text-[11px] text-white/80">Keep your face in the frame</div>
             </div>
-            <button onClick={capture} className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+            <button onClick={capture} className="w-full py-3 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-[0_10px_24px_-8px_rgba(249,115,22,0.55)] cursor-pointer">
               <Camera className="w-4 h-4" /> Take selfie
             </button>
             <button onClick={() => fileRef.current?.click()} className="w-full py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer">
@@ -282,7 +282,7 @@ export default function PunchInCard() {
   if (!data || !today.length) return null;
 
   return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+    <div className="bg-white p-5 rounded-[22px] border border-slate-200/80 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] space-y-3">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-base font-bold text-slate-900 font-heading">Today's Attendance</h3>
@@ -332,7 +332,7 @@ export default function PunchInCard() {
               <div className="text-[11px] text-slate-500 flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> Class time is over. Ask your teacher to mark today.</div>
             )}
             {!r && b.branch.enabled && b.window === 'open' && (
-              <button onClick={() => { setMsg(null); setFlow(b); }} className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer">
+              <button onClick={() => { setMsg(null); setFlow(b); }} className="w-full py-3 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_-8px_rgba(249,115,22,0.55)] cursor-pointer">
                 <MapPin className="w-4 h-4" /> Punch In
               </button>
             )}

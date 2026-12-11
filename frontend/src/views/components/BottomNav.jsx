@@ -79,21 +79,26 @@ export default function BottomNav({
   ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 w-full h-[68px] bg-white/95 backdrop-blur-sm sm:hidden z-50 rounded-t-2xl border-t border-slate-100 shadow-lg px-2 select-none" suppressHydrationWarning>
-      <div className="flex justify-around items-center h-full relative max-w-md mx-auto">
+    <div className="fixed bottom-0 left-0 right-0 w-full sm:hidden z-50 px-3 pb-[max(8px,env(safe-area-inset-bottom))] select-none pointer-events-none" suppressHydrationWarning>
+      <div className="pointer-events-auto h-[64px] rounded-[24px] px-2.5 max-w-md mx-auto bg-gradient-to-b from-[#1c1c1e] to-black border border-white/10 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_36px_-14px_rgba(0,0,0,0.6)]">
+      <div className="flex justify-between items-center h-full relative max-w-md mx-auto">
         {navItems.map((item) => {
           if (item.isCenter) {
             return (
-              <div key={item.id} className="relative flex flex-col items-center justify-center w-14 h-full pointer-events-none z-20">
-                <div className="absolute -top-[22px] w-[62px] h-[62px] bg-white rounded-full flex items-center justify-center z-20 shadow-md border border-slate-100 pointer-events-auto">
+              <div key={item.id} className="relative flex flex-col items-center justify-center w-12 h-full pointer-events-none z-20">
+                <div
+                  className="absolute -top-[22px] w-[58px] h-[58px] bg-gradient-to-b from-white to-slate-100 rounded-full flex items-center justify-center z-20 ring-1 ring-slate-900/5 pointer-events-auto"
+                  style={{ boxShadow: 'inset 0 1px 0 #fff, 0 6px 14px -6px rgba(15,23,42,0.28)' }}
+                >
                   <button
                     type="button"
                     suppressHydrationWarning
                     onClick={handleCallClick}
-                    className="relative bg-gradient-to-r from-amber-400 to-orange-500 text-slate-900 w-[52px] h-[52px] rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-90 hover:scale-105 duration-300 cursor-pointer touch-manipulation"
+                    className="relative cg-btn-3d w-[46px] h-[46px] rounded-full flex items-center justify-center cursor-pointer touch-manipulation"
+                    style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -2px 0 rgba(0,0,0,0.08), 0 3px 0 var(--cg-orange-lip), 0 6px 14px -6px rgba(234,88,12,0.45)' }}
                     title={user ? 'My Account' : 'Instant Login / Inquiry'}
                   >
-                    <Phone className="w-6 h-6 fill-slate-900 stroke-none rotate-[10deg]" />
+                    <Phone className="w-5 h-5 fill-white stroke-none rotate-[10deg]" />
                   </button>
                 </div>
               </div>
@@ -114,31 +119,32 @@ export default function BottomNav({
             >
               <div
                 className={`relative flex items-center justify-center transition-all duration-300 mb-0.5 ${
-                  isActive ? 'text-orange-500 scale-[1.12] -translate-y-0.5' : 'text-slate-400 scale-100 group-hover:text-slate-600'
+                  isActive ? 'text-orange-400 -translate-y-0.5' : 'text-slate-500 group-hover:text-slate-300'
                 }`}
               >
                 <div
-                  className={`absolute w-9 h-9 bg-orange-100/80 rounded-full transition-all duration-300 ${
+                  className={`absolute w-10 h-8 rounded-xl bg-orange-500/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_4px_10px_-4px_rgba(234,88,12,0.5)] ring-1 ring-orange-400/30 transition-all duration-300 ${
                     isActive ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
                   }`}
                 />
                 <IconComponent className={`relative z-10 ${isActive ? 'stroke-[2.5px]' : 'stroke-[2px]'}`} width={22} height={22} />
               </div>
               <span
-                className={`text-xs transition-all duration-300 font-bold tracking-tight ${
-                  isActive ? 'text-orange-500 font-semibold' : 'text-slate-400 group-hover:text-slate-600'
+                className={`text-[11px] mt-0.5 transition-all duration-300 font-semibold tracking-tight ${
+                  isActive ? 'text-orange-400 font-bold' : 'text-slate-500 group-hover:text-slate-300'
                 }`}
               >
                 {item.label}
               </span>
               <div
-                className={`absolute top-1.5 right-2 sm:right-3 w-1.5 h-1.5 bg-orange-500 rounded-full border border-white transition-all duration-300 ${
+                className={`hidden ${
                   isActive ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
                 }`}
               />
             </Link>
           );
         })}
+      </div>
       </div>
     </div>
   );

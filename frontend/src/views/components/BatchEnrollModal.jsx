@@ -148,15 +148,16 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-backdrop-in">
-      <div 
-        className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] overflow-y-auto animate-modal-slide-up"
+      <div
+        className="relative w-full max-w-lg bg-white rounded-[26px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)] border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] overflow-y-auto animate-modal-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* MODAL HEADER */}
-        <div className="p-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between sticky top-0 z-10">
-          <div>
+        <div className="relative p-5 bg-gradient-to-b from-slate-900 to-slate-950 text-white flex items-center justify-between sticky top-0 z-10 overflow-hidden">
+          <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-56 bg-orange-500/20 blur-3xl rounded-full" />
+          <div className="relative">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-amber-400 bg-amber-400/15 px-2.5 py-0.5 rounded-full border border-amber-400/30">
+              <span className="text-xs font-bold text-orange-300 bg-orange-500/15 px-2.5 py-0.5 rounded-full border border-orange-500/30">
                 Course Enrollment & UPI Payment
               </span>
               <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-1">
@@ -178,10 +179,10 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
 
         {/* STEP PROGRESS BAR */}
         <div className="flex border-b border-slate-100 bg-slate-50/80">
-          <div className={`flex-1 py-2 text-center text-xs font-bold transition-colors ${step >= 1 ? 'text-blue-600 border-b-2 border-blue-600 bg-white' : 'text-slate-400'}`}>
+          <div className={`flex-1 py-2 text-center text-xs font-bold transition-colors ${step >= 1 ? 'text-orange-600 border-b-2 border-orange-500 bg-white' : 'text-slate-400'}`}>
             1. Student Info
           </div>
-          <div className={`flex-1 py-2 text-center text-xs font-bold transition-colors ${step >= 2 ? 'text-blue-600 border-b-2 border-blue-600 bg-white' : 'text-slate-400'}`}>
+          <div className={`flex-1 py-2 text-center text-xs font-bold transition-colors ${step >= 2 ? 'text-orange-600 border-b-2 border-orange-500 bg-white' : 'text-slate-400'}`}>
             2. UPI Payment
           </div>
           <div className={`flex-1 py-2 text-center text-xs font-bold transition-colors ${step === 3 ? 'text-emerald-600 border-b-2 border-emerald-600 bg-white' : 'text-slate-400'}`}>
@@ -199,19 +200,19 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
           {/* STEP 1: BATCH DETAILS & CONTACT FORM */}
           {step === 1 && (
             <form onSubmit={handleGoToPayment} className="space-y-4">
-              <div className="p-4 bg-indigo-50/60 border border-indigo-100 rounded-2xl flex flex-col gap-2">
+              <div className="p-4 bg-orange-50/60 border border-orange-100 rounded-2xl flex flex-col gap-2">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-xs font-semibold text-indigo-600">Selected Program</span>
+                    <span className="text-xs font-semibold text-orange-600">Selected Program</span>
                     <h3 className="text-sm font-bold text-slate-900 font-heading">{defaultBatch.courseName}</h3>
                   </div>
-                  <span className="px-2.5 py-1 bg-white border border-indigo-200 text-indigo-700 text-xs font-bold rounded-lg font-mono">
+                  <span className="px-2.5 py-1 bg-white border border-orange-200 text-orange-700 text-xs font-bold rounded-lg font-mono">
                     {defaultBatch.batchCode}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-indigo-100 text-xs text-slate-600">
-                  <div className="flex items-center gap-1.5"><AccessTimeIcon className="!w-3.5 !h-3.5 text-indigo-500" /> {defaultBatch.timing}</div>
-                  <div className="flex items-center gap-1.5"><PersonIcon className="!w-3.5 !h-3.5 text-indigo-500" /> Mentor: {defaultBatch.mentor}</div>
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-orange-100 text-xs text-slate-600">
+                  <div className="flex items-center gap-1.5"><AccessTimeIcon className="!w-3.5 !h-3.5 text-orange-500" /> {defaultBatch.timing}</div>
+                  <div className="flex items-center gap-1.5"><PersonIcon className="!w-3.5 !h-3.5 text-orange-500" /> Mentor: {defaultBatch.mentor}</div>
                 </div>
               </div>
 
@@ -219,9 +220,9 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
               <div>
                 <label className="text-xs font-semibold text-slate-700 block mb-2">Select Payment Plan</label>
                 <div className="grid grid-cols-2 gap-3">
-                  <label 
+                  <label
                     className={`p-3 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-1 ${
-                      paymentPlan === 'Full Payment' ? 'border-blue-600 bg-blue-50/50' : 'border-slate-200 hover:border-slate-300'
+                      paymentPlan === 'Full Payment' ? 'border-orange-500 bg-orange-50/50' : 'border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     <input 
@@ -236,13 +237,13 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
                       <span className="text-xs font-bold text-slate-900">One-Time Fee</span>
                       <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">BEST VALUE</span>
                     </div>
-                    <span className="text-sm font-bold text-blue-600 font-mono">{defaultBatch.fee}</span>
+                    <span className="text-sm font-bold text-orange-600 font-mono">{defaultBatch.fee}</span>
                     <span className="text-xs text-slate-500">100% Course Fee cleared</span>
                   </label>
 
-                  <label 
+                  <label
                     className={`p-3 rounded-2xl border-2 cursor-pointer transition-all flex flex-col gap-1 ${
-                      paymentPlan === 'Installment Plan' ? 'border-blue-600 bg-blue-50/50' : 'border-slate-200 hover:border-slate-300'
+                      paymentPlan === 'Installment Plan' ? 'border-orange-500 bg-orange-50/50' : 'border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     <input 
@@ -255,9 +256,9 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
                     />
                     <div className="flex justify-between items-center">
                       <span className="text-xs font-bold text-slate-900">Easy Installment</span>
-                      <span className="text-xs font-bold bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded">40% NOW</span>
+                      <span className="text-xs font-bold bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded">40% NOW</span>
                     </div>
-                    <span className="text-sm font-bold text-blue-600 font-mono">₹{Math.round(numericFee * 0.4).toLocaleString('en-IN')}</span>
+                    <span className="text-sm font-bold text-orange-600 font-mono">₹{Math.round(numericFee * 0.4).toLocaleString('en-IN')}</span>
                     <span className="text-xs text-slate-500">Remaining 60% in Month 2</span>
                   </label>
                 </div>
@@ -273,7 +274,7 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
                     placeholder="Enter your full name"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:border-blue-500 outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:border-orange-400 outline-none"
                   />
                 </div>
 
@@ -286,7 +287,7 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
                       value={studentPhone}
                       onChange={(e) => setStudentPhone(e.target.value)}
                       placeholder="10-digit number"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:border-blue-500 outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:border-orange-400 outline-none"
                     />
                   </div>
                   <div>
@@ -296,7 +297,7 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
                       value={studentEmail}
                       onChange={(e) => setStudentEmail(e.target.value)}
                       placeholder="student@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:border-blue-500 outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:border-orange-400 outline-none"
                     />
                   </div>
                 </div>
@@ -304,7 +305,7 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
 
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 mt-4"
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-b from-orange-400 to-orange-600 hover:from-orange-400 hover:to-orange-500 active:scale-[0.99] text-white font-bold text-xs shadow-[0_12px_32px_-8px_rgba(249,115,22,0.55)] transition-all cursor-pointer flex items-center justify-center gap-2 mt-4"
               >
                 Proceed to UPI Payment ({paidAmountVal}) <ArrowForwardIcon className="!w-4 !h-4" />
               </button>
@@ -317,12 +318,12 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
               <div className="p-3.5 bg-slate-900 text-white rounded-2xl flex items-center justify-between">
                 <div>
                   <span className="text-xs text-slate-400 block font-bold">Payable Amount</span>
-                  <span className="text-base font-bold text-amber-400 font-mono">{paidAmountVal}</span>
+                  <span className="text-base font-bold text-orange-400 font-mono">{paidAmountVal}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="text-xs font-bold text-blue-400 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-orange-300 hover:underline cursor-pointer"
                 >
                   Change Plan
                 </button>
@@ -334,7 +335,7 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
                 
                 <div className="inline-block p-3 bg-white border-2 border-slate-900 rounded-2xl shadow-md relative">
                   <img src={upiQrUrl} alt="UPI Payment QR Code" className="w-36 h-36 mx-auto rounded-lg" />
-                  <span className="absolute -bottom-2 bg-amber-400 text-slate-950 text-xs font-bold px-2 py-0.5 rounded-full border border-slate-900">
+                  <span className="absolute -bottom-2 bg-gradient-to-b from-orange-400 to-orange-500 text-white text-xs font-bold px-2 py-0.5 rounded-full border border-slate-900">
                     CodeGurru Official UPI
                   </span>
                 </div>
@@ -354,7 +355,7 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
               </div>
 
               {/* UTR / TRANSACTION REFERENCE NUMBER INPUT */}
-              <div className="space-y-1.5 p-3.5 bg-blue-50/60 border border-blue-200 rounded-2xl">
+              <div className="space-y-1.5 p-3.5 bg-orange-50/60 border border-orange-200 rounded-2xl">
                 <label className="text-xs font-bold text-slate-900 block">
                   Enter UPI UTR / Transaction Reference Number
                 </label>
@@ -364,7 +365,7 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
                   placeholder="e.g. 429381029482 (12-digit UPI Ref)"
                   value={upiRefInput}
                   onChange={(e) => setUpiRefInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white rounded-xl border border-slate-300 font-mono text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-500"
+                  className="w-full px-3.5 py-2.5 bg-white rounded-xl border border-slate-300 font-mono text-xs font-bold text-slate-900 focus:outline-none focus:border-orange-400"
                 />
                 <p className="text-xs text-slate-500">
                   After paying via UPI, enter the 12-digit transaction UTR number shown in your UPI app receipt to submit for verification.
@@ -376,7 +377,7 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
                 type="button"
                 onClick={handleCompletePayment}
                 disabled={isSubmitting}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white font-bold text-xs shadow-[0_12px_28px_-8px_rgba(16,185,129,0.5)] transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 {isSubmitting ? (
                   <span className="flex items-center gap-2 animate-pulse">
@@ -395,14 +396,14 @@ export default function BatchEnrollModal({ isOpen, onClose, batchData, user, onE
           {/* STEP 3: SUBMITTED FOR VERIFICATION */}
           {step === 3 && (
             <div className="py-8 text-center flex flex-col items-center gap-3 animate-fadeIn">
-              <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center animate-bounce">
-                <CheckCircleIcon className="!w-12 !h-12 text-emerald-600" />
+              <div className="w-16 h-16 rounded-full bg-emerald-50 border-4 border-emerald-100 text-emerald-600 flex items-center justify-center animate-bounce shadow-[0_12px_28px_-6px_rgba(16,185,129,0.4)]">
+                <CheckCircleIcon className="!w-12 !h-12 text-emerald-500" />
               </div>
               <h3 className="text-xl font-bold text-slate-900 font-heading">Enrollment Submitted!</h3>
-              
+
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs text-slate-600 space-y-1 my-1">
                 <div>UTR Reference: <span className="font-bold text-slate-900">{transactionId}</span></div>
-                <div>Course: <span className="font-bold text-blue-600">{defaultBatch.courseName}</span></div>
+                <div>Course: <span className="font-bold text-orange-600">{defaultBatch.courseName}</span></div>
                 <div>Status: <span className="font-bold text-amber-600">Pending Admin Verification</span></div>
               </div>
 

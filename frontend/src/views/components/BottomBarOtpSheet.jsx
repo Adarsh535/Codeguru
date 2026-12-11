@@ -255,13 +255,19 @@ export default function BottomBarOtpSheet({
     handleClose();
   };
 
-  const inputCard = 'bg-white border border-slate-200/90 hover:border-slate-300 focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-500/10 rounded-2xl px-3.5 py-3 flex items-center gap-2.5 transition-all shadow-xs';
-  const primaryBtn = 'w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-bold text-base sm:text-[17px] tracking-wide shadow-lg hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+  const inputCard = 'cg-inset hover:border-slate-300 focus-within:bg-white focus-within:border-orange-400 focus-within:ring-4 focus-within:ring-orange-400/15 rounded-2xl px-3.5 py-3 flex items-center gap-2.5 transition-all';
+  const primaryBtn = 'w-full py-3.5 sm:py-4 px-6 rounded-2xl cg-btn-3d font-bold text-base sm:text-[17px] tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed';
   const spinner = <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />;
   const errorBox = errorMsg && (
-    <div className="mb-3.5 bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
-      <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
+    <div className="mb-3.5 bg-rose-50 border border-rose-200 text-rose-600 px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
+      <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
       <span>{errorMsg}</span>
+    </div>
+  );
+
+  const iconBadge = (Icon) => (
+    <div className="mx-auto mb-3 w-14 h-14 rounded-2xl bg-gradient-to-b from-orange-400 to-orange-600 shadow-[0_14px_30px_-8px_rgba(249,115,22,0.6),inset_0_1px_0_0_rgba(255,255,255,0.45)] flex items-center justify-center">
+      <Icon className="!w-6 !h-6 text-white" />
     </div>
   );
 
@@ -274,49 +280,52 @@ export default function BottomBarOtpSheet({
     >
       {/* BACKDROP OVERLAY */}
       <div
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm animate-backdrop-in"
+        className="fixed inset-0 bg-slate-900/30 backdrop-blur-md animate-backdrop-in"
         onClick={handleClose}
       />
 
       {/* OUTER CARD */}
       <div
-        className={`relative z-10 w-full max-w-[440px] mx-auto rounded-3xl p-2.5 sm:p-3.5 bg-slate-100 shadow-2xl border border-slate-200/90 transform transition-all duration-300 ease-out ${
+        className={`relative z-10 w-full max-w-[440px] mx-auto rounded-[32px] p-2.5 sm:p-3.5 bg-gradient-to-b from-white to-slate-50 shadow-[inset_0_1px_0_#fff,0_30px_80px_-20px_rgba(15,23,42,0.45),0_0_0_1px_rgba(15,23,42,0.05)] border border-white overflow-hidden transform transition-all duration-300 ease-out ${
           isClosing ? 'translate-y-full sm:translate-y-2 sm:scale-95 opacity-0' : 'animate-modal-slide-up'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="pt-0.5 pb-2 flex justify-center cursor-pointer" onClick={handleClose}>
-          <div className="w-12 h-1.5 bg-slate-400/50 rounded-full hover:bg-slate-400 transition-colors" />
+        {/* ambient glow */}
+        <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-64 bg-orange-400/25 blur-3xl rounded-full" />
+
+        <div className="relative pt-0.5 pb-2 flex justify-center cursor-pointer" onClick={handleClose}>
+          <div className="w-12 h-1.5 bg-slate-300 rounded-full hover:bg-slate-400 transition-colors" />
         </div>
 
-        {/* INNER CARD */}
+        {/* INNER CARD (glass) */}
         <div
-          className="relative w-full bg-white rounded-2xl sm:rounded-2xl shadow-lg border border-slate-100/80 px-6 sm:px-7 pt-5 pb-6 overflow-hidden flex flex-col"
+          className="relative w-full cg-3d rounded-[26px] px-6 sm:px-7 pt-5 pb-6 overflow-hidden flex flex-col"
           style={{
-            background: 'radial-gradient(circle at 50% 10%, rgba(249, 115, 22, 0.08) 0%, rgba(255, 255, 255, 0) 65%), #ffffff'
+            background: 'radial-gradient(circle at 50% 0%, rgba(249, 115, 22, 0.14) 0%, rgba(249, 115, 22, 0) 60%), rgba(255,255,255,0.03)'
           }}
         >
           <button
             type="button"
             onClick={handleClose}
-            className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+            className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 w-8 h-8 rounded-full cg-btn-white text-slate-500 flex items-center justify-center cursor-pointer"
             title="Close"
           >
-            <CloseIcon className="!w-4 !h-4 text-slate-700" />
+            <CloseIcon className="!w-4 !h-4" />
           </button>
 
           {/* ---------------- ALREADY LOGGED IN ---------------- */}
           {user && step !== 'success' ? (
             <div className="flex flex-col gap-4 pt-2">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#fb923c] to-[#ea580c] text-white flex items-center justify-center shadow-lg mx-auto font-bold text-2xl">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#fb923c] to-[#ea580c] text-white flex items-center justify-center shadow-[0_12px_28px_-6px_rgba(249,115,22,0.55)] mx-auto font-bold text-2xl">
                 {user.name ? user.name[0] : 'S'}
               </div>
               <div className="text-center">
                 <h3 className="text-xl font-bold text-slate-900 tracking-tight">{user.name}</h3>
                 <p className="text-xs font-semibold text-slate-500 mt-0.5">+91 {user.phone}</p>
                 {user.studentId && (
-                  <span className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 bg-orange-50 text-orange-900 border border-orange-200 text-xs font-bold rounded-full">
-                    <IdIcon className="!w-3.5 !h-3.5 text-orange-600" />
+                  <span className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 bg-orange-50 text-orange-700 border border-orange-200 text-xs font-bold rounded-full">
+                    <IdIcon className="!w-3.5 !h-3.5 text-orange-400" />
                     {user.studentId}
                   </span>
                 )}
@@ -326,9 +335,9 @@ export default function BottomBarOtpSheet({
                 {showMyBatch && (
                   <a
                     href="/my-batch"
-                    className="flex items-center justify-center gap-2 py-3 px-3 bg-slate-900 text-white rounded-2xl text-xs font-bold hover:bg-slate-800 transition-colors shadow-sm"
+                    className="flex items-center justify-center gap-2 py-3 px-3 cg-btn-white rounded-2xl text-xs font-bold"
                   >
-                    <SchoolIcon className="!w-4 !h-4 text-orange-400" />
+                    <SchoolIcon className="!w-4 !h-4 text-orange-600" />
                     <span>My Batches</span>
                   </a>
                 )}
@@ -339,9 +348,9 @@ export default function BottomBarOtpSheet({
                     handleClose();
                     if (onOpenContactModal) onOpenContactModal();
                   }}
-                  className="flex items-center justify-center gap-2 py-3 px-3 bg-orange-50 text-orange-950 border border-orange-200 rounded-2xl text-xs font-bold hover:bg-orange-100 transition-colors"
+                  className="flex items-center justify-center gap-2 py-3 px-3 bg-orange-50 text-orange-700 border border-orange-200 rounded-2xl text-xs font-bold hover:bg-orange-500/15 transition-colors"
                 >
-                  <CallIcon className="!w-4 !h-4 text-orange-600" />
+                  <CallIcon className="!w-4 !h-4 text-orange-400" />
                   <span>Call Support</span>
                 </button>
               </div>
@@ -360,6 +369,7 @@ export default function BottomBarOtpSheet({
             /* ---------------- STEP 1: MOBILE NUMBER ---------------- */
             <form onSubmit={handlePhoneNext} className="flex flex-col pt-1">
               <div className="text-center mb-5">
+                {iconBadge(CallIcon)}
                 <h2 className="text-[25px] sm:text-[27px] font-bold text-slate-900 tracking-tight font-heading">
                   Login / Sign up
                 </h2>
@@ -370,12 +380,12 @@ export default function BottomBarOtpSheet({
 
               {errorBox}
 
-              <div className="bg-white border border-slate-200/90 hover:border-slate-300 focus-within:border-orange-500 focus-within:ring-4 focus-within:ring-orange-500/10 rounded-2xl px-4 py-3 sm:py-3.5 flex items-center gap-3 transition-all mb-4 shadow-xs">
+              <div className="cg-inset hover:border-slate-300 focus-within:bg-white focus-within:border-orange-400 focus-within:ring-4 focus-within:ring-orange-400/15 rounded-2xl px-4 py-3 sm:py-3.5 flex items-center gap-3 transition-all mb-4">
                 <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-900 select-none shrink-0">
                   <span className="font-semibold text-slate-900">IN</span>
                   <span className="font-semibold text-slate-900">+91</span>
                 </div>
-                <div className="h-5 w-[1px] bg-slate-200 shrink-0" />
+                <div className="h-5 w-[1px] bg-slate-300 shrink-0" />
                 <input
                   ref={phoneInputRef}
                   type="tel"
@@ -388,13 +398,13 @@ export default function BottomBarOtpSheet({
                     if (errorMsg) setErrorMsg('');
                   }}
                   placeholder="98765 43210"
-                  className="w-full bg-transparent text-base sm:text-lg font-bold text-slate-900 placeholder:text-slate-400 outline-none tracking-wide"
+                  className="w-full bg-transparent text-base sm:text-lg font-bold text-slate-900 placeholder:text-slate-500 outline-none tracking-wide"
                 />
                 {phone && (
                   <button
                     type="button"
                     onClick={() => { setPhone(''); if (errorMsg) setErrorMsg(''); }}
-                    className="p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                    className="p-1 rounded-full text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
                     title="Clear number"
                   >
                     <CloseIcon className="!w-4 !h-4" />
@@ -410,7 +420,7 @@ export default function BottomBarOtpSheet({
                 )}
               </button>
 
-              <p className="text-xs sm:text-xs text-slate-400 text-center font-medium mt-4 sm:mt-5 leading-relaxed select-none">
+              <p className="text-xs sm:text-xs text-slate-500 text-center font-medium mt-4 sm:mt-5 leading-relaxed select-none">
                 By continuing, you agree to our Terms &amp; Privacy Policy
               </p>
             </form>
@@ -418,10 +428,10 @@ export default function BottomBarOtpSheet({
           ) : step === 'otp' ? (
             /* ---------------- STEP 2: OTP (+ NAME FOR NEW STUDENTS) ---------------- */
             <form onSubmit={handleVerify} className="flex flex-col animate-fadeIn">
-              <div className="flex items-center justify-between bg-orange-50/80 border border-orange-200/70 rounded-2xl px-3.5 py-2 mb-4">
+              <div className="flex items-center justify-between bg-orange-50 border border-orange-200 rounded-2xl px-3.5 py-2 mb-4">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
-                  <span className="text-xs font-bold text-slate-600">Mobile:</span>
+                  <span className="w-2 h-2 rounded-full bg-orange-400 shrink-0" />
+                  <span className="text-xs font-bold text-slate-500">Mobile:</span>
                   <span className="text-xs font-semibold text-slate-900">+91 {phone}</span>
                 </div>
                 <button
@@ -435,6 +445,7 @@ export default function BottomBarOtpSheet({
               </div>
 
               <div className="text-center mb-4">
+                {iconBadge(OtpIcon)}
                 <h2 className="text-[23px] sm:text-[25px] font-bold text-slate-900 tracking-tight font-heading">
                   {isRegistered ? 'Welcome back!' : 'Verify & Create Account'}
                 </h2>
@@ -455,7 +466,7 @@ export default function BottomBarOtpSheet({
               <div className="flex flex-col gap-1 mb-3">
                 <label className="text-[10.5px] font-bold text-slate-500 pl-1">{screenOtp ? 'OTP' : 'WhatsApp OTP'}</label>
                 <div className={inputCard}>
-                  <OtpIcon className="!w-4 !h-4 text-slate-400 shrink-0" />
+                  <OtpIcon className="!w-4 !h-4 text-slate-500 shrink-0" />
                   <input
                     ref={otpInputRef}
                     type="text"
@@ -478,7 +489,7 @@ export default function BottomBarOtpSheet({
                   <div className="flex flex-col gap-1 mb-3">
                     <label className="text-[10.5px] font-bold text-slate-500 pl-1">Full Name</label>
                     <div className={inputCard}>
-                      <PersonIcon className="!w-4 !h-4 text-slate-400 shrink-0" />
+                      <PersonIcon className="!w-4 !h-4 text-slate-500 shrink-0" />
                       <input
                         ref={nameInputRef}
                         type="text"
@@ -486,24 +497,24 @@ export default function BottomBarOtpSheet({
                         autoComplete="name"
                         onChange={(e) => { setName(e.target.value); if (errorMsg) setErrorMsg(''); }}
                         placeholder="e.g. Rahul Sharma"
-                        className="w-full bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none"
+                        className="w-full bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-500 outline-none"
                       />
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-1 mb-4">
                     <label className="text-[10.5px] font-bold text-slate-500 pl-1">
-                      Email Address <span className="text-slate-400 font-medium">(Optional)</span>
+                      Email Address <span className="text-slate-500 font-medium">(Optional)</span>
                     </label>
                     <div className={inputCard}>
-                      <EmailIcon className="!w-4 !h-4 text-slate-400 shrink-0" />
+                      <EmailIcon className="!w-4 !h-4 text-slate-500 shrink-0" />
                       <input
                         type="email"
                         value={email}
                         autoComplete="email"
                         onChange={(e) => { setEmail(e.target.value); if (errorMsg) setErrorMsg(''); }}
                         placeholder="e.g. rahul@gmail.com (Optional)"
-                        className="w-full bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none"
+                        className="w-full bg-transparent text-sm font-bold text-slate-900 placeholder:text-slate-500 outline-none"
                       />
                     </div>
                   </div>
@@ -522,7 +533,7 @@ export default function BottomBarOtpSheet({
                 type="button"
                 onClick={handleResend}
                 disabled={resendIn > 0 || loading}
-                className="mt-3 text-xs font-semibold text-slate-500 hover:text-slate-700 text-center cursor-pointer transition-colors disabled:cursor-default disabled:hover:text-slate-500"
+                className="mt-3 text-xs font-semibold text-slate-500 hover:text-orange-600 text-center cursor-pointer transition-colors disabled:cursor-default disabled:hover:text-slate-500"
               >
                 {resendIn > 0 ? `Resend OTP in ${resendIn}s` : 'Didn’t get it? Resend OTP'}
               </button>
@@ -531,9 +542,9 @@ export default function BottomBarOtpSheet({
           ) : (
             /* ---------------- STEP 3: SUCCESS + STUDENT ID ---------------- */
             <div className="py-6 text-center flex flex-col items-center gap-3.5 animate-fadeIn">
-              <div className="w-18 h-18 rounded-full bg-emerald-50 border-4 border-emerald-100 text-emerald-600 flex items-center justify-center shadow-lg relative">
-                <CheckCircleIcon className="!w-12 !h-12 text-emerald-500" />
-                <div className="absolute inset-0 rounded-full border-2 border-emerald-400 animate-ping opacity-25" />
+              <div className="w-18 h-18 rounded-full bg-emerald-50 border-4 border-emerald-100 text-emerald-500 flex items-center justify-center shadow-[0_12px_28px_-6px_rgba(16,185,129,0.4)] relative">
+                <CheckCircleIcon className="!w-12 !h-12 text-emerald-400" />
+                <div className="absolute inset-0 rounded-full border-2 border-emerald-400/60 animate-ping opacity-25" />
               </div>
 
               <div className="flex flex-col gap-1">
@@ -543,13 +554,13 @@ export default function BottomBarOtpSheet({
                 <p className="text-xs sm:text-sm font-semibold text-slate-500 mt-1 max-w-xs leading-relaxed">
                   <strong className="text-slate-900 font-semibold">{student?.name}</strong>, your Student ID is
                 </p>
-                <span className="inline-flex items-center justify-center gap-2 self-center mt-1 px-4 py-2 bg-orange-50 text-orange-900 border border-orange-200 rounded-2xl text-lg font-black tracking-wide">
-                  <IdIcon className="!w-5 !h-5 text-orange-600" />
+                <span className="inline-flex items-center justify-center gap-2 self-center mt-1 px-4 py-2 bg-orange-50 text-orange-700 border border-orange-200 rounded-2xl text-lg font-black tracking-wide">
+                  <IdIcon className="!w-5 !h-5 text-orange-400" />
                   {student?.studentId}
                 </span>
               </div>
 
-              <div className="w-full max-w-[200px] bg-slate-100 h-1.5 rounded-full overflow-hidden mt-2">
+              <div className="w-full max-w-[200px] bg-slate-200 h-1.5 rounded-full overflow-hidden mt-2">
                 <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full w-full animate-progress-fill" />
               </div>
             </div>

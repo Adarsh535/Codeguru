@@ -135,7 +135,7 @@ export default function HomePage({ onOpenContactModal, onOpenEnrollModal }) {
         </p>
       </div>
 
-      <div className="flex flex-col w-full pb-12 bg-slate-50">
+      <div className="flex flex-col w-full pb-12">
         <BannerSlider onOpenContactModal={onOpenContactModal} />
         <TechLanguageSlider onOpenContactModal={onOpenContactModal} />
         <CompanyLogoSlider onOpenContactModal={onOpenContactModal} />

@@ -15,7 +15,7 @@ export default function RefundPolicyPage() {
         <p className="text-xs text-slate-500 mt-1">Last updated: October 2026</p>
       </div>
 
-      <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl text-xs text-amber-800 font-medium">
+      <div className="bg-orange-50 border border-orange-200 p-4 rounded-2xl text-xs text-orange-800 font-medium">
         <strong>Notice:</strong> This document outlines the refund, batch transfer, and cancellation guidelines for student admissions at <strong>UKVK Services Technologies Private Limited (operating as Code Gurru)</strong>.
       </div>
 
@@ -52,7 +52,7 @@ export default function RefundPolicyPage() {
             <br />
             Campus: Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh – 224123, India
             <br />
-            Email: <a href="mailto:info@codegurru.in" className="text-amber-600 underline">info@codegurru.in</a> | Phone: +91 72388 29360
+            Email: <a href="mailto:info@codegurru.in" className="text-orange-600 underline">info@codegurru.in</a> | Phone: +91 72388 29360
           </p>
         </div>
       </section>

@@ -90,7 +90,7 @@ export default function AboutPage() {
         
         {/* HEADER HERO */}
         <section className="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white px-4 pt-12 pb-16 sm:pb-20 relative overflow-hidden select-none">
-          <div className="max-w-4xl mx-auto text-center relative z-10">
+          <div data-reveal className="max-w-4xl mx-auto text-center relative z-10">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs sm:text-xs font-bold mb-4">
               <Sparkles className="w-3.5 h-3.5" />
               <span>UKVK SERVICES TECHNOLOGIES PRIVATE LIMITED ENTERPRISE</span>
@@ -107,8 +107,8 @@ export default function AboutPage() {
         </section>
 
         {/* CORE DEFINING PARAGRAPH (CITED DIRECTLY BY GOOGLE SEARCH & AI OVERVIEW) */}
-        <div className="max-w-4xl mx-auto px-4 -mt-8 relative z-20">
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-sm">
+        <div data-reveal className="max-w-4xl mx-auto px-4 -mt-8 relative z-20">
+          <div className="bg-white rounded-[22px] border border-slate-200/90 p-6 sm:p-8 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)]">
             <h2 className="text-sm font-bold text-amber-600 mb-2">
               Official Corporate Identity
             </h2>
@@ -122,9 +122,9 @@ export default function AboutPage() {
         </div>
 
         {/* 3 PILLARS SECTION */}
-        <div className="max-w-4xl mx-auto px-4 mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold mb-3">
+        <div data-reveal-stagger className="max-w-4xl mx-auto px-4 mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white rounded-[22px] p-5 border border-slate-200/90 shadow-[0_16px_34px_-20px_rgba(15,23,42,0.25)] hover:shadow-[0_20px_40px_-16px_rgba(249,115,22,0.28)] hover:-translate-y-1 transition-all duration-300">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 text-white flex items-center justify-center font-bold mb-3 shadow-[0_8px_18px_-6px_rgba(249,115,22,0.55)]">
               01
             </div>
             <h3 className="text-base font-bold text-slate-900 mb-1">Practical IT Bootcamps</h3>
@@ -133,7 +133,7 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs">
+          <div className="bg-white rounded-[22px] p-5 border border-slate-200/90 shadow-[0_16px_34px_-20px_rgba(15,23,42,0.25)] hover:shadow-[0_20px_40px_-16px_rgba(249,115,22,0.28)] hover:-translate-y-1 transition-all duration-300">
             <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center font-bold mb-3">
               02
             </div>
@@ -143,7 +143,7 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs">
+          <div className="bg-white rounded-[22px] p-5 border border-slate-200/90 shadow-[0_16px_34px_-20px_rgba(15,23,42,0.25)] hover:shadow-[0_20px_40px_-16px_rgba(249,115,22,0.28)] hover:-translate-y-1 transition-all duration-300">
             <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold mb-3">
               03
             </div>
@@ -155,7 +155,7 @@ export default function AboutPage() {
         </div>
 
         {/* LEADERSHIP / FOUNDER SECTION */}
-        <div className="max-w-4xl mx-auto px-4 mt-8">
+        <div data-reveal className="max-w-4xl mx-auto px-4 mt-8">
           <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
             <img
               src="https://images.unsplash.com/photo-1556157382-97eda2d62296?w=400&h=500&fit=crop&crop=faces"

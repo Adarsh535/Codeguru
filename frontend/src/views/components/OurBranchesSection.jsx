@@ -7,7 +7,7 @@ import { OUR_BRANCHES_DATA } from '../../models/placementModel';
 export default function OurBranchesSection({ onOpenContactModal }) {
   return (
     <div className="w-full max-w-7xl mx-auto px-2 xxs:px-3 sm:px-6 my-1.5 select-none">
-      <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-2.5 xxs:p-3 sm:p-4 border border-slate-200/90 shadow-2xs relative overflow-hidden flex flex-col gap-3">
+      <div className="cg-3d rounded-[22px] p-2.5 xxs:p-3 sm:p-4  relative overflow-hidden flex flex-col gap-3">
         
         {/* HEADER SECTION: OUR BRANCHES */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
@@ -21,7 +21,7 @@ export default function OurBranchesSection({ onOpenContactModal }) {
           {OUR_BRANCHES_DATA.map((branch) => (
             <div
               key={branch.id}
-              className="bg-white rounded-xl border border-slate-200/90 shadow-xs p-2.5 xxs:p-3 sm:p-4 flex flex-col md:flex-row items-center gap-2.5 md:gap-5 relative overflow-hidden group hover:border-cyan-400 transition-all duration-200"
+              className="cg-3d rounded-[20px]  p-2.5 xxs:p-3 sm:p-4 flex flex-col md:flex-row items-center gap-2.5 md:gap-5 relative overflow-hidden group hover:border-orange-200 cg-3d-hover hover:-translate-y-1 transition-all duration-300"
             >
               {/* LEFT SIDE: PHOTO COLLAGE WITH DIAMOND CENTER CUTOUT */}
               <div className="w-full md:w-[42%] lg:w-[40%] h-[120px] xxs:h-[140px] sm:h-[190px] shrink-0 relative rounded-lg xxs:rounded-xl overflow-hidden bg-slate-900 shadow-sm">
@@ -68,7 +68,7 @@ export default function OurBranchesSection({ onOpenContactModal }) {
               <div className="w-full md:w-[58%] lg:w-[60%] flex flex-col justify-between gap-2">
                 <div>
                   {/* Category Subtitle */}
-                  <span className="text-[8px] xxs:text-xs sm:text-xs font-bold text-cyan-700">
+                  <span className="text-[8px] xxs:text-xs sm:text-xs font-bold text-orange-600">
                     {branch.category}
                   </span>
 
@@ -79,7 +79,7 @@ export default function OurBranchesSection({ onOpenContactModal }) {
 
                   {/* Location Address */}
                   <div className="flex items-start gap-1.5 mt-1.5">
-                    <LocationOnIcon className="!w-3 !h-3 xxs:!w-3.5 xxs:!h-3.5 text-cyan-600 shrink-0 mt-0.5" />
+                    <LocationOnIcon className="!w-3 !h-3 xxs:!w-3.5 xxs:!h-3.5 text-orange-500 shrink-0 mt-0.5" />
                     <p className="text-[8.5px] xxs:text-[9.5px] sm:text-xs font-semibold text-slate-700 leading-tight">
                       {branch.address || branch.fullAddress || branch.streetAddress}
                     </p>
@@ -87,7 +87,7 @@ export default function OurBranchesSection({ onOpenContactModal }) {
 
                   {/* Phone Contact */}
                   <div className="flex items-center gap-1.5 mt-1">
-                    <CallIcon className="!w-3 !h-3 xxs:!w-3.5 xxs:!h-3.5 text-cyan-600 shrink-0" />
+                    <CallIcon className="!w-3 !h-3 xxs:!w-3.5 xxs:!h-3.5 text-orange-500 shrink-0" />
                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[9.5px] xxs:text-[10.5px] sm:text-xs font-bold text-slate-800">
                       {(branch.phones || (branch.phone ? branch.phone.split(/[,/]/).map((s) => s.trim()) : [])).map((num, idx, arr) => {
                         const rawTel = num.replace(/[^0-9+]/g, '');
@@ -95,7 +95,7 @@ export default function OurBranchesSection({ onOpenContactModal }) {
                           <React.Fragment key={idx}>
                             <a
                               href={`tel:${rawTel.startsWith('+') ? rawTel : `+91${rawTel}`}`}
-                              className="hover:text-cyan-600 transition-colors cursor-pointer"
+                              className="hover:text-orange-600 transition-colors cursor-pointer"
                             >
                               {num}
                             </a>
@@ -110,7 +110,7 @@ export default function OurBranchesSection({ onOpenContactModal }) {
 
                   {/* Working Hours / Timings */}
                   <div className="flex items-center gap-1.5 mt-1">
-                    <AccessTimeIcon className="!w-3 !h-3 xxs:!w-3.5 xxs:!h-3.5 text-cyan-600 shrink-0" />
+                    <AccessTimeIcon className="!w-3 !h-3 xxs:!w-3.5 xxs:!h-3.5 text-orange-500 shrink-0" />
                     <p className="text-[8.5px] xxs:text-[9.5px] sm:text-xs font-semibold text-slate-700">
                       {branch.timings}
                     </p>
@@ -122,7 +122,7 @@ export default function OurBranchesSection({ onOpenContactModal }) {
                   <button
                     suppressHydrationWarning
                     onClick={onOpenContactModal}
-                    className="border-2 border-cyan-600 hover:bg-cyan-600 text-cyan-700 hover:text-white px-2.5 py-1 rounded-lg text-[8.5px] xxs:text-[9.5px] sm:text-xs font-bold transition-all duration-200 flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer"
+                    className="border-2 border-orange-500 hover:bg-gradient-to-b hover:from-orange-400 hover:to-orange-600 text-orange-600 hover:text-white px-2.5 py-1 rounded-lg text-[8.5px] xxs:text-[9.5px] sm:text-xs font-bold transition-all duration-200 flex items-center gap-1 shadow-2xs hover:shadow-[0_8px_18px_-6px_rgba(249,115,22,0.55)] active:scale-95 cursor-pointer"
                   >
                     <span>Know More</span>
                     <ArrowForwardIcon className="!w-3 !h-3" />

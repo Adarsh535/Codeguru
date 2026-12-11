@@ -64,7 +64,7 @@ export default function PlacementSelectorModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-full sm:max-w-md min-w-[280px] max-h-[90vh] sm:max-h-[85vh] bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl flex flex-col transition-all duration-300 transform overflow-hidden ${
+        className={`w-full max-w-full sm:max-w-md min-w-[280px] max-h-[90vh] sm:max-h-[85vh] bg-white rounded-t-[26px] sm:rounded-[26px] border border-slate-200 shadow-[0_30px_70px_-20px_rgba(15,23,42,0.35)] flex flex-col transition-all duration-300 transform overflow-hidden ${
           isClosing ? 'animate-modal-slide-down' : 'animate-modal-slide-up'
         }`}
       >
@@ -74,11 +74,11 @@ export default function PlacementSelectorModal({
           <div className="pb-1.5 flex justify-center cursor-pointer" onClick={handleClose}>
             <div className="w-10 xxs:w-12 h-1.5 bg-slate-300 hover:bg-slate-400 rounded-full transition-colors" />
           </div>
-          
+
           {/* Header Row */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 xxs:p-2 bg-indigo-100 rounded-xl text-indigo-700 flex items-center justify-center shrink-0">
+              <div className="p-1.5 xxs:p-2 bg-orange-50 rounded-xl text-orange-600 flex items-center justify-center shrink-0">
                 <WorkIcon className="!w-4 !h-4 xxs:!w-5 xxs:!h-5" />
               </div>
               <div>
@@ -89,7 +89,7 @@ export default function PlacementSelectorModal({
             <button
               suppressHydrationWarning
               onClick={handleClose}
-              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-indigo-100 flex items-center justify-center text-slate-500 hover:text-indigo-900 transition-colors shrink-0 active:scale-95"
+              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-orange-100 flex items-center justify-center text-slate-500 hover:text-orange-900 transition-colors shrink-0 active:scale-95"
               title="Close modal"
             >
               <CloseIcon className="!w-4 !h-4" />
@@ -113,13 +113,13 @@ export default function PlacementSelectorModal({
                 }}
                 className={`w-full p-3.5 rounded-2xl flex items-center justify-between text-left transition-all duration-200 active:scale-[0.98] ${
                   isSelected
-                    ? 'bg-indigo-50 border border-indigo-400 shadow-xs'
-                    : 'bg-slate-50 border border-slate-200 hover:bg-white hover:border-indigo-300'
+                    ? 'bg-orange-50 border border-orange-400 shadow-[0_8px_18px_-8px_rgba(249,115,22,0.35)]'
+                    : 'bg-slate-50 border border-slate-200 hover:bg-white hover:border-orange-300'
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <div className={`p-2.5 rounded-xl flex items-center justify-center transition-colors ${
-                    isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-indigo-600'
+                    isSelected ? 'bg-gradient-to-b from-orange-400 to-orange-600 text-white' : 'bg-slate-200 text-orange-600'
                   }`}>
                     <IconComponent className="!w-5 !h-5" />
                   </div>
@@ -128,7 +128,7 @@ export default function PlacementSelectorModal({
                       {cat.label}
                     </div>
                     <div className="mt-1 flex items-center gap-2">
-                      <span className="px-2 py-0.5 text-xs font-semibold bg-indigo-100 text-indigo-700 rounded-md border border-indigo-200">
+                      <span className="px-2 py-0.5 text-xs font-semibold bg-orange-100 text-orange-700 rounded-md border border-orange-200">
                         {cat.badge}
                       </span>
                     </div>
@@ -136,7 +136,7 @@ export default function PlacementSelectorModal({
                 </div>
 
                 {isSelected ? (
-                  <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold">
+                  <div className="w-6 h-6 rounded-full bg-gradient-to-b from-orange-400 to-orange-600 text-white flex items-center justify-center font-bold">
                     <CheckIcon className="!w-3.5 !h-3.5" />
                   </div>
                 ) : (

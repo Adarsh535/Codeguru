@@ -47,8 +47,8 @@ export default function MyBatchPage() {
   return (
     <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-6 space-y-6 animate-fadeIn">
       {/* PORTAL BANNER */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 p-6 sm:p-8 rounded-2xl text-white shadow-xl relative overflow-hidden">
-        <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-amber-400/10 blur-2xl pointer-events-none" />
+      <div className="bg-gradient-to-b from-slate-900 to-slate-950 border border-white/10 p-6 sm:p-8 rounded-[26px] text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)] relative overflow-hidden">
+        <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-orange-500/15 blur-2xl pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white font-bold text-xl sm:text-2xl flex items-center justify-center border-2 border-white/20 shadow-md overflow-hidden">
@@ -79,13 +79,13 @@ export default function MyBatchPage() {
       </div>
 
       {checking ? (
-        <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center text-xs font-semibold text-slate-400">Loading…</div>
+        <div className="bg-white p-12 rounded-[26px] border border-slate-200/90 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] text-center text-xs font-semibold text-slate-400">Loading…</div>
       ) : !user ? (
-        <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center flex flex-col items-center gap-3">
+        <div className="bg-white p-12 rounded-[26px] border border-slate-200/90 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] text-center flex flex-col items-center gap-3">
           <GraduationCap className="w-12 h-12 text-slate-300" />
           <h3 className="text-lg font-bold text-slate-800 font-heading">Login to see your batch</h3>
           <p className="text-xs text-slate-500 max-w-sm">Login with your mobile number (WhatsApp OTP) to see your batch, attendance, fees, ID card and certificate.</p>
-          <button onClick={() => modals.openOtpSheet()} className="mt-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-xs shadow-md cursor-pointer">
+          <button onClick={() => modals.openOtpSheet()} className="mt-2 px-5 py-2.5 rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 text-white font-bold text-xs shadow-[0_12px_32px_-8px_rgba(249,115,22,0.55)] cursor-pointer">
             Login / Sign up →
           </button>
         </div>

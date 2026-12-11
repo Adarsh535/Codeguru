@@ -51,13 +51,13 @@ export default function VerifyIdClient({ studentId }) {
         </header>
 
         {state.status === 'loading' && (
-          <section className="bg-white rounded-[18px] p-6 flex items-center gap-3 text-[#4B5070]" aria-live="polite">
+          <section className="bg-white rounded-[22px] p-6 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] flex items-center gap-3 text-[#4B5070]" aria-live="polite">
             <Loader2 className="w-5 h-5 animate-spin" /> Checking ID card…
           </section>
         )}
 
         {state.status === 'notfound' && (
-          <section className="bg-white rounded-[18px] p-6 border-2 border-[#FCA5A5] flex items-start gap-3" aria-live="polite">
+          <section className="bg-white rounded-[22px] p-6 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] border-2 border-[#FCA5A5] flex items-start gap-3" aria-live="polite">
             <div className="w-10 h-10 shrink-0 rounded-full bg-[#B91C1C] text-white flex items-center justify-center"><SearchX className="w-5 h-5" /></div>
             <div>
               <div className="font-bold text-[20px] text-[#7F1D1D]">ID card not verified</div>
@@ -67,11 +67,11 @@ export default function VerifyIdClient({ studentId }) {
         )}
 
         {state.status === 'error' && (
-          <section className="bg-white rounded-[18px] p-6 border-2 border-[#FCD34D] text-[15px] text-[#92400E]" aria-live="polite">{state.message}</section>
+          <section className="bg-white rounded-[22px] p-6 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] border-2 border-[#FCD34D] text-[15px] text-[#92400E]" aria-live="polite">{state.message}</section>
         )}
 
         {state.status === 'found' && d && (
-          <section className={`bg-white rounded-[18px] p-6 flex flex-col gap-4 border-2 ${d.valid ? 'border-[#86EFAC]' : 'border-[#FCA5A5]'}`} aria-live="polite">
+          <section className={`bg-white rounded-[22px] p-6 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] flex flex-col gap-4 border-2 ${d.valid ? 'border-[#86EFAC]' : 'border-[#FCA5A5]'}`} aria-live="polite">
             <div className="flex items-center gap-2.5">
               <div className={`w-10 h-10 rounded-full text-white flex items-center justify-center ${d.valid ? 'bg-[#15803D]' : 'bg-[#B91C1C]'}`}>
                 {d.valid ? <BadgeCheck className="w-6 h-6" /> : <Ban className="w-5 h-5" />}

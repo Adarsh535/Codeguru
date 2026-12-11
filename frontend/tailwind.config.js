@@ -20,6 +20,11 @@ export default {
         'xs': '360px',
       },
       colors: {
+        // Soft lavender tint on the lightest slate step only (page backgrounds site-wide);
+        // every other slate shade stays Tailwind's default so text/border contrast is unaffected.
+        slate: {
+          50: '#f6f7fb',
+        },
         brand: {
           50: '#eef2ff',
           100: '#e0e7ff',

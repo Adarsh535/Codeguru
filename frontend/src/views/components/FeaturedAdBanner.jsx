@@ -50,7 +50,7 @@ export default function FeaturedAdBanner({ onOpenContactModal }) {
   };
 
   const BannerContent = (
-    <div className="w-full rounded-[16px] sm:rounded-[22px] bg-white border border-slate-200/90 p-1.5 sm:p-2.5 shadow-xs flex items-center justify-center overflow-hidden hover:shadow-md transition-all duration-300 group cursor-pointer">
+    <div className="w-full rounded-[18px] sm:rounded-[24px] cg-3d p-1.5 sm:p-2.5 flex items-center justify-center overflow-hidden cg-3d-hover hover:border-orange-200 hover:-translate-y-1 transition-all duration-300 group cursor-pointer">
       <img
         src={ad.imageUrl}
         alt={ad.title || 'Advertisement'}

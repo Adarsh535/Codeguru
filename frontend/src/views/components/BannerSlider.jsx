@@ -227,12 +227,12 @@ export default function BannerSlider({ onOpenContactModal }) {
   // While loading on first load (no cache yet), show an elegant dark skeleton
   if (slides.length === 0) {
     return (
-      <div className="w-full px-0 pt-0 mb-4 sm:mb-6 select-none">
-        <div className="relative w-full aspect-[16/9] sm:aspect-[24/8] lg:aspect-[28/8] max-h-[380px] rounded-b-2xl sm:rounded-b-[48px] md:rounded-b-[56px] overflow-hidden bg-slate-900 border border-slate-800 animate-pulse flex items-end p-6 sm:p-10">
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 pt-3 sm:pt-5 mb-1 sm:mb-2 select-none">
+        <div className="relative w-full aspect-[16/9] sm:aspect-[24/8] lg:aspect-[28/8] max-h-[380px] rounded-[26px] sm:rounded-[36px] overflow-hidden cg-3d animate-pulse flex items-end p-6 sm:p-10">
           <div className="space-y-3 w-full max-w-md">
-            <div className="h-4 w-28 bg-slate-800 rounded-md" />
-            <div className="h-7 w-64 sm:w-80 bg-slate-800 rounded-lg" />
-            <div className="h-4 w-40 sm:w-56 bg-slate-800 rounded-md" />
+            <div className="h-4 w-28 bg-slate-200 rounded-md" />
+            <div className="h-7 w-64 sm:w-80 bg-slate-200 rounded-lg" />
+            <div className="h-4 w-40 sm:w-56 bg-slate-200 rounded-md" />
           </div>
         </div>
       </div>
@@ -240,12 +240,12 @@ export default function BannerSlider({ onOpenContactModal }) {
   }
 
   return (
-    <div className="w-full px-0 pt-0 mb-4 sm:mb-6 select-none">
+    <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 pt-3 sm:pt-5 mb-1 sm:mb-2 select-none">
       <div
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="relative w-full aspect-[16/9] sm:aspect-[24/8] lg:aspect-[28/8] max-h-[380px] rounded-b-2xl sm:rounded-b-[48px] md:rounded-b-[56px] overflow-hidden bg-slate-900 group"
+        className="relative w-full aspect-[16/9] sm:aspect-[24/8] lg:aspect-[28/8] max-h-[380px] rounded-[26px] sm:rounded-[36px] overflow-hidden bg-slate-200 group ring-[5px] ring-white shadow-[0_2px_0_rgba(15,23,42,0.04),0_24px_44px_-18px_rgba(15,23,42,0.4)]"
       >
         {/* SLIDES TRACK */}
         <div
@@ -309,7 +309,7 @@ export default function BannerSlider({ onOpenContactModal }) {
 
                 {/* HEADLINE / SUBTITLE / CTA OVERLAY (F12) */}
                 {Boolean(slide.badge || slide.title || slide.subtitle || slide.ctaText) && (
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent flex flex-col justify-end p-6 sm:p-10 pointer-events-none">
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex flex-col justify-end p-6 sm:p-10 pointer-events-none">
                     <div className="max-w-2xl space-y-2 pointer-events-auto">
                       {Boolean(slide.badge) && (
                         <span className="inline-block px-2.5 py-1 rounded-md text-xs font-medium bg-white/15 text-amber-200 backdrop-blur-sm">
@@ -332,7 +332,7 @@ export default function BannerSlider({ onOpenContactModal }) {
                             suppressHydrationWarning
                             type="button"
                             onClick={onOpenContactModal}
-                            className="px-5 py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-semibold text-sm transition-colors cursor-pointer"
+                            className="px-5 py-2.5 rounded-xl cg-btn-3d font-semibold text-sm cursor-pointer"
                           >
                             {slide.ctaText} →
                           </button>
@@ -345,11 +345,11 @@ export default function BannerSlider({ onOpenContactModal }) {
               {/* TOP-RIGHT CONTROLS (Play/Pause & Mute for Video Slides Only) */}
               {isVideoSlide && (
                 <div className="absolute top-4 right-4 z-10 pointer-events-auto">
-                  <div className="bg-[#1e293b]/70 backdrop-blur-sm rounded-full flex items-center p-1 shadow-lg gap-1">
+                  <div className="cg-glass rounded-full flex items-center p-1 gap-1">
                     <button
                       suppressHydrationWarning
                       onClick={() => toggleVideoPlay(index)}
-                      className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/20 transition-colors text-white cursor-pointer"
+                      className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-orange-50 transition-colors text-slate-800 cursor-pointer"
                       title={isPlaying ? 'Pause' : 'Play'}
                     >
                       {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
@@ -357,7 +357,7 @@ export default function BannerSlider({ onOpenContactModal }) {
                     <button
                       suppressHydrationWarning
                       onClick={toggleAudio}
-                      className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/20 transition-colors text-white bg-white/10 cursor-pointer"
+                      className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-orange-50 transition-colors text-slate-800 bg-slate-900/5 cursor-pointer"
                       title={isMuted ? 'Unmute' : 'Mute'}
                     >
                       {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -373,7 +373,7 @@ export default function BannerSlider({ onOpenContactModal }) {
         {/* BOTTOM PAGINATION DOTS */}
         {slides.length > 1 && (
           <div className="absolute bottom-4 left-4 right-4 z-10 flex flex-col items-center pointer-events-none">
-            <div className="flex items-center gap-1.5 bg-slate-900/50 backdrop-blur-sm px-3 py-2 rounded-full pointer-events-auto">
+            <div className="flex items-center gap-1.5 cg-glass px-3 py-2 rounded-full pointer-events-auto">
               {slides.map((_, idx) => (
                 <button
                   suppressHydrationWarning

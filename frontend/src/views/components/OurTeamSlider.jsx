@@ -118,8 +118,8 @@ export default function OurTeamSlider({ onOpenContactModal }) {
 
   return (
     <section className="w-full px-2 sm:px-4 py-2 sm:py-3 bg-[#f8fafc] overflow-hidden select-none" suppressHydrationWarning>
-      <div className="max-w-7xl mx-auto border border-slate-200 rounded-[18px] sm:rounded-2xl bg-white pt-2.5 pb-3 sm:pt-3.5 sm:pb-4 shadow-xs relative z-10 w-full overflow-hidden" suppressHydrationWarning>
-        
+      <div className="max-w-7xl mx-auto rounded-[22px] sm:rounded-[26px] cg-3d pt-2.5 pb-3 sm:pt-3.5 sm:pb-4  relative z-10 w-full overflow-hidden" suppressHydrationWarning>
+
         {/* HEADER */}
         <div className="flex justify-between items-center px-4 sm:px-6 mb-2 sm:mb-3" suppressHydrationWarning>
           <div className="flex items-center gap-2">
@@ -156,7 +156,7 @@ export default function OurTeamSlider({ onOpenContactModal }) {
                     contactElem.scrollIntoView({ behavior: 'smooth' });
                   }
                 }}
-                className="w-[160px] xs:w-[175px] sm:w-[190px] flex-shrink-0 bg-white border border-slate-200/90 rounded-[16px] shadow-lg flex flex-col mx-1.5 relative overflow-hidden group cursor-pointer hover:shadow-md hover:border-blue-300 transition-all select-none"
+                className="w-[160px] xs:w-[175px] sm:w-[190px] flex-shrink-0 cg-3d rounded-[18px]  flex flex-col mx-1.5 relative overflow-hidden group cursor-pointer cg-3d-hover hover:border-orange-200 hover:-translate-y-1 transition-all duration-300 select-none"
               >
                 {/* TOP PHOTO AREA */}
                 <div 

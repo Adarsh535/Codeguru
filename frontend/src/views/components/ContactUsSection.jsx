@@ -42,7 +42,7 @@ export default function ContactUsSection() {
         onClose={closeAlertModal}
       />
 
-      <div className="bg-white/95 backdrop-blur-sm rounded-2xl xxs:rounded-2xl p-4 xxs:p-5 sm:p-7 border border-slate-200/90 shadow-2xs relative z-30 flex flex-col gap-2.5 xxs:gap-3">
+      <div className="cg-3d rounded-[22px] xxs:rounded-[24px] p-4 xxs:p-5 sm:p-7  relative z-30 flex flex-col gap-2.5 xxs:gap-3">
         
         {/* FORM TITLE: CODEGURU LOGO + GET IN TOUCH */}
         <div className="flex flex-col gap-1 border-b border-slate-100 pb-2">
@@ -96,7 +96,7 @@ export default function ContactUsSection() {
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="e.g. Saurabh Kumar"
-                className="w-full px-4 py-2.5 rounded-full border border-slate-200/90 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 text-xs font-semibold text-slate-900 placeholder-slate-400 outline-none transition-all"
+                className="w-full px-4 py-2.5 rounded-full border border-slate-200/90 focus:border-orange-400 focus:ring-2 focus:ring-orange-400/20 text-xs font-semibold text-slate-900 placeholder-slate-400 outline-none transition-all"
               />
             </div>
 
@@ -116,7 +116,7 @@ export default function ContactUsSection() {
                 onChange={handleChange}
                 placeholder="10 Digit Mobile Number"
                 maxLength={10}
-                className="w-full px-4 py-2.5 rounded-full border border-slate-200/90 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 text-xs font-semibold text-slate-900 placeholder-slate-400 outline-none transition-all"
+                className="w-full px-4 py-2.5 rounded-full border border-slate-200/90 focus:border-orange-400 focus:ring-2 focus:ring-orange-400/20 text-xs font-semibold text-slate-900 placeholder-slate-400 outline-none transition-all"
               />
             </div>
 
@@ -133,8 +133,8 @@ export default function ContactUsSection() {
           {/* ROW 3: STUDENT CURRENT CITY (GPS / MANUAL) */}
           <div className="flex flex-col gap-1">
             {isDetectingLocation ? (
-              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-cyan-50/80 border border-cyan-200 text-cyan-800 text-xs">
-                <div className="w-3.5 h-3.5 border-2 border-cyan-600 border-t-transparent rounded-full animate-spin shrink-0" />
+              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-orange-50/80 border border-orange-200 text-orange-800 text-xs">
+                <div className="w-3.5 h-3.5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin shrink-0" />
                 <span className="font-semibold">Detecting your location...</span>
               </div>
             ) : locationStatus === 'detected' && !isManualEdit ? (
@@ -191,7 +191,7 @@ export default function ContactUsSection() {
                       setIsManualEdit(false);
                       retryLocationDetection();
                     }}
-                    className="text-xs text-cyan-600 hover:text-cyan-800 font-bold flex items-center gap-1 cursor-pointer"
+                    className="text-xs text-orange-600 hover:text-orange-800 font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <MyLocationIcon className="!w-3 !h-3" />
                     <span>Auto-detect</span>
@@ -205,7 +205,7 @@ export default function ContactUsSection() {
                   value={manualCity}
                   onChange={setManualCity}
                   placeholder="Enter your city (e.g. Pune, Lucknow, Ayodhya)"
-                  className="w-full px-4 py-2.5 rounded-full border border-slate-200/90 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 text-xs font-semibold text-slate-900 placeholder-slate-400 outline-none transition-all"
+                  className="w-full px-4 py-2.5 rounded-full border border-slate-200/90 focus:border-orange-400 focus:ring-2 focus:ring-orange-400/20 text-xs font-semibold text-slate-900 placeholder-slate-400 outline-none transition-all"
                 />
                 {ipSuggestion && !manualCity && (
                   <div className="flex items-center gap-1.5 text-xs text-slate-500">
@@ -216,7 +216,7 @@ export default function ContactUsSection() {
                         acceptIpSuggestion();
                         setIsManualEdit(false);
                       }}
-                      className="text-cyan-700 hover:underline font-bold cursor-pointer"
+                      className="text-orange-700 hover:underline font-bold cursor-pointer"
                     >
                       {ipSuggestion.city} (approximate internet location)
                     </button>
@@ -234,8 +234,8 @@ export default function ContactUsSection() {
             className={`w-full ${
               isSubmitting || isSubmitted
                 ? 'bg-slate-400 cursor-not-allowed opacity-80'
-                : 'bg-[#549ebf] hover:bg-[#4387a6] active:bg-[#35728f] cursor-pointer active:scale-[0.99]'
-            } text-white font-bold text-xs xxs:text-sm py-2.5 xxs:py-3 px-4 rounded-full transition-all duration-200 shadow-sm flex items-center justify-center gap-2 mt-0.5`}
+                : 'cg-btn-3d cursor-pointer'
+            } text-white font-bold text-xs xxs:text-sm py-2.5 xxs:py-3 px-4 rounded-full transition-all duration-200 flex items-center justify-center gap-2 mt-0.5`}
           >
             {isSubmitting ? (
               <>

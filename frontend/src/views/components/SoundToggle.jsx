@@ -21,7 +21,7 @@ export default function SoundToggle() {
       type="button"
       onClick={() => setClickSound(!on)}
       aria-pressed={on}
-      className="inline-flex items-center gap-1.5 hover:text-amber-400 transition-colors"
+      className="inline-flex items-center gap-1.5 hover:text-orange-600 transition-colors"
     >
       {on ? <Volume2 className="w-3.5 h-3.5" aria-hidden="true" /> : <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />}
       Click sound {on ? 'on' : 'off'}

@@ -31,14 +31,14 @@ export default function AlertModal({
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 text-center shadow-2xl border border-slate-100 dark:border-slate-800 animate-pop-scale-in mt-6"
+        className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-[26px] p-6 sm:p-7 text-center shadow-[0_30px_70px_-20px_rgba(15,23,42,0.35)] border border-slate-100 dark:border-slate-800 animate-pop-scale-in mt-6"
       >
         {/* TOP FLOATING OVERLAPPING CIRCULAR ICON BADGE */}
         <div 
-          className={`absolute -top-10 left-1/2 -translate-x-1/2 w-20 h-20 rounded-full flex items-center justify-center shadow-xl ring-4 ring-white dark:ring-slate-900 transition-transform duration-300 ${
-            isSuccess 
-              ? 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white' 
-              : 'bg-gradient-to-br from-red-500 to-rose-600 text-white'
+          className={`absolute -top-10 left-1/2 -translate-x-1/2 w-20 h-20 rounded-full flex items-center justify-center shadow-[0_14px_30px_-8px_rgba(0,0,0,0.35),inset_0_1px_0_0_rgba(255,255,255,0.4)] ring-4 ring-white dark:ring-slate-900 transition-transform duration-300 ${
+            isSuccess
+              ? 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-white'
+              : 'bg-gradient-to-b from-rose-400 to-rose-600 text-white'
           }`}
         >
           {isSuccess ? (

@@ -79,13 +79,13 @@ export default function LocationModal({ isOpen, onClose, selectedLocation, onSel
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col p-5 transition-all duration-300 transform overflow-hidden ${
+        className={`w-full max-w-sm bg-white rounded-[26px] border border-slate-200 shadow-[0_30px_70px_-20px_rgba(15,23,42,0.35)] flex flex-col p-5 transition-all duration-300 transform overflow-hidden ${
           isClosing ? 'animate-modal-slide-down' : 'animate-modal-slide-up'
         }`}
       >
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-cyan-100 rounded-xl text-cyan-700 flex items-center justify-center">
+            <div className="p-2 bg-orange-50 rounded-xl text-orange-600 flex items-center justify-center">
               <LocationOnIcon className="!w-5 !h-5" />
             </div>
             <div>
@@ -96,14 +96,14 @@ export default function LocationModal({ isOpen, onClose, selectedLocation, onSel
           <button
             suppressHydrationWarning
             onClick={handleClose}
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-cyan-100 flex items-center justify-center text-slate-500 hover:text-cyan-900 transition-colors shrink-0"
+            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-orange-100 flex items-center justify-center text-slate-500 hover:text-orange-900 transition-colors shrink-0"
           >
             <CloseIcon className="!w-4 !h-4" />
           </button>
         </div>
 
         <div className="py-6 flex flex-col items-center justify-center text-center gap-3">
-          <div className="w-14 h-14 rounded-full bg-cyan-50 border-2 border-cyan-300 flex items-center justify-center text-cyan-600 animate-pulse shadow-md">
+          <div className="w-14 h-14 rounded-full bg-orange-50 border-2 border-orange-300 flex items-center justify-center text-orange-600 animate-pulse shadow-[0_10px_24px_-8px_rgba(249,115,22,0.35)]">
             <MyLocationIcon className="!w-7 !h-7" />
           </div>
 
@@ -120,7 +120,7 @@ export default function LocationModal({ isOpen, onClose, selectedLocation, onSel
             suppressHydrationWarning
             onClick={handleGPSDetect}
             disabled={isLocating}
-            className="w-full mt-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold text-xs shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+            className="w-full mt-2 py-3 px-4 rounded-2xl bg-gradient-to-b from-orange-400 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white font-bold text-xs shadow-[0_12px_32px_-8px_rgba(249,115,22,0.55)] transition-all active:scale-[0.98] flex items-center justify-center gap-2"
           >
             <MyLocationIcon className="!w-4 !h-4" />
             <span>{isLocating ? 'Detecting Live GPS...' : 'Allow & Re-Detect Current Location'}</span>

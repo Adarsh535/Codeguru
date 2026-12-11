@@ -221,7 +221,7 @@ export default function ClientShell({ children, announcement = null }) {
   return (
     <DeviceGuard>
       <ModalsProvider value={modalsValue}>
-        <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 justify-between overflow-x-clip pt-[70px] sm:pt-20 pb-20 sm:pb-8" suppressHydrationWarning>
+        <div className="min-h-screen flex flex-col cg-page-bg text-slate-900 justify-between overflow-x-clip pt-[70px] sm:pt-20 pb-20 sm:pb-8" suppressHydrationWarning>
           
           {/* RESPONSIVE TOPBAR HEADER */}
           <Navbar

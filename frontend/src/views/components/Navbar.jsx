@@ -92,10 +92,10 @@ export default function Navbar({
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 w-full bg-white/95 backdrop-blur-sm border-b border-gray-100 shadow-xs z-50">
-      <div className="w-full bg-[#f59e0b] h-3.5 sm:h-1" />
+    <header className="fixed top-0 left-0 right-0 w-full bg-white/85 backdrop-blur-2xl backdrop-saturate-150 border-b border-slate-900/[0.06] shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_10px_30px_-18px_rgba(15,23,42,0.25)] z-50 pt-[env(safe-area-inset-top)]">
+      <div className="w-full h-[3px]" style={{ background: 'linear-gradient(90deg, #ea580c 0%, #fb923c 50%, #ea580c 100%)' }} />
       <div className="w-full max-w-7xl mx-auto px-2.5 sm:px-4 lg:px-8">
-        <div className="flex justify-between items-center h-14 sm:h-20 py-1 sm:py-0 w-full gap-1 sm:gap-4">
+        <div className="flex justify-between items-center h-[60px] sm:h-[76px] py-1 sm:py-0 w-full gap-1 sm:gap-4">
           
           {/* LEFT SIDE: LOGO ICON, LOGO TEXT, AND LOCATION */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-shrink-0">
@@ -103,7 +103,7 @@ export default function Navbar({
             <button
               suppressHydrationWarning
               onClick={handleBrandClick}
-              className="w-7 h-7 min-w-[28px] sm:w-10 sm:h-10 md:w-11 md:h-11 flex-shrink-0 flex items-center justify-center bg-transparent cursor-pointer hover:scale-105 active:scale-95 transition-transform"
+              className="w-9 h-9 min-w-[36px] sm:w-11 sm:h-11 flex-shrink-0 flex items-center justify-center rounded-xl cg-icon-3d p-1 cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 transition-transform"
               title="CodeGurru Home"
             >
               <img
@@ -136,10 +136,10 @@ export default function Navbar({
                   <button
                     suppressHydrationWarning
                     onClick={onOpenLocationModal}
-                    className="inline-flex items-center gap-0.5 text-xs text-slate-400 hover:text-amber-600 font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-0.5 text-[11px] text-slate-500 hover:text-orange-600 font-semibold transition-colors cursor-pointer"
                     title="Change Location"
                   >
-                    <MapPin className="text-amber-500 flex-shrink-0 w-2.5 h-2.5" />
+                    <MapPin className="text-orange-500 flex-shrink-0 w-3 h-3" />
                     <span className="truncate">{selectedLocation.name}</span>
                   </button>
                 </div>
@@ -153,7 +153,7 @@ export default function Navbar({
               href="/"
               onClick={() => setActiveTab && setActiveTab('home')}
               className={`px-3 py-2 rounded-xl font-bold text-xs lg:text-sm transition-colors ${
-                pathname === '/' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-50'
+                pathname === '/' ? 'cg-pill-on' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-900/[0.04]'
               }`}
             >
               Home
@@ -162,7 +162,7 @@ export default function Navbar({
               href="/courses"
               onClick={() => setActiveTab && setActiveTab('courses')}
               className={`px-3 py-2 rounded-xl font-bold text-xs lg:text-sm transition-colors ${
-                pathname === '/courses' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-50'
+                pathname === '/courses' ? 'cg-pill-on' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-900/[0.04]'
               }`}
             >
               Courses
@@ -171,7 +171,7 @@ export default function Navbar({
               href="/services"
               onClick={() => setActiveTab && setActiveTab('services')}
               className={`px-3 py-2 rounded-xl font-bold text-xs lg:text-sm transition-colors ${
-                pathname === '/services' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-50'
+                pathname === '/services' ? 'cg-pill-on' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-900/[0.04]'
               }`}
             >
               Services
@@ -180,7 +180,7 @@ export default function Navbar({
               href="/placements"
               onClick={() => setActiveTab && setActiveTab('placements')}
               className={`px-3 py-2 rounded-xl font-bold text-xs lg:text-sm transition-colors ${
-                pathname === '/placements' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-50'
+                pathname === '/placements' ? 'cg-pill-on' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-900/[0.04]'
               }`}
             >
               Placements
@@ -189,7 +189,7 @@ export default function Navbar({
               href="/about"
               onClick={() => setActiveTab && setActiveTab('about')}
               className={`px-3 py-2 rounded-xl font-bold text-xs lg:text-sm transition-colors ${
-                pathname === '/about' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-50'
+                pathname === '/about' ? 'cg-pill-on' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-900/[0.04]'
               }`}
             >
               About
@@ -198,7 +198,7 @@ export default function Navbar({
               href="/contact"
               onClick={() => setActiveTab && setActiveTab('contact')}
               className={`px-3 py-2 rounded-xl font-bold text-xs lg:text-sm transition-colors ${
-                pathname === '/contact' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-50'
+                pathname === '/contact' ? 'cg-pill-on' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-900/[0.04]'
               }`}
             >
               Contact
@@ -208,10 +208,10 @@ export default function Navbar({
                 href="/my-batch"
                 onClick={() => setActiveTab && setActiveTab('my-batch')}
                 className={`px-3 py-2 rounded-xl font-bold text-xs lg:text-sm transition-colors flex items-center gap-1.5 ${
-                  pathname === '/my-batch' ? 'bg-orange-50 text-orange-600' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-50'
+                  pathname === '/my-batch' ? 'cg-pill-on' : 'text-slate-600 hover:text-orange-600 hover:bg-slate-900/[0.04]'
                 }`}
               >
-                <School className="w-4 h-4 text-orange-500" />
+                <School className="w-4 h-4" />
                 <span>My Batch</span>
               </Link>
             )}
@@ -226,8 +226,8 @@ export default function Navbar({
                 onClick={() => setActiveTab && setActiveTab('my-batch')}
                 className={`h-9 sm:h-10 px-3 sm:px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 border transition-all active:scale-95 shrink-0 ${
                   pathname === '/my-batch'
-                    ? 'bg-orange-50 border-orange-300 text-orange-600'
-                    : 'bg-white border-slate-200/90 text-slate-800 hover:border-orange-300 hover:text-orange-600 shadow-2xs hover:shadow-xs'
+                    ? 'cg-pill-on border-transparent'
+                    : 'cg-btn-white'
                 }`}
                 title="My Batch"
               >
@@ -240,34 +240,34 @@ export default function Navbar({
               <button
                 suppressHydrationWarning
                 onClick={handleProfileClick}
-                className="w-9 h-9 sm:w-10 sm:h-10 aspect-square rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold flex items-center justify-center text-base sm:text-lg uppercase shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-95 shrink-0 overflow-hidden"
+                className="w-9 h-9 sm:w-10 sm:h-10 aspect-square rounded-xl cg-btn-3d font-bold flex items-center justify-center text-base sm:text-lg uppercase ring-2 ring-white transition-all cursor-pointer active:scale-95 shrink-0 overflow-hidden"
                 title={user.name ? `${user.name} · View Profile` : 'View Profile'}
                 aria-label="View Profile"
               >
                 {photoUrl ? <img src={photoUrl} alt={user.name || 'Profile'} className="w-full h-full object-cover" /> : (user.name?.trim()?.[0] || 'U')}
               </button>
             ) : (
-              <div className="inline-flex items-stretch rounded-full bg-white border border-slate-200/90 shadow-2xs hover:shadow-md transition-all duration-300 overflow-hidden flex-shrink-0">
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
                 {/* LOGIN BUTTON */}
                 <button
                   suppressHydrationWarning
                   onClick={onOpenLogin || onOpenContactModal}
-                  className="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 text-slate-800 hover:text-slate-950 hover:bg-slate-50 font-semibold text-xs sm:text-sm transition-all duration-200 cursor-pointer active:scale-95 group"
+                  className="cg-btn-white rounded-xl h-9 sm:h-10 flex items-center justify-center gap-1.5 px-3 sm:px-4 font-semibold text-xs sm:text-sm cursor-pointer group"
                   title="Student Login"
                 >
-                  <LogIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-900 stroke-[2.3] group-hover:translate-x-0.5 transition-transform duration-200 shrink-0" />
-                  <span className="font-semibold text-slate-900 tracking-tight">Login</span>
+                  <LogIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.3] group-hover:translate-x-0.5 transition-transform duration-200 shrink-0" />
+                  <span className="font-semibold tracking-tight">Login</span>
                 </button>
 
                 {/* REGISTER BUTTON */}
                 <button
                   suppressHydrationWarning
                   onClick={onOpenRegister || onOpenInquiryModal}
-                  className="flex items-center justify-center gap-1.5 px-3.5 sm:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-orange-500 via-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-semibold text-xs sm:text-sm transition-all duration-200 cursor-pointer active:scale-95 group relative overflow-hidden"
+                  className="cg-btn-3d rounded-xl h-9 sm:h-10 flex items-center justify-center gap-1.5 px-3.5 sm:px-5 font-semibold text-xs sm:text-sm cursor-pointer group relative overflow-hidden"
                   title="New Registration"
                 >
                   {/* Subtle Light Shimmer Sweep Animation */}
-                  <span className="absolute inset-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 pointer-events-none" />
+                  <span className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/35 to-transparent -skew-x-12 pointer-events-none animate-btn-shimmer" />
 
                   <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[2.3] group-hover:scale-110 group-hover:rotate-6 transition-transform duration-200 shrink-0 relative z-10" />
                   <span className="font-semibold text-white tracking-tight relative z-10">Register</span>

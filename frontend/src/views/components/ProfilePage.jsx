@@ -119,17 +119,29 @@ export default function ProfilePage({ onOpenContactModal }) {
   return (
     <div className="w-full max-w-md mx-auto px-3 xxs:px-4 py-4 sm:py-6 flex flex-col gap-5 select-none animate-fadeIn">
       
-      {/* 1. USER PROFILE BADGE SECTION */}
-      <div className="flex flex-col items-center justify-center text-center my-1">
-        <div className="relative w-16 h-16 xxs:w-20 xxs:h-20 rounded-full bg-white border-2 border-slate-100 shadow-md flex items-center justify-center mb-2.5 group">
-          <PersonIcon className="!w-9 !h-9 xxs:!w-11 xxs:!h-11 text-amber-400 group-hover:scale-110 transition-transform" />
-          <div className="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white" />
-        </div>
-        <h2 className="text-lg xxs:text-xl font-bold text-slate-900 tracking-tight font-heading">
+      {/* 1. USER PROFILE BADGE SECTION (3D card) */}
+      <div className="relative cg-3d rounded-[28px] px-4 pt-4 pb-5 flex flex-col items-center justify-center text-center overflow-hidden">
+        <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-40 bg-orange-300/25 blur-3xl rounded-full" />
+        {user ? (
+          <div className="relative w-20 h-20 rounded-[24px] cg-btn-3d flex items-center justify-center mb-3 mt-1 text-3xl font-bold uppercase">
+            {user.name?.trim()?.[0] || 'U'}
+            <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full border-[3px] border-white" />
+          </div>
+        ) : (
+          <img
+            src="https://res.cloudinary.com/bb0xm24y/image/upload/f_auto,q_auto,w_360/v1796810040/codeguru/3d/yokg6kwwwpzc8zcarzw8.png"
+            alt="Student"
+            width={360}
+            height={360}
+            className="relative w-32 h-32 xxs:w-36 xxs:h-36 object-contain mix-blend-multiply cg-float -mb-1"
+          />
+        )}
+        <h2 className="relative text-lg xxs:text-xl font-bold text-slate-900 tracking-tight font-heading">
           {user ? user.name : 'Guest User'}
         </h2>
-        <span className="text-xs xxs:text-xs font-bold text-slate-400 mt-0.5">
-          {user ? `${user.studentId} · +91 ${user.phone}` : 'LIMITED ACCESS'}
+        <span className={`relative mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${user ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'cg-inset text-slate-500'}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${user ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+          {user ? `${user.studentId} · +91 ${user.phone}` : 'Limited access · Login to unlock'}
         </span>
       </div>
 
@@ -138,14 +150,14 @@ export default function ProfilePage({ onOpenContactModal }) {
         {user ? (
           <button
             onClick={handleLogout}
-            className="w-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs xxs:text-sm py-3 rounded-2xl shadow-md hover:shadow-lg transition-all text-center cursor-pointer flex items-center justify-center gap-2"
+            className="w-full cg-btn-white !text-rose-600 font-bold text-xs xxs:text-sm py-3.5 rounded-2xl text-center cursor-pointer flex items-center justify-center gap-2"
           >
             <span>LOGOUT FROM ACCOUNT</span>
           </button>
         ) : (
           <button
             onClick={() => openOtpSheet()}
-            className="w-full bg-amber-400 hover:bg-amber-500 active:scale-95 text-slate-950 font-bold text-xs xxs:text-sm py-3 rounded-2xl shadow-md hover:shadow-lg transition-all text-center cursor-pointer"
+            className="w-full cg-btn-3d font-bold text-sm py-3.5 rounded-2xl text-center cursor-pointer tracking-wide"
           >
             LOGIN / SIGN UP WITH MOBILE
           </button>
@@ -158,10 +170,10 @@ export default function ProfilePage({ onOpenContactModal }) {
           <div
             key={item.id}
             onClick={() => setActiveModal(item.id)}
-            className="bg-white rounded-2xl p-3 xxs:p-3.5 shadow-2xs hover:shadow-md border border-slate-200/80 hover:border-amber-300 transition-all duration-200 cursor-pointer flex items-center justify-between group active:scale-[0.99]"
+            className="cg-3d cg-3d-hover rounded-[20px] p-3 xxs:p-3.5 cursor-pointer flex items-center justify-between group"
           >
             <div className="flex items-center gap-3">
-              <div className={`w-9 h-9 xxs:w-10 xxs:h-10 rounded-xl ${item.badgeBg} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
+              <div className={`w-9 h-9 xxs:w-10 xxs:h-10 rounded-xl cg-icon-3d flex items-center justify-center shrink-0 group-hover:-rotate-6 transition-transform`}>
                 {item.icon}
               </div>
               <span className="text-xs xxs:text-sm font-bold text-slate-800 group-hover:text-slate-950 transition-colors">
@@ -169,7 +181,7 @@ export default function ProfilePage({ onOpenContactModal }) {
               </span>
             </div>
             
-            <div className="w-6 h-6 xxs:w-7 xxs:h-7 rounded-full bg-slate-50 group-hover:bg-amber-100 text-slate-400 group-hover:text-amber-700 flex items-center justify-center transition-colors">
+            <div className="w-6 h-6 xxs:w-7 xxs:h-7 rounded-full cg-inset group-hover:bg-orange-100 text-slate-400 group-hover:text-orange-600 flex items-center justify-center transition-colors">
               <ChevronRightIcon className="!w-4 !h-4" />
             </div>
           </div>
@@ -184,7 +196,7 @@ export default function ProfilePage({ onOpenContactModal }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl p-4 xxs:p-5 sm:p-6 w-full max-w-lg sm:max-w-xl shadow-2xl border border-slate-200/90 relative max-h-[calc(100dvh-170px)] sm:max-h-[74vh] flex flex-col justify-between overflow-hidden my-auto select-text"
+            className="bg-white rounded-[26px] p-4 xxs:p-5 sm:p-6 w-full max-w-lg sm:max-w-xl shadow-[0_30px_70px_-20px_rgba(15,23,42,0.4)] border border-slate-200/90 relative max-h-[calc(100dvh-170px)] sm:max-h-[74vh] flex flex-col justify-between overflow-hidden my-auto select-text"
           >
             
             {/* Modal Header */}

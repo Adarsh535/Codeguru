@@ -22,7 +22,7 @@ const tiro = Tiro_Devanagari_Hindi({ subsets: ['devanagari'], weight: '400', var
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#f59e0b',
+  themeColor: '#ffffff',
 };
 
 // Defaults; the admin panel's SEO screen can override parts of this (see utils/siteSettings.js)

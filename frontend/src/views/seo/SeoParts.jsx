@@ -39,13 +39,13 @@ export function PageHero({ breadcrumbs, eyebrow, title, intro, lang, topicName, 
     <section className="bg-gradient-to-b from-slate-900 to-slate-950 text-white px-4 pt-10 pb-12">
       <div className="max-w-5xl mx-auto">
         <Breadcrumbs items={breadcrumbs} />
-        {eyebrow && <p className="text-xs font-bold text-amber-300 mb-2">{eyebrow}</p>}
+        {eyebrow && <p className="text-xs font-bold text-orange-300 mb-2">{eyebrow}</p>}
         <h1 className="text-2xl sm:text-4xl font-bold font-heading tracking-tight mb-3">{title}</h1>
         {intro && <p className="text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed mb-6">{intro}</p>}
         <EnquiryActions lang={lang} topicName={topicName} />
         {altLink && (
           <p className="mt-4 text-xs">
-            <Link href={altLink.href} hrefLang={altLink.hrefLang} className="text-amber-300 underline underline-offset-2">{altLink.label}</Link>
+            <Link href={altLink.href} hrefLang={altLink.hrefLang} className="text-orange-300 underline underline-offset-2">{altLink.label}</Link>
           </p>
         )}
       </div>
@@ -66,7 +66,7 @@ export function CourseCard({ course, lang }) {
   const hi = lang === 'hi';
   const points = (course.learn.length ? course.learn : course.technologies).slice(0, 5);
   return (
-    <article className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col">
+    <article className="bg-white rounded-[22px] border border-slate-200 p-5 flex flex-col shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] hover:shadow-[0_24px_50px_-18px_rgba(249,115,22,0.3)] hover:border-orange-200 hover:-translate-y-1 transition-all duration-300">
       <div className="flex items-start gap-3 mb-3">
         {course.icon && <img src={course.icon} alt="" width={40} height={40} className="w-10 h-10 rounded-lg bg-slate-50 p-1" loading="lazy" />}
         <div>

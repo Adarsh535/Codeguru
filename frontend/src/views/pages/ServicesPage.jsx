@@ -292,12 +292,12 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
   };
 
   return (
-    <div className="w-full bg-[#f8fafc] min-h-screen pb-20 text-slate-900 font-sans selection:bg-orange-200 overflow-x-hidden">
+    <div className="w-full min-h-screen pb-20 text-slate-900 font-sans selection:bg-orange-200 overflow-x-hidden">
       
       {/* =========================================================================
           HERO SECTION: CLEAN PREMIUM LIGHT CANVAS
       ========================================================================== */}
-      <section className="relative w-full bg-white text-slate-900 pt-12 pb-16 sm:pt-20 sm:pb-24 px-3.5 sm:px-6 lg:px-8 border-b border-slate-200/80 overflow-hidden select-none">
+      <section className="relative w-full bg-gradient-to-b from-white to-[#f5f6fa] text-slate-900 pt-8 pb-16 sm:pt-16 sm:pb-24 px-3.5 sm:px-6 lg:px-8 overflow-hidden select-none">
         
         {/* Engineering Blueprint Mesh & Subtle Ambient Glow */}
         <div 
@@ -310,10 +310,10 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[350px] sm:w-[700px] h-[220px] sm:h-[350px] bg-gradient-to-b from-orange-100/70 via-amber-50/40 to-transparent blur-[80px] sm:blur-[110px] pointer-events-none" />
         <div className="absolute top-1/4 right-0 w-64 sm:w-96 h-64 sm:h-96 bg-indigo-50/50 rounded-full blur-[90px] sm:blur-[120px] pointer-events-none" />
 
-        <div className="max-w-5xl mx-auto text-center relative z-10 flex flex-col items-center">
+        <div data-reveal className="max-w-5xl mx-auto text-center relative z-10 flex flex-col items-center">
           
           {/* Live Studio Availability Pill */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-50 border border-slate-200/90 shadow-2xs mb-4 sm:mb-6 backdrop-blur-md max-w-full">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full cg-btn-white mb-3 sm:mb-6 max-w-full">
             <span className="relative flex h-2 w-2 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
@@ -336,13 +336,26 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
             We architect high-performing web platforms, native mobile apps, and enterprise billing ERPs — plus same-day motherboard chip repair by certified engineers across Uttar Pradesh.
           </p>
 
+          {/* 3D hero illustration (AI generated, white clay style) */}
+          <div className="relative w-full max-w-[440px] sm:max-w-[560px] mx-auto -mt-2 mb-5 sm:mb-8 pointer-events-none">
+            <div className="absolute inset-x-10 bottom-2 h-10 bg-slate-900/15 blur-2xl rounded-full" />
+            <img
+              src="https://res.cloudinary.com/bb0xm24y/image/upload/f_auto,q_auto,w_960/v1796810038/codeguru/3d/fqeiiyaah84rv1cnpk4t.png"
+              alt="Web, mobile app and chip-level repair services by CodeGurru"
+              width={960}
+              height={640}
+              loading="eager"
+              className="relative w-full h-auto cg-float mix-blend-multiply [mask-image:radial-gradient(ellipse_at_center,#000_55%,transparent_78%)] [-webkit-mask-image:radial-gradient(ellipse_at_center,#000_55%,transparent_78%)]"
+            />
+          </div>
+
           {/* Mobile-Optimized Action Buttons */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3.5 w-full max-w-md sm:max-w-none mb-8 sm:mb-10">
             <button
               type="button"
               suppressHydrationWarning
               onClick={handleOpenOtp}
-              className="w-full sm:w-auto justify-center group bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 hover:from-orange-700 hover:to-amber-600 text-white font-bold px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl text-xs sm:text-sm shadow-md shadow-orange-500/25 hover:shadow-lg transition-all duration-200 flex items-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto justify-center group cg-btn-3d font-bold px-5 py-3.5 sm:px-6 rounded-2xl text-sm flex items-center gap-2 cursor-pointer"
             >
               <span>Request a Project Quote</span>
               <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform" />
@@ -353,7 +366,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                 type="button"
                 suppressHydrationWarning
                 onClick={() => handleWhatsApp('General IT Services & Software')}
-                className="w-full sm:w-auto justify-center bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#16a34a] hover:text-[#15803d] font-semibold px-3 sm:px-5 py-3 sm:py-3.5 rounded-xl text-[11px] sm:text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+                className="w-full sm:w-auto justify-center cg-btn-white !text-[#16a34a] font-semibold px-3 sm:px-5 py-3 sm:py-3.5 rounded-2xl text-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <MessageSquare className="w-3.5 h-3.5 text-[#25D366] shrink-0" />
                 <span>WhatsApp</span>
@@ -363,7 +376,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                 type="button"
                 suppressHydrationWarning
                 onClick={handleCall}
-                className="w-full sm:w-auto justify-center bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 hover:text-slate-950 font-semibold px-3 sm:px-5 py-3 sm:py-3.5 rounded-xl text-[11px] sm:text-xs transition-all duration-200 flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs truncate"
+                className="w-full sm:w-auto justify-center cg-btn-white font-semibold px-3 sm:px-5 py-3 sm:py-3.5 rounded-2xl text-xs flex items-center gap-1.5 cursor-pointer truncate"
               >
                 <PhoneCall className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                 <span className="truncate">Call Helpline</span>
@@ -372,21 +385,21 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
           </div>
 
           {/* Proof / Trust Metrics Ribbon */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 md:gap-6 w-full max-w-4xl pt-6 sm:pt-8 border-t border-slate-200 text-left">
-            <div className="p-3 sm:p-4 rounded-xl bg-slate-50/90 border border-slate-200/90 hover:bg-white hover:shadow-xs transition-all">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 md:gap-6 w-full max-w-4xl pt-2 sm:pt-4 text-left">
+            <div className="p-3 sm:p-4 rounded-2xl cg-3d cg-3d-hover">
               <div className="text-lg sm:text-2xl font-black text-slate-950 font-heading">150+</div>
               <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5 leading-snug font-medium">Deployed Systems &amp; Apps</div>
             </div>
-            <div className="p-3 sm:p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/70 hover:bg-white hover:shadow-xs transition-all">
+            <div className="p-3 sm:p-4 rounded-2xl cg-3d cg-3d-hover">
               <div className="text-lg sm:text-2xl font-black text-emerald-600 font-heading">Same-Day</div>
               <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5 leading-snug font-medium">Hardware Chip Diagnostics</div>
             </div>
-            <div className="p-3 sm:p-4 rounded-xl bg-orange-50/60 border border-orange-200/70 hover:bg-white hover:shadow-xs transition-all">
+            <div className="p-3 sm:p-4 rounded-2xl cg-3d cg-3d-hover">
               <div className="text-lg sm:text-2xl font-black text-orange-600 font-heading">100% IP</div>
               <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5 leading-snug font-medium">Full Code &amp; Repo Ownership</div>
             </div>
-            <div className="p-3 sm:p-4 rounded-xl bg-indigo-50/60 border border-indigo-200/70 hover:bg-white hover:shadow-xs transition-all">
-              <div className="text-lg sm:text-2xl font-black text-indigo-600 font-heading">6 Months</div>
+            <div className="p-3 sm:p-4 rounded-2xl cg-3d cg-3d-hover">
+              <div className="text-lg sm:text-2xl font-black text-orange-600 font-heading">6 Months</div>
               <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5 leading-snug font-medium">Complimentary Post-Launch SLA</div>
             </div>
           </div>
@@ -398,7 +411,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
           INTERACTIVE CATEGORY FILTER TABS (SMOOTH HORIZONTAL TOUCH SCROLL)
       ========================================================================== */}
       <div className="max-w-6xl mx-auto px-3 sm:px-4 -mt-5 sm:-mt-8 relative z-20">
-        <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl sm:rounded-2xl p-1.5 sm:p-2.5 shadow-md flex items-center justify-start sm:justify-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar scroll-smooth">
+        <div className="cg-glass rounded-2xl p-1.5 sm:p-2 flex items-center justify-start sm:justify-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar scroll-smooth">
           {[
             { id: 'all', label: 'All Services (4)' },
             { id: 'software', label: 'Web & ERP' },
@@ -415,8 +428,8 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 ${
                   active
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    ? 'cg-pill-on'
+                    : 'text-slate-600 hover:text-orange-600 hover:bg-orange-50'
                 }`}
               >
                 {tab.label}
@@ -430,13 +443,13 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
           HIGH-CRAFT SERVICE CARDS (100% RESPONSIVE & NO OVERFLOW)
       ========================================================================== */}
       <section className="max-w-6xl mx-auto px-3 sm:px-4 pt-8 sm:pt-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8">
+        <div data-reveal-stagger className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8">
           {filteredServices.map((service) => {
             const Icon = service.icon;
             return (
               <div
                 key={service.id}
-                className={`bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group ${service.accentBorder}`}
+                className="cg-3d cg-3d-hover rounded-[22px] sm:rounded-[28px] overflow-hidden flex flex-col justify-between group"
               >
                 {/* Main Content Area */}
                 <div className="p-4 sm:p-6 md:p-8 flex-1">
@@ -444,7 +457,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                   {/* Top Badge & Header */}
                   <div className="flex items-start justify-between gap-3 mb-3 sm:mb-4">
                     <div className="flex items-center gap-2.5 sm:gap-3">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-slate-950 text-amber-400 flex items-center justify-center shadow-md shrink-0 group-hover:scale-105 transition-transform">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl cg-btn-3d flex items-center justify-center shrink-0 group-hover:-rotate-6 transition-transform">
                         <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
                       </div>
                       <div>
@@ -484,7 +497,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                       {service.techStack.map((tech, idx) => (
                         <span
                           key={idx}
-                          className="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg bg-slate-100 text-slate-800 border border-slate-200/70"
+                          className="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg cg-inset text-slate-700"
                         >
                           {tech}
                         </span>
@@ -514,7 +527,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                 </div>
 
                 {/* Bottom Deliverables & Inquire Bar (Fully Responsive, Zero Negative Margin Bug) */}
-                <div className="p-4 sm:p-5 md:px-8 border-t border-slate-100 bg-slate-50/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="p-4 sm:p-5 md:px-8 border-t border-slate-900/[0.05] bg-gradient-to-b from-slate-50/60 to-slate-100/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <div className="flex flex-col text-xs">
                     <span className="text-slate-400 text-[10px] sm:text-[11px] font-medium">Warranty &amp; Support</span>
                     <strong className="text-slate-800 text-xs sm:text-sm font-semibold">{service.warranty}</strong>
@@ -526,7 +539,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                       type="button"
                       suppressHydrationWarning
                       onClick={handleCall}
-                      className="w-full bg-amber-50 hover:bg-amber-100/90 border border-amber-300/80 text-amber-950 font-bold text-xs py-2 sm:py-1.5 px-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
+                      className="w-full cg-btn-white font-bold text-xs py-2 sm:py-1.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                       title="Direct phone consultation"
                     >
                       <PhoneCall className="w-3.5 h-3.5 text-amber-600 shrink-0" />
@@ -538,7 +551,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                         type="button"
                         suppressHydrationWarning
                         onClick={() => handleWhatsApp(service.title)}
-                        className="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs transition-colors shrink-0 cursor-pointer active:scale-95"
+                        className="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl cg-btn-white shrink-0 cursor-pointer"
                         title="Quick WhatsApp message"
                       >
                         <MessageSquare className="w-4 h-4 text-[#25D366]" />
@@ -548,7 +561,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                         type="button"
                         suppressHydrationWarning
                         onClick={handleOpenOtp}
-                        className="flex-1 sm:flex-initial sm:w-auto bg-slate-950 hover:bg-orange-500 hover:text-slate-950 text-white font-bold text-xs px-4 h-10 sm:h-9 rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                        className="flex-1 sm:flex-initial sm:w-auto cg-btn-3d font-bold text-xs px-4 h-10 sm:h-9 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <span>Inquire Scope</span>
                         <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -568,7 +581,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
       ========================================================================== */}
       <section className="max-w-6xl mx-auto px-3 sm:px-4 pt-16 sm:pt-24">
         <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold mb-2">
+          <div className="cg-eyebrow mb-2">
             <FolderGit2 className="w-3.5 h-3.5" />
             <span>TRANSPARENT COLLABORATION</span>
           </div>
@@ -580,11 +593,11 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
+        <div data-reveal-stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
           {protocolSteps.map((step) => (
             <div
               key={step.num}
-              className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-xs relative flex flex-col justify-between"
+              className="cg-3d cg-3d-hover rounded-[20px] sm:rounded-[24px] p-4 sm:p-6 relative flex flex-col justify-between"
             >
               <div>
                 <span className="text-xl sm:text-2xl font-black font-heading text-orange-500/80 mb-2 sm:mb-3 block">
@@ -606,23 +619,23 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
           PHYSICAL CAMPUS & LAB TRANSPARENCY
       ========================================================================== */}
       <section className="max-w-6xl mx-auto px-3 sm:px-4 pt-14 sm:pt-20">
-        <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 rounded-2xl sm:rounded-3xl p-5 sm:p-8 md:p-10 text-white relative overflow-hidden shadow-xl border border-slate-800">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-orange-500/10 rounded-full blur-[90px] pointer-events-none" />
+        <div data-reveal className="cg-3d rounded-[26px] sm:rounded-[32px] p-5 sm:p-8 md:p-10 text-slate-900 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-80 h-80 bg-orange-400/20 rounded-full blur-[90px] pointer-events-none" />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center relative z-10">
             <div className="lg:col-span-8 flex flex-col gap-2.5 sm:gap-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold w-fit">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold w-fit">
                 <Building2 className="w-3.5 h-3.5 shrink-0" />
                 <span>PHYSICAL TECH CAMPUS &amp; HARDWARE LAB</span>
               </div>
-              <h2 className="text-lg sm:text-2xl md:text-3xl font-black font-heading tracking-tight text-white">
+              <h2 className="text-lg sm:text-2xl md:text-3xl font-black font-heading tracking-tight text-slate-950">
                 Visit Our Engineers in Person. No Remote Faceless Outsourcing.
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl font-normal">
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl font-normal">
                 CodeGurru is operated with pride by <strong>UKVK Services Technologies Private Limited</strong>, founded by Kishan Pandey. Drop by our Ayodhya Tech Campus or connect with our Lucknow team for architecture reviews, hardware drop-offs, and live software demos.
               </p>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 pt-2 sm:pt-3 text-xs text-slate-300">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 pt-2 sm:pt-3 text-xs text-slate-700">
                 <div className="flex items-center gap-1.5 font-semibold">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>GST Registered Corporate Entity</span>
@@ -643,11 +656,11 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
                 type="button"
                 suppressHydrationWarning
                 onClick={handleOpenOtp}
-                className="w-full sm:w-auto bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm px-5 py-3 sm:px-6 sm:py-3.5 rounded-xl shadow-lg transition-all text-center cursor-pointer"
+                className="w-full sm:w-auto cg-btn-3d font-bold text-sm px-5 py-3.5 sm:px-6 rounded-2xl text-center cursor-pointer"
               >
                 Schedule an In-Person Meeting
               </button>
-              <div className="text-[11px] sm:text-xs text-slate-400 sm:text-right">
+              <div className="text-[11px] sm:text-xs text-slate-500 sm:text-right">
                 Campus: Near Saket College Petrol Pump, Ayodhya
               </div>
             </div>
@@ -660,8 +673,8 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
       ========================================================================== */}
       <section className="max-w-4xl mx-auto px-3 sm:px-4 pt-14 sm:pt-24">
         <div className="text-center mb-6 sm:mb-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/80 text-slate-700 text-xs font-bold mb-2">
-            <HelpCircle className="w-3.5 h-3.5 text-slate-700" />
+          <div className="cg-eyebrow mb-2">
+            <HelpCircle className="w-3.5 h-3.5" />
             <span>CLARITY &amp; PRICING</span>
           </div>
           <h2 className="text-xl sm:text-3xl font-black font-heading tracking-tight text-slate-950">
@@ -672,13 +685,13 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
           </p>
         </div>
 
-        <div className="space-y-2.5 sm:space-y-3">
+        <div data-reveal-stagger className="space-y-2.5 sm:space-y-3">
           {faqs.map((faq, idx) => {
             const isOpen = openFaq === idx;
             return (
               <div
                 key={idx}
-                className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden transition-all duration-200"
+                className="cg-3d rounded-2xl overflow-hidden transition-all duration-200"
               >
                 <button
                   type="button"
@@ -708,9 +721,9 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
           FINAL HIGH-CONVERTING BOTTOM CALLOUT
       ========================================================================== */}
       <section className="max-w-6xl mx-auto px-3 sm:px-4 pt-14 sm:pt-20">
-        <div className="bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border border-orange-200/90 rounded-2xl sm:rounded-3xl p-5 sm:p-8 md:p-10 shadow-sm flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-6 text-center md:text-left">
+        <div data-reveal className="cg-3d bg-gradient-to-br from-white via-orange-50/60 to-amber-50/70 rounded-[26px] sm:rounded-[32px] p-5 sm:p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-6 text-center md:text-left">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3 sm:gap-4">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-md">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl cg-btn-3d flex items-center justify-center shrink-0">
               <Award className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
             <div>
@@ -728,7 +741,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
               type="button"
               suppressHydrationWarning
               onClick={() => handleWhatsApp('Direct Consultation')}
-              className="w-full sm:w-auto justify-center bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs px-4 py-3 rounded-xl transition-all shadow-2xs flex items-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto justify-center cg-btn-white font-bold text-xs px-4 py-3 rounded-xl flex items-center gap-2 cursor-pointer"
             >
               <MessageSquare className="w-4 h-4 text-[#25D366] shrink-0" />
               <span>Chat on WhatsApp</span>
@@ -737,7 +750,7 @@ export default function ServicesPage({ onOpenContactModal, onOpenOtpSheet }) {
               type="button"
               suppressHydrationWarning
               onClick={handleOpenOtp}
-              className="w-full sm:w-auto justify-center bg-slate-950 hover:bg-orange-500 hover:text-slate-950 text-white font-bold text-xs px-5 py-3 rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer active:scale-95"
+              className="w-full sm:w-auto justify-center cg-btn-3d font-bold text-xs px-5 py-3 rounded-xl flex items-center gap-2 cursor-pointer"
             >
               <span>Connect with Experts</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />

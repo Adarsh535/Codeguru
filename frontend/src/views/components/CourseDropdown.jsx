@@ -17,7 +17,8 @@ export default function CourseDropdown({
   onChange,
   name = 'course',
   options = DEFAULT_COURSES,
-  className = ''
+  className = '',
+  dark = false
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -59,7 +60,7 @@ export default function CourseDropdown({
   return (
     <div ref={dropdownRef} suppressHydrationWarning className={`relative flex flex-col gap-1.5 w-full select-none ${isOpen ? 'z-[100]' : 'z-10'} ${className}`}>
       {label && (
-        <label suppressHydrationWarning className="text-xs font-bold text-slate-800 tracking-tight flex items-center justify-between">
+        <label suppressHydrationWarning className={`text-xs font-bold tracking-tight flex items-center justify-between ${dark ? 'text-slate-300' : 'text-slate-800'}`}>
           <span>{label}</span>
         </label>
       )}
@@ -72,10 +73,10 @@ export default function CourseDropdown({
         suppressHydrationWarning
         type="button"
         onClick={() => setIsOpen(prev => !prev)}
-        className={`w-full px-4 py-3 bg-white border rounded-2xl flex items-center justify-between text-left transition-all outline-none cursor-pointer shadow-xs ${
+        className={`w-full px-4 py-3 bg-white border rounded-2xl flex items-center justify-between text-left transition-all outline-none cursor-pointer shadow-[0_10px_24px_-14px_rgba(15,23,42,0.35)] ${
           isOpen
-            ? 'border-blue-500 ring-3 ring-blue-500/10'
-            : 'border-slate-200/90 hover:border-slate-300'
+            ? 'border-orange-400 ring-3 ring-orange-400/15'
+            : 'border-slate-200/90 hover:border-orange-300'
         }`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
@@ -100,7 +101,7 @@ export default function CourseDropdown({
       {isOpen && (
         <div
           suppressHydrationWarning
-          className="absolute left-0 right-0 top-full mt-2 z-[99999] bg-white border border-slate-200/90 rounded-2xl shadow-lg p-1.5 flex flex-col gap-0.5 animate-fadeIn"
+          className="absolute left-0 right-0 top-full mt-2 z-[99999] bg-white border border-slate-200/90 rounded-2xl shadow-[0_20px_45px_-15px_rgba(15,23,42,0.35)] p-1.5 flex flex-col gap-0.5 animate-fadeIn"
           role="listbox"
         >
           {options.map((option) => {
@@ -113,7 +114,7 @@ export default function CourseDropdown({
                 onClick={() => handleSelect(option)}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-left text-sm flex items-center justify-between transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-blue-50/90 text-blue-600 font-semibold'
+                    ? 'bg-orange-50/90 text-orange-600 font-semibold'
                     : 'text-slate-800 hover:bg-slate-50 font-medium'
                 }`}
                 role="option"
@@ -122,7 +123,7 @@ export default function CourseDropdown({
                 <span className="truncate">{option}</span>
                 {isSelected && (
                   <svg
-                    className="w-4 h-4 text-blue-600 shrink-0 ml-2"
+                    className="w-4 h-4 text-orange-600 shrink-0 ml-2"
                     viewBox="0 0 20 20"
                     fill="currentColor"
                   >

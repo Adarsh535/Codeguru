@@ -57,19 +57,19 @@ export default function TechLanguageSlider({ onOpenContactModal }) {
   const doubleTech = [...techStack, ...techStack, ...techStack];
 
   return (
-    <div className="w-full flex flex-col gap-2 py-1.5 sm:py-2.5 overflow-hidden bg-white border-b border-t border-slate-100 shadow-xs relative z-10 select-none">
+    <div className="w-full flex flex-col gap-2 pt-3 pb-1.5 sm:pt-4 sm:pb-2 overflow-hidden relative z-10 select-none">
       <div className="w-full inline-flex flex-nowrap overflow-hidden [mask-image:_linear-gradient(to_right,transparent_0,_black_24px,_black_calc(100%-24px),transparent_100%)]">
         <ul className="flex items-center justify-start [&_li]:mx-1.5 animate-[marquee-reverse_32s_linear_infinite] md:animate-[marquee-reverse_38s_linear_infinite] w-max hover:[animation-play-state:paused]">
           {doubleTech.map((tech, index) => (
             <li
               key={`${tech.id}-${index}`}
               onClick={onOpenContactModal}
-              className={`flex flex-shrink-0 items-center justify-between gap-1.5 sm:gap-2.5 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full border ${tech.borderBg} shadow-xs bg-white cursor-pointer hover:scale-105 transition-transform`}
+              className="cg-btn-white flex flex-shrink-0 items-center justify-between gap-1.5 sm:gap-2.5 pl-1.5 pr-2 py-1 sm:pl-2 sm:pr-2.5 sm:py-1.5 rounded-full cursor-pointer text-slate-800 mb-1"
             >
               <img
                 src={tech.logo}
                 alt={tech.name}
-                className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 object-contain"
+                className="w-6 h-6 sm:w-7 sm:h-7 p-1 rounded-full cg-icon-3d object-contain"
               />
               <span className="font-semibold text-xs sm:text-xs whitespace-nowrap tracking-tight">
                 {tech.name}

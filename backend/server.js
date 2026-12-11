@@ -161,6 +161,16 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Friendly root page so opening http://localhost:5000 in a browser is not a bare "Cannot GET /"
+app.get('/', (req, res) => {
+  res.json({
+    success: true,
+    message: 'Code Guru API chal rahi hai',
+    api: '/api',
+    health: '/api/health'
+  });
+});
+
 // 7. NoSQL Injection key sanitization (Section 2.5)
 const sanitizeObject = (obj) => {
   if (!obj || typeof obj !== 'object') return;
@@ -236,7 +246,13 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(` CodeGurru REST API Backend running securely on port ${PORT}`);
+  const line = '════════════════════════════════════════════════════════════';
+  console.log(`\n${line}`);
+  console.log(`  ✅  Code Guru API chal rahi hai`);
+  console.log(`  🌐  http://localhost:${PORT}/api`);
+  console.log(`  ❤️   Health check : http://localhost:${PORT}/api/health`);
+  console.log(`  ⚙️   Environment  : ${process.env.NODE_ENV || 'development'}`);
+  console.log(`${line}\n`);
 });
 
 export default app;

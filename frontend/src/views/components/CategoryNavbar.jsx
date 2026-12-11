@@ -322,8 +322,8 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
   });
 
   const ALL_TRAINING_FILTERS = [
-    { label: '3 Months', value: '3 Months', matchKeys: ['3 Months', '3 months', '3 Month', '3 month', '3M', '3m', 'Internship'] },
     { label: '45 Days', value: '45 Days', matchKeys: ['45 Days', '45 days', '45D', '45d', '45 Day', 'Summer', 'Winter'] },
+    { label: '3 Months', value: '3 Months', matchKeys: ['3 Months', '3 months', '3 Month', '3 month', '3M', '3m', 'Internship'] },
     { label: '4 Months', value: '4 Months', matchKeys: ['4 Months', '4 months', '4 Month', '4 month', '4M', '4m'] },
     { label: '5 Months', value: '5 Months', matchKeys: ['5 Months', '5 months', '5 Month', '5 month', '5M', '5m'] },
     { label: '6 Months', value: '6 Months', matchKeys: ['6 Month', '6 Months', '6month', '6months', '6M', '6m', 'Industrial'] },
@@ -450,11 +450,11 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
     });
 
   return (
-    <section className="w-full px-3 sm:px-4 pt-[5px] pb-1 bg-slate-50/50 select-none">
+    <section className="w-full px-3 sm:px-4 pt-2 pb-1 select-none">
       <div className="max-w-7xl mx-auto w-full">
         
         {/* CATEGORY SELECTOR CARDS GRID */}
-        <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-3.5 sm:gap-5 md:gap-6 justify-items-center w-full pb-4 md:pb-3 pt-1 px-1 md:mx-0 md:px-0">
+        <div data-reveal-stagger className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-3.5 sm:gap-5 md:gap-6 justify-items-center w-full pb-4 md:pb-3 pt-1 px-1 md:mx-0 md:px-0">
           {categories.map((cat) => {
             const isCatActive = activeCategory === cat.id;
 
@@ -463,15 +463,15 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                 suppressHydrationWarning
                 key={cat.id}
                 onClick={() => handleCategoryClick(cat.id)}
-                className="group flex flex-col items-center justify-start w-full gap-2.5 sm:gap-3 cursor-pointer"
+                className="group cg-tilt-wrap flex flex-col items-center justify-start w-full gap-2.5 sm:gap-3 cursor-pointer"
                 title={`Open ${cat.name} Courses`}
               >
                 {/* SMOOTH ROUNDED CARD CONTAINER */}
                 <div
-                  className={`relative flex items-center justify-center p-3 sm:p-4 md:p-5 rounded-2xl sm:rounded-2xl md:rounded-2xl transition-all duration-300 w-full max-w-[120px] sm:max-w-[155px] md:max-w-[180px] aspect-square ${
+                  className={`cg-tilt cg-3d relative flex items-center justify-center p-3 sm:p-4 md:p-5 rounded-[22px] sm:rounded-[26px] w-full max-w-[120px] sm:max-w-[155px] md:max-w-[180px] aspect-square ${
                     isCatActive && !isHome
-                      ? 'border-2 border-blue-600 shadow-xl ring-4 ring-blue-100/70 bg-white scale-[1.03]'
-                      : 'border border-blue-100/90 shadow-lg hover:border-blue-400 hover:shadow-lg hover:-translate-y-1 bg-white'
+                      ? '!border-orange-400 ring-4 ring-orange-100 -translate-y-1'
+                      : ''
                   }`}
                 >
                   <img
@@ -481,14 +481,14 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                       e.target.onerror = null;
                       e.target.src = '/images/categories/coding.png';
                     }}
-                    className="w-full h-full object-contain relative z-10 transition-transform duration-500 group-hover:scale-105 p-0.5"
+                    className="w-full h-full object-contain relative z-10 p-0.5 drop-shadow-[0_10px_12px_rgba(15,23,42,0.18)]"
                   />
                 </div>
 
                 {/* CATEGORY NAME TEXT BELOW CARD */}
                 <span
                   className={`text-[12.5px] sm:text-[14.5px] md:text-[16px] font-bold text-center leading-tight tracking-tight px-0.5 max-w-[160px] transition-colors ${
-                    isCatActive && !isHome ? 'text-blue-600' : 'text-[#0f172a] group-hover:text-blue-600'
+                    isCatActive && !isHome ? 'text-orange-600' : 'text-slate-800 group-hover:text-orange-600'
                   }`}
                 >
                   {cat.name}
@@ -500,12 +500,12 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
 
         {/* ON COURSES PAGE ONLY: SHOW FULL CATALOG BELOW CATEGORY CARDS */}
         {!isHome && (
-          <div id="course-catalog-section" className="scroll-mt-[70px] sm:scroll-mt-[84px] pt-1 pb-1">
+          <div id="course-catalog-section" className="scroll-mt-[64px] sm:scroll-mt-[80px] pt-1 pb-1">
             {/* FROZEN FILTER HEADER: SUB-CATEGORIES + TRAINING DURATION FROZEN UNDER NAVBAR */}
-            <div className="sticky top-[70px] sm:top-[84px] z-30 bg-slate-50/98 backdrop-blur-sm pt-2 sm:pt-2.5 pb-2 border-b border-slate-200/80 shadow-xs mb-3 -mx-3 sm:mx-0 px-3 sm:px-0 flex flex-col gap-1.5">
+            <div className="sticky top-[63px] sm:top-[79px] z-30 bg-[#f5f6fa]/90 backdrop-blur-xl pt-2 sm:pt-2.5 pb-2.5 border-b border-slate-900/[0.06] shadow-[0_10px_20px_-16px_rgba(15,23,42,0.3)] mb-3 -mx-3 sm:mx-0 px-3 sm:px-0 flex flex-col gap-1.5">
               {/* DOMAIN SUB-CATEGORY TABS FOR ALL CATEGORIES */}
               {SUB_CATEGORIES[activeCategory] && SUB_CATEGORIES[activeCategory].length > 0 && (
-                <div className="w-full max-w-xl mx-auto bg-slate-200/80 p-1 rounded-xl sm:rounded-2xl flex items-center justify-between gap-1 shadow-inner border border-slate-300/50 overflow-x-auto scrollbar-none [ms-overflow-style:none] [scrollbar-width:none]">
+                <div className="w-full max-w-xl mx-auto cg-inset p-1 rounded-2xl flex items-center justify-between gap-1 overflow-x-auto scrollbar-none [ms-overflow-style:none] [scrollbar-width:none]">
                   {SUB_CATEGORIES[activeCategory].map((sub, sIdx) => {
                     const isSubActive = activeSubCategory === sub.id;
                     return (
@@ -515,8 +515,8 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                         onClick={() => handleSubCategoryClick(sub.id)}
                         className={`flex-1 min-w-max text-center whitespace-nowrap px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl font-semibold text-xs min-[360px]:text-xs sm:text-[13.5px] transition-all duration-200 cursor-pointer ${
                           isSubActive
-                            ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md scale-[1.02]'
-                            : 'text-slate-700 hover:text-slate-900 hover:bg-white/70 font-semibold'
+                            ? 'cg-pill-on'
+                            : 'text-slate-600 hover:text-slate-900 hover:bg-white/70 font-semibold'
                         }`}
                       >
                         {sub.label}
@@ -528,7 +528,7 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
 
               {/* TRAINING DURATION FILTER CONTAINER */}
               <div className="w-full max-w-7xl mx-auto px-1 sm:px-4">
-                <div className="bg-slate-100/90 p-1.5 sm:p-2 rounded-2xl border border-slate-200/90 shadow-inner flex flex-col gap-1.5">
+                <div className="cg-3d p-2 sm:p-2.5 rounded-2xl flex flex-col gap-2">
                   <div className="flex items-center justify-between px-1 pt-0.5">
                     <h4 className="text-xs sm:text-xs font-bold text-slate-800">
                       Training Duration
@@ -538,15 +538,15 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                       onClick={() => handleFilterClick('All')}
                       className={`px-3 py-0.5 sm:py-1 rounded-xl text-[10.5px] sm:text-xs font-semibold tracking-tight transition-all duration-200 cursor-pointer ${
                         activeFilter === 'All'
-                          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md scale-[1.02]'
-                          : 'bg-white text-slate-700 border border-slate-200/90 shadow-2xs hover:bg-slate-50 hover:border-blue-300'
+                          ? 'cg-pill-on'
+                          : 'cg-pill-off hover:text-orange-600'
                       }`}
                     >
                       All
                     </button>
                   </div>
                   {availableTrainingFilters.length > 0 ? (
-                    <div className="flex items-center justify-between gap-1.5 sm:gap-2.5 overflow-x-auto scrollbar-none [ms-overflow-style:none] [scrollbar-width:none] pb-0.5">
+                    <div className="flex items-center justify-between gap-1.5 sm:gap-2.5 overflow-x-auto scrollbar-none [ms-overflow-style:none] [scrollbar-width:none] pb-1 pt-0.5 px-0.5">
                       {availableTrainingFilters.map((filter) => {
                         const isFilterActive = activeFilter === filter.value;
                         return (
@@ -556,8 +556,8 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                             onClick={() => handleFilterClick(filter.value)}
                             className={`flex-1 min-w-[70px] sm:min-w-0 text-center whitespace-nowrap px-1.5 sm:px-4 py-1 sm:py-2 rounded-xl font-semibold text-[10.5px] min-[360px]:text-[11.5px] sm:text-[13.5px] tracking-tight transition-all duration-200 cursor-pointer ${
                               isFilterActive
-                                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md scale-[1.02]'
-                                : 'bg-white text-slate-700 border border-slate-200/90 shadow-2xs hover:bg-slate-50 hover:border-blue-300'
+                                ? 'cg-pill-on'
+                                : 'cg-pill-off hover:text-orange-600'
                             }`}
                           >
                             {filter.label}
@@ -575,7 +575,7 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
             </div>
 
             {/* COURSE CARDS GRID - NATURAL SCROLLING FIT WITHOUT BLANK VOID */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 pb-2 sm:pb-4 pt-2 sm:pt-4">
+            <div data-reveal-stagger className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 pb-2 sm:pb-4 pt-2 sm:pt-4">
               {displayedCourses.length === 0 && !hasLoadedOnce && customCourses.length === 0 && (
                 [1, 2, 3, 4].map(n => (
                   <div key={n} className="rounded-2xl border border-slate-200/90 bg-white p-5 animate-pulse space-y-4">
@@ -665,12 +665,12 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                 return (
                   <div
                     key={course.id}
-                    className="group relative flex flex-col bg-white border border-slate-200/90 shadow-lg rounded-[20px] sm:rounded-2xl p-3.5 min-[400px]:p-4 sm:p-6 transition-all duration-300 hover:shadow-lg hover:border-blue-200 justify-between gap-3 sm:gap-4"
+                    className="group relative flex flex-col cg-3d cg-3d-hover rounded-[22px] sm:rounded-[26px] p-3.5 min-[400px]:p-4 sm:p-6 justify-between gap-3 sm:gap-4"
                   >
                     {/* ATTACHED BESTSELLER / TOP BADGE */}
                     {course.tag && (
                       <div className="absolute top-0 -translate-y-1/2 left-4 sm:left-6 z-10 pointer-events-none">
-                        <div className="px-2.5 sm:px-3 py-0.5 bg-[#fde047] border border-[#facc15] text-[#713f12] font-bold text-[9.5px] sm:text-[10.5px] rounded-lg shadow-2xs">
+                        <div className="px-2.5 sm:px-3 py-0.5 bg-gradient-to-b from-amber-200 to-amber-300 border border-amber-400/60 text-amber-900 font-bold text-[9.5px] sm:text-[10.5px] rounded-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_2px_0_#d97706,0_6px_10px_-4px_rgba(217,119,6,0.5)]">
                           {course.tag}
                         </div>
                       </div>
@@ -680,7 +680,7 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                     <div className="flex flex-row gap-2.5 min-[400px]:gap-3.5 sm:gap-5 items-start">
                       {/* TECH LOGO CONTAINER (Custom Uploaded Icon OR M E R N 4-box grid OR Fallback) */}
                       {(course.icon || course.logoUrl) ? (
-                        <div className={`w-16 h-16 min-[400px]:w-20 min-[400px]:h-20 sm:w-26 sm:h-26 rounded-xl sm:rounded-2xl flex items-center justify-center flex-shrink-0 border border-slate-200/80 shadow-2xs mt-[8px] p-2 ${course.iconBg || 'bg-slate-50'}`}>
+                        <div className={`w-16 h-16 min-[400px]:w-20 min-[400px]:h-20 sm:w-24 sm:h-24 rounded-xl sm:rounded-2xl flex items-center justify-center flex-shrink-0 cg-icon-3d mt-[8px] p-2 ${course.iconBg || ''}`}>
                           <img
                             src={course.icon || course.logoUrl}
                             alt={course.title}
@@ -689,7 +689,7 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                           />
                         </div>
                       ) : isMern ? (
-                        <div className="w-16 h-16 min-[400px]:w-20 min-[400px]:h-20 sm:w-26 sm:h-26 bg-slate-50/90 border border-slate-200/80 rounded-xl sm:rounded-2xl p-1.5 min-[400px]:p-2 sm:p-2.5 flex-shrink-0 shadow-2xs mt-[8px]">
+                        <div className="w-16 h-16 min-[400px]:w-20 min-[400px]:h-20 sm:w-24 sm:h-24 cg-icon-3d rounded-xl sm:rounded-2xl p-1.5 min-[400px]:p-2 sm:p-2.5 flex-shrink-0 mt-[8px]">
                           <div className="grid grid-cols-2 gap-1 min-[400px]:gap-1.5 w-full h-full">
                             <div className="bg-[#10b981] text-white font-bold rounded flex items-center justify-center text-xs min-[400px]:text-xs sm:text-sm">M</div>
                             <div className="bg-[#1e293b] text-white font-bold rounded flex items-center justify-center text-xs min-[400px]:text-xs sm:text-sm">E</div>
@@ -698,7 +698,7 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                           </div>
                         </div>
                       ) : (
-                        <div className={`w-16 h-16 min-[400px]:w-20 min-[400px]:h-20 sm:w-26 sm:h-26 rounded-xl sm:rounded-2xl flex items-center justify-center flex-shrink-0 border border-slate-200/80 shadow-2xs mt-[8px] ${course.iconBg || 'bg-slate-50'}`}>
+                        <div className={`w-16 h-16 min-[400px]:w-20 min-[400px]:h-20 sm:w-24 sm:h-24 rounded-xl sm:rounded-2xl flex items-center justify-center flex-shrink-0 cg-icon-3d mt-[8px] ${course.iconBg || ''}`}>
                           <img
                             src={course.icon || '/images/categories/coding.png'}
                             alt={course.title}
@@ -719,7 +719,7 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                           {gridPills.map((pill, idx) => (
                             <div
                               key={idx}
-                              className="bg-[#f0f6ff] border border-[#dbeafe] text-slate-600 px-1.5 min-[400px]:px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[9.5px] min-[400px]:text-[10.5px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 whitespace-nowrap truncate"
+                              className="cg-inset text-slate-600 px-1.5 min-[400px]:px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[9.5px] min-[400px]:text-[10.5px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 whitespace-nowrap truncate"
                             >
                               <span className="font-bold text-slate-900">{pill.val}</span>
                               {pill.label && <span className="truncate">{pill.label}</span>}
@@ -730,7 +730,7 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                     </div>
 
                     {/* DIVIDER LINE */}
-                    <div className="w-full h-px bg-slate-100 my-0.5" />
+                    <div className="w-full h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent my-0.5" />
 
                     {/* BOTTOM ROW: CHECKMARK FEATURES & CTA BUTTON */}
                     <div className="flex flex-row items-end justify-between gap-2 sm:gap-4 pt-0.5 mt-auto">
@@ -738,7 +738,7 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                       <div className="flex flex-col gap-1.5 sm:gap-2 min-w-0 flex-1">
                         {checkmarkFeatures.map((feat, idx) => (
                           <div key={idx} className="flex items-center gap-1.5 sm:gap-2 text-xs min-[400px]:text-xs sm:text-[13px] font-semibold text-slate-700">
-                            <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded bg-blue-50 border border-blue-200/80 text-blue-600 font-semibold text-xs sm:text-xs flex items-center justify-center flex-shrink-0">
+                            <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[5px] bg-gradient-to-b from-emerald-400 to-emerald-500 text-white shadow-[0_1px_0_#059669] font-semibold text-xs sm:text-xs flex items-center justify-center flex-shrink-0">
                               ✓
                             </span>
                             <span className="truncate">{feat}</span>
@@ -750,7 +750,7 @@ export default function CategoryNavbar({ onOpenContactModal, onOpenEnrollModal, 
                       <button
                         suppressHydrationWarning
                         onClick={() => setSelectedCourseForDetails(course)}
-                        className="w-auto bg-[#2463eb] hover:bg-blue-700 text-white px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-[11.5px] sm:text-xs md:text-sm font-semibold flex items-center justify-center gap-1 sm:gap-1.5 shadow-md transition-all hover:scale-[1.02] active:scale-95 cursor-pointer whitespace-nowrap flex-shrink-0 self-end"
+                        className="w-auto cg-btn-3d px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl text-[11.5px] sm:text-xs md:text-sm font-semibold flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap flex-shrink-0 self-end"
                       >
                         View Details <ArrowRight className="w-3 sm:w-3.5 h-3 sm:h-3.5" />
                       </button>

@@ -90,7 +90,7 @@ export default function PlacementsPage({ onOpenContactModal }) {
 
       {/* SEO HERO BANNER FOR PLACEMENTS PAGE */}
       <div className="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white px-4 pt-10 pb-12 sm:pt-12 sm:pb-14 text-center select-none">
-        <div className="max-w-4xl mx-auto">
+        <div data-reveal className="max-w-4xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 text-xs sm:text-xs font-bold mb-3">
             <Award className="w-3.5 h-3.5" />
             <span>PROVEN TRACK RECORD &amp; CAREER SUCCESS</span>
@@ -103,16 +103,16 @@ export default function PlacementsPage({ onOpenContactModal }) {
           </p>
 
           {/* QUICK STATS */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 max-w-lg mx-auto">
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3 text-center">
-              <div className="text-lg sm:text-2xl font-bold text-amber-400">18.5 LPA</div>
+          <div data-reveal-stagger className="grid grid-cols-3 gap-2 sm:gap-4 max-w-lg mx-auto">
+            <div className="bg-white/5 backdrop-blur-xl border border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] rounded-2xl p-3 text-center">
+              <div className="text-lg sm:text-2xl font-bold text-orange-400">18.5 LPA</div>
               <div className="text-xs sm:text-xs text-slate-400 font-semibold">Highest CTC</div>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3 text-center">
+            <div className="bg-white/5 backdrop-blur-xl border border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] rounded-2xl p-3 text-center">
               <div className="text-lg sm:text-2xl font-bold text-emerald-400">200+</div>
               <div className="text-xs sm:text-xs text-slate-400 font-semibold">Students Placed</div>
             </div>
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3 text-center">
+            <div className="bg-white/5 backdrop-blur-xl border border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] rounded-2xl p-3 text-center">
               <div className="text-lg sm:text-2xl font-bold text-cyan-400">50+</div>
               <div className="text-xs sm:text-xs text-slate-400 font-semibold">Hiring Partners</div>
             </div>

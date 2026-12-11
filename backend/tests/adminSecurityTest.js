@@ -20,7 +20,7 @@ import {
 } from '../utils/jwtHelper.js';
 import { requireAdmin } from '../middleware/authMiddleware.js';
 import { adminLoginLimiter } from '../middleware/rateLimiter.js';
-import { updateStudentProfile } from '../api/controllers/authController.js';
+import { updateStudentProfile } from '../api/controllers/studentAuthController.js';
 import { recordAuditLog } from '../services/auditService.js';
 
 let passedTests = 0;

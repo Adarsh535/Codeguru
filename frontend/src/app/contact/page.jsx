@@ -113,10 +113,10 @@ export default function ContactPage() {
         </div>
 
         {/* DETAILS CONTAINER */}
-        <div className="max-w-3xl mx-auto px-4 -mt-8 relative z-20 space-y-6">
+        <div data-reveal-stagger className="max-w-3xl mx-auto px-4 -mt-8 relative z-20 space-y-6">
 
           {/* OFFICIAL COMPANY DETAILS SECTION */}
-          <div className="bg-white rounded-2xl border-2 border-amber-400/80 p-6 shadow-sm">
+          <div className="bg-white rounded-[22px] border-2 border-amber-400/80 p-6 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)]">
             <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
               <Building2 className="w-5 h-5 text-amber-500" />
               <h2 className="text-lg font-bold text-slate-900 font-heading">
@@ -168,18 +168,18 @@ export default function ContactPage() {
           </div>
 
           {/* AYODHYA BRANCH */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm hover:border-cyan-400 transition-all flex flex-col justify-between">
+          <div className="bg-white rounded-[22px] border border-slate-200/90 p-6 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)] hover:shadow-[0_24px_50px_-18px_rgba(249,115,22,0.3)] hover:border-orange-300 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
             <div>
-              <span className="text-xs font-bold text-cyan-600 block mb-1">
+              <span className="text-xs font-bold text-orange-600 block mb-1">
                 REGIONAL BRANCH &amp; TRAINING CAMPUS
               </span>
               <h2 className="text-lg font-bold text-slate-900 font-heading mb-3">
                 {BUSINESS_CONFIG.branches[0].title}
               </h2>
-              
+
               <div className="space-y-2.5 text-xs text-slate-700 mb-4">
                 <div className="flex items-start gap-2.5">
-                  <MapPin className="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
+                  <MapPin className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
                   <div>
                     <strong>Campus Address:</strong> Near Saket College Petrol Pump, Ayodhya, Uttar Pradesh – 224123, India
                   </div>
@@ -189,11 +189,11 @@ export default function ContactPage() {
                   <Phone className="w-4 h-4 text-emerald-500 shrink-0" />
                   <div>
                     <strong>Phone:</strong>{' '}
-                    <a href={`tel:${BUSINESS_CONFIG.contact.primaryPhone.replace(/\s+/g, '')}`} className="font-bold hover:text-cyan-600">
+                    <a href={`tel:${BUSINESS_CONFIG.contact.primaryPhone.replace(/\s+/g, '')}`} className="font-bold hover:text-orange-600">
                       {BUSINESS_CONFIG.contact.primaryPhone}
                     </a>{' '}
                     /{' '}
-                    <a href={`tel:${BUSINESS_CONFIG.contact.secondaryPhone.replace(/\s+/g, '')}`} className="font-bold hover:text-cyan-600">
+                    <a href={`tel:${BUSINESS_CONFIG.contact.secondaryPhone.replace(/\s+/g, '')}`} className="font-bold hover:text-orange-600">
                       {BUSINESS_CONFIG.contact.secondaryPhone}
                     </a>
                   </div>
@@ -203,7 +203,7 @@ export default function ContactPage() {
                   <Mail className="w-4 h-4 text-rose-500 shrink-0" />
                   <div>
                     <strong>Email:</strong>{' '}
-                    <a href={`mailto:${BUSINESS_CONFIG.contact.email}`} className="font-bold hover:text-cyan-600">
+                    <a href={`mailto:${BUSINESS_CONFIG.contact.email}`} className="font-bold hover:text-orange-600">
                       {BUSINESS_CONFIG.contact.email}
                     </a>
                   </div>
@@ -221,7 +221,7 @@ export default function ContactPage() {
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
               <a
                 href={`tel:${BUSINESS_CONFIG.contact.primaryPhone.replace(/\s+/g, '')}`}
-                className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-all"
+                className="bg-gradient-to-b from-orange-400 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-[0_8px_18px_-6px_rgba(249,115,22,0.55)] transition-all"
               >
                 Call Ayodhya Campus
               </a>
@@ -230,7 +230,7 @@ export default function ContactPage() {
           </div>
 
           {/* EMBEDDED GOOGLE MAP & INSTANT WHATSAPP CTA */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-sm">
+          <div className="bg-white rounded-[22px] border border-slate-200/90 overflow-hidden shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)]">
             <div className="p-4 bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold text-sm font-heading">

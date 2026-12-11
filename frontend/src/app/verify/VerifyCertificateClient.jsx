@@ -154,7 +154,7 @@ export default function VerifyCertificateClient({ initialNo = '' }) {
           <p className="m-0 text-[17px] text-[#4B5070]">Enter the certificate number printed on the certificate.</p>
         </div>
 
-        <form onSubmit={onSubmit} className="bg-white rounded-[18px] p-5 flex flex-wrap gap-3 items-end">
+        <form onSubmit={onSubmit} className="bg-white rounded-[22px] p-5 flex flex-wrap gap-3 items-end shadow-[0_18px_40px_-20px_rgba(15,23,42,0.25)]">
           <div className="flex-[1_1_300px] flex flex-col gap-1.5">
             <label htmlFor="certNo" className="text-[14px] font-semibold">Certificate number</label>
             <input
@@ -167,13 +167,13 @@ export default function VerifyCertificateClient({ initialNo = '' }) {
               value={input}
               maxLength={40}
               onChange={(e) => setInput(e.target.value)}
-              className="h-[50px] border-[1.5px] border-[#D5D8E4] rounded-xl px-4 text-[17px] uppercase focus:outline-none focus:border-[#4338CA]"
+              className="h-[50px] border-[1.5px] border-[#D5D8E4] rounded-xl px-4 text-[17px] uppercase focus:outline-none focus:border-orange-500"
             />
           </div>
           <button
             type="submit"
             disabled={state.status === 'loading'}
-            className="h-[50px] rounded-xl bg-[#4338CA] hover:bg-[#3730A3] text-white px-7 text-[17px] font-semibold flex items-center gap-2 disabled:opacity-60"
+            className="h-[50px] rounded-xl bg-gradient-to-b from-orange-400 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white px-7 text-[17px] font-semibold flex items-center gap-2 shadow-[0_8px_18px_-6px_rgba(249,115,22,0.55)] disabled:opacity-60"
           >
             <Search className="w-5 h-5" /> Verify
           </button>

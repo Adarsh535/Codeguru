@@ -100,8 +100,8 @@ export default function TopPlacementSlider({ onOpenContactModal }) {
 
   return (
     <section className="w-full px-3 sm:px-4 py-3 sm:py-5 bg-[#f8fafc] overflow-hidden select-none">
-      <div className="max-w-7xl mx-auto border border-slate-200/90 rounded-[20px] sm:rounded-2xl bg-white pt-4 pb-4 sm:pt-5 sm:pb-6 shadow-xs relative z-10 w-full overflow-hidden">
-        
+      <div className="max-w-7xl mx-auto rounded-[22px] sm:rounded-[26px] cg-3d pt-4 pb-4 sm:pt-5 sm:pb-6  relative z-10 w-full overflow-hidden">
+
         {/* HEADING */}
         <div className="flex justify-between items-center px-4 md:px-8 mb-3 sm:mb-4">
           <h2 className="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight font-heading">
@@ -133,7 +133,7 @@ export default function TopPlacementSlider({ onOpenContactModal }) {
                     contactElem.scrollIntoView({ behavior: 'smooth' });
                   }
                 }}
-                className="w-[160px] xs:w-[175px] sm:w-[190px] flex-shrink-0 bg-white border border-slate-200/90 rounded-[16px] shadow-lg flex flex-col mx-1.5 relative overflow-hidden group cursor-pointer hover:shadow-md hover:border-blue-300 transition-all select-none"
+                className="w-[160px] xs:w-[175px] sm:w-[190px] flex-shrink-0 cg-3d rounded-[18px]  flex flex-col mx-1.5 relative overflow-hidden group cursor-pointer cg-3d-hover hover:border-orange-200 hover:-translate-y-1 transition-all duration-300 select-none"
               >
                 {/* TOP PORTRAIT PHOTO AREA */}
                 <div 

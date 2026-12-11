@@ -301,8 +301,8 @@ export default function CourseDetailsModal({ isOpen, onClose, course, onEnroll }
         <div className="px-2.5 sm:px-3 pt-2 pb-1.5 bg-white flex-shrink-0 border-b border-slate-100">
           <div className="relative w-full bg-[#14161d] border border-slate-800 rounded-2xl p-3 sm:p-3.5 flex flex-col items-center text-center shadow-lg overflow-hidden">
             {/* BACKGROUND GLOW BLOBS */}
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
-            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-orange-500/15 rounded-full blur-2xl pointer-events-none" />
+            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-orange-500/10 rounded-full blur-2xl pointer-events-none" />
 
             {/* TECH STACK LOGOS / FLOW ROW */}
             {isMern ? (
@@ -393,9 +393,9 @@ export default function CourseDetailsModal({ isOpen, onClose, course, onEnroll }
             {/* WATCH INTRO VIDEO BUTTON */}
             <button
               onClick={() => setShowVideoModal(true)}
-              className="relative z-10 w-full bg-[#f59e0b] hover:bg-[#e08e00] text-slate-950 font-bold text-xs sm:text-sm py-2 px-4 rounded-full flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition-all cursor-pointer mt-2.5"
+              className="relative z-10 w-full bg-gradient-to-b from-orange-400 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white font-bold text-xs sm:text-sm py-2 px-4 rounded-full flex items-center justify-center gap-2 shadow-[0_10px_26px_-8px_rgba(249,115,22,0.55)] active:scale-[0.99] transition-all cursor-pointer mt-2.5"
             >
-              <Play className="w-3.5 h-3.5 fill-slate-950 text-slate-950 translate-x-0.5" />
+              <Play className="w-3.5 h-3.5 fill-white text-white translate-x-0.5" />
               <span>Watch Intro Video</span>
             </button>
           </div>
@@ -486,8 +486,8 @@ export default function CourseDetailsModal({ isOpen, onClose, course, onEnroll }
             </h3>
             <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-xs">
               {/* DURATION */}
-              <div className="flex items-center gap-2 p-2 rounded-xl bg-[#f2f6fd] border border-blue-100/70">
-                <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-blue-600 text-white flex items-center justify-center flex-shrink-0 shadow-2xs overflow-hidden">
+              <div className="flex items-center gap-2 p-2 rounded-xl bg-orange-50/70 border border-orange-100/70">
+                <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-gradient-to-b from-orange-400 to-orange-600 text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_-4px_rgba(249,115,22,0.5)] overflow-hidden">
                   <Calendar className="w-3.5 h-3.5 text-white stroke-[2.2]" />
                 </div>
                 <span className="text-[10.5px] sm:text-xs leading-snug">
@@ -497,8 +497,8 @@ export default function CourseDetailsModal({ isOpen, onClose, course, onEnroll }
               </div>
 
               {/* CLASSES */}
-              <div className="flex items-center gap-2 p-2 rounded-xl bg-[#f2f6fd] border border-blue-100/70">
-                <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-blue-600 text-white flex items-center justify-center flex-shrink-0 shadow-2xs overflow-hidden">
+              <div className="flex items-center gap-2 p-2 rounded-xl bg-orange-50/70 border border-orange-100/70">
+                <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-gradient-to-b from-orange-400 to-orange-600 text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_-4px_rgba(249,115,22,0.5)] overflow-hidden">
                   <Video className="w-3.5 h-3.5 text-white stroke-[2.2]" />
                 </div>
                 <span className="text-[10.5px] sm:text-xs leading-snug">
@@ -508,8 +508,8 @@ export default function CourseDetailsModal({ isOpen, onClose, course, onEnroll }
               </div>
 
               {/* BATCH */}
-              <div className="flex items-center gap-2 p-2 rounded-xl bg-[#f2f6fd] border border-blue-100/70">
-                <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-blue-600 text-white flex items-center justify-center flex-shrink-0 shadow-2xs overflow-hidden">
+              <div className="flex items-center gap-2 p-2 rounded-xl bg-orange-50/70 border border-orange-100/70">
+                <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-gradient-to-b from-orange-400 to-orange-600 text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_-4px_rgba(249,115,22,0.5)] overflow-hidden">
                   <Clock className="w-3.5 h-3.5 text-white stroke-[2.2]" />
                 </div>
                 <span className="text-[10.5px] sm:text-xs leading-snug">
@@ -519,8 +519,8 @@ export default function CourseDetailsModal({ isOpen, onClose, course, onEnroll }
               </div>
 
               {/* MODE */}
-              <div className="flex items-center gap-2 p-2 rounded-xl bg-[#f2f6fd] border border-blue-100/70">
-                <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-blue-600 text-white flex items-center justify-center flex-shrink-0 shadow-2xs overflow-hidden">
+              <div className="flex items-center gap-2 p-2 rounded-xl bg-orange-50/70 border border-orange-100/70">
+                <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-gradient-to-b from-orange-400 to-orange-600 text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_-4px_rgba(249,115,22,0.5)] overflow-hidden">
                   <MapPin className="w-3.5 h-3.5 text-white stroke-[2.2]" />
                 </div>
                 <span className="text-[10.5px] sm:text-xs leading-snug">
@@ -530,8 +530,8 @@ export default function CourseDetailsModal({ isOpen, onClose, course, onEnroll }
               </div>
 
               {/* CERTIFICATE */}
-              <div className="flex items-center gap-2 p-2 rounded-xl bg-[#f2f6fd] border border-blue-100/70">
-                <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-blue-600 text-white flex items-center justify-center flex-shrink-0 shadow-2xs overflow-hidden">
+              <div className="flex items-center gap-2 p-2 rounded-xl bg-orange-50/70 border border-orange-100/70">
+                <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-gradient-to-b from-orange-400 to-orange-600 text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_14px_-4px_rgba(249,115,22,0.5)] overflow-hidden">
                   <ShieldCheck className="w-3.5 h-3.5 text-white stroke-[2.2]" />
                 </div>
                 <span className="text-[10.5px] sm:text-xs leading-snug">
@@ -544,14 +544,14 @@ export default function CourseDetailsModal({ isOpen, onClose, course, onEnroll }
 
           {activeTab === 'reviews' && (
             <div className="space-y-2 animate-fadeIn">
-              <div className="bg-blue-50 border border-blue-100 rounded-lg p-2.5 flex items-center justify-between">
+              <div className="bg-orange-50 border border-orange-100 rounded-lg p-2.5 flex items-center justify-between">
                 <div>
                   <div className="text-sm font-bold text-slate-900 flex items-center gap-1">
                     4.9 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                   </div>
                   <div className="text-xs font-semibold text-slate-500">Based on 450+ Student Ratings</div>
                 </div>
-                <div className="text-xs font-bold text-blue-600 bg-white px-2.5 py-1 rounded border border-blue-200">
+                <div className="text-xs font-bold text-orange-600 bg-white px-2.5 py-1 rounded border border-orange-200">
                   100% Verified
                 </div>
               </div>
@@ -613,7 +613,7 @@ export default function CourseDetailsModal({ isOpen, onClose, course, onEnroll }
               onClose();
               if (onEnroll) onEnroll(course);
             }}
-            className="w-auto min-w-[130px] sm:min-w-[160px] bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-2.5 sm:py-3 px-5 sm:px-6 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/25 transition-all hover:scale-[1.02] active:scale-95 cursor-pointer whitespace-nowrap ml-auto"
+            className="w-auto min-w-[130px] sm:min-w-[160px] bg-gradient-to-b from-orange-400 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white py-2.5 sm:py-3 px-5 sm:px-6 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-[0_12px_30px_-8px_rgba(249,115,22,0.55)] transition-all hover:scale-[1.02] active:scale-95 cursor-pointer whitespace-nowrap ml-auto"
           >
             Enroll Now <ChevronRight className="w-4 h-4 stroke-[3]" />
           </button>

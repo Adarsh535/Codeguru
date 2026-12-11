@@ -4,9 +4,9 @@
  * ============================================================================
  * PAGE: STUDENT CHAT WITH THE CODE GURU TEAM (StudentChatPage.jsx)
  * ============================================================================
- * Route: /chat. Follows the StudentChat.html mockup (indigo header, white
- * staff bubbles on the left, light-indigo student bubbles on the right,
- * rounded composer). The website has no live connection, so the page asks
+ * Route: /chat. Dark header (brand chrome), white staff bubbles on the left,
+ * light-orange student bubbles on the right, rounded composer. The website
+ * has no live connection, so the page asks
  * for new messages every 10 s while the tab is visible.
  */
 
@@ -193,11 +193,11 @@ export default function StudentChatPage() {
   return (
     <div className="w-full max-w-2xl mx-auto px-0 sm:px-4 py-0 sm:py-6">
       <div
-        className="flex flex-col overflow-hidden sm:rounded-2xl sm:shadow-lg border-slate-200 sm:border"
+        className="flex flex-col overflow-hidden sm:rounded-[26px] sm:shadow-[0_30px_70px_-20px_rgba(15,23,42,0.35)] border-slate-200 sm:border"
         style={{ background: '#EEF0F6', color: '#14162B', height: 'calc(100dvh - 120px)', minHeight: 480 }}
       >
         {/* Header */}
-        <header className="flex items-center gap-3 px-4 py-3.5 text-white" style={{ background: '#312E81' }}>
+        <header className="flex items-center gap-3 px-4 py-3.5 text-white" style={{ background: 'linear-gradient(180deg, #0f172a, #020617)' }}>
           <button
             type="button"
             onClick={goBack}
@@ -207,12 +207,12 @@ export default function StudentChatPage() {
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <div className="w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm" style={{ background: '#FBBF24', color: '#1E1B4B' }}>
+          <div className="w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm" style={{ background: 'linear-gradient(180deg, #fb923c, #ea580c)', color: '#ffffff', boxShadow: '0 10px 24px -8px rgba(249,115,22,0.65)' }}>
             CG
           </div>
           <div className="flex-1 min-w-0">
             <h1 className="m-0 text-[17px] font-semibold font-heading truncate">Code Guru team</h1>
-            <div className="text-[13px] truncate" style={{ color: '#C7D2FE' }}>
+            <div className="text-[13px] truncate" style={{ color: '#FDBA74' }}>
               {student ? 'Mentors and counsellors usually reply within a few hours' : 'Ask about your batch, classes, fees or doubts'}
             </div>
           </div>
@@ -222,7 +222,7 @@ export default function StudentChatPage() {
           <div className="flex-1 flex items-center justify-center text-sm font-semibold" style={{ color: '#4B5070' }}>Loading…</div>
         ) : !student ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 px-6">
-            <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: '#E0E7FF', color: '#4338CA' }}>
+            <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: '#FFEDD5', color: '#C2410C' }}>
               <MessageCircle className="w-8 h-8" />
             </div>
             <h2 className="text-lg font-bold font-heading" style={{ color: '#14162B' }}>Login to chat with your mentor</h2>
@@ -233,7 +233,7 @@ export default function StudentChatPage() {
               type="button"
               onClick={() => modals.openOtpSheet()}
               className="mt-1 inline-flex items-center gap-2 px-5 py-3 rounded-xl text-white font-bold text-sm cursor-pointer"
-              style={{ background: '#4338CA' }}
+              style={{ background: 'linear-gradient(180deg, #fb923c, #ea580c)', boxShadow: '0 12px 32px -8px rgba(249,115,22,0.55)' }}
             >
               <LogIn className="w-4 h-4" /> Login / Sign up
             </button>
@@ -249,7 +249,7 @@ export default function StudentChatPage() {
             >
               {loading && <div className="self-center text-sm font-semibold" style={{ color: '#4B5070' }}>Loading messages…</div>}
               {!loading && messages.length === 0 && (
-                <div className="self-center w-[92%] rounded-2xl px-4 py-3 text-sm" style={{ background: '#E0E7FF', color: '#1E1B4B' }}>
+                <div className="self-center w-[92%] rounded-2xl px-4 py-3 text-sm" style={{ background: '#FFEDD5', color: '#7C2D12' }}>
                   <b>Hello {student.name?.split(' ')[0] || 'there'}!</b> Ask anything about your course, batch timing, fees or a coding doubt. Our team will reply here.
                 </div>
               )}
@@ -266,11 +266,11 @@ export default function StudentChatPage() {
                     <div
                       className={`max-w-[80%] px-3 py-2.5 ${mine ? 'self-end' : 'self-start'}`}
                       style={{
-                        background: mine ? '#E0E7FF' : '#FFFFFF',
+                        background: mine ? '#FFEDD5' : '#FFFFFF',
                         borderRadius: mine ? '16px 4px 16px 16px' : '4px 16px 16px 16px'
                       }}
                     >
-                      {!mine && <div className="text-[13px] font-bold" style={{ color: '#4338CA' }}>{m.staffName || 'Code Guru team'}</div>}
+                      {!mine && <div className="text-[13px] font-bold" style={{ color: '#C2410C' }}>{m.staffName || 'Code Guru team'}</div>}
                       {m.photoId && <div className="mt-1 mb-1"><ChatPhoto id={m.photoId} /></div>}
                       {m.text && <div className="text-[15px] whitespace-pre-wrap break-words">{m.text}</div>}
                       <div className="text-[11px] text-right mt-0.5" style={{ color: '#4B5070' }}>
@@ -309,7 +309,7 @@ export default function StudentChatPage() {
                 aria-label="Add a photo"
                 title="Send a photo (e.g. a screenshot of your code error)"
                 className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center cursor-pointer"
-                style={{ background: '#F4F5FA', color: '#4338CA' }}
+                style={{ background: '#F4F5FA', color: '#EA580C' }}
               >
                 <ImagePlus className="w-5 h-5" />
               </button>
@@ -331,7 +331,7 @@ export default function StudentChatPage() {
                 disabled={sending || (!text.trim() && !photo)}
                 aria-label="Send message"
                 className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-white cursor-pointer disabled:opacity-50"
-                style={{ background: '#4338CA' }}
+                style={{ background: 'linear-gradient(180deg, #fb923c, #ea580c)', boxShadow: '0 10px 24px -8px rgba(249,115,22,0.55)' }}
               >
                 <Send className="w-5 h-5" />
               </button>
